@@ -303,3 +303,4 @@ function InteractiveScene({ projects }) {
 
 **Would you like me to implement the click-to-focus interaction now?** It's a great starting point and you can see how it feels!
 
+

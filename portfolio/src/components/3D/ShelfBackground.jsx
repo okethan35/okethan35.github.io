@@ -1,31 +1,65 @@
 import './ShelfBackground.css';
 
 /**
- * CSS-based 3D shelf background component
- * Creates a realistic grocery store shelf appearance using CSS transforms
- * Fully responsive and lightweight alternative to image assets
+ * ShelfBackground — Illustrated grocery room environment.
+ *
+ * Renders the full room background (ceiling, wall, wainscot, floor)
+ * plus the shelf cabinet structure.
+ *
+ * IMPORTANT: The .room-light-strip is rendered as a FIXED sibling
+ * outside this component in GroceryStore3D.jsx so it never parallaxes
+ * during aisle transitions. Do NOT put it inside this component.
+ *
+ * Usage in GroceryStore3D.jsx:
+ *
+ *   // Fixed light strip (never moves with world strip)
+ *   <div style={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 2, pointerEvents: 'none' }}>
+ *     <div className="room-light-strip" />
+ *   </div>
+ *
+ *   // Room scene (travels with each aisle in world strip)
+ *   <ShelfBackground showLightCone={true} accentColor="#F0544F" />
  */
-export default function ShelfBackground({ className = '' }) {
+export default function ShelfBackground({ className = '', showLightCone = true, accentColor = null }) {
+  const coneStyle = accentColor ? {
+    background: `radial-gradient(ellipse 52% 52% at 50% 0%,
+      ${accentColor}15 0%,
+      rgba(255,250,200,0.06) 40%,
+      transparent 68%
+    )`,
+  } : {};
+
   return (
     <div className={`shelf-background ${className}`}>
-      {/* Left side support */}
-      <div className="shelf-side shelf-side-left"></div>
-      
-      {/* Right side support */}
-      <div className="shelf-side shelf-side-right"></div>
-      
-      {/* Back wall of the shelf unit */}
-      <div className="shelf-back-wall"></div>
-      
-      {/* Shelf levels – one plank per level */}
-      <div className="shelf-level shelf-level-1"></div>
-      <div className="shelf-level shelf-level-2"></div>
-      <div className="shelf-level shelf-level-3"></div>
-      <div className="shelf-level shelf-level-4"></div>
-      
-      {/* Bottom base/floor */}
-      <div className="shelf-base"></div>
+      {/* Ceiling band */}
+      <div className="room-ceiling" />
+
+      {/* Light cone — travels with room, tinted by active aisle color */}
+      {showLightCone && (
+        <div className="room-light-cone" style={coneStyle} />
+      )}
+
+      {/* Upper wall with grid texture */}
+      <div className="room-wall" />
+
+      {/* Wainscot cap rail */}
+      <div className="room-cap-rail" />
+
+      {/* Lower wainscot panel */}
+      <div className="room-wainscot" />
+
+      {/* Baseboard */}
+      <div className="room-baseboard" />
+
+      {/* Tiled floor */}
+      <div className="room-floor" />
+
+      {/* Side vignettes */}
+      <div className="room-vig-l" />
+      <div className="room-vig-r" />
+
+      {/* Film grain noise */}
+      <div className="room-noise" />
     </div>
   );
 }
-

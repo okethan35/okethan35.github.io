@@ -1,20 +1,44 @@
-import { useState, useRef, useLayoutEffect, useEffect } from 'react';
+import { useState, useRef, useLayoutEffect, useEffect, useMemo, useCallback, memo } from 'react';
 import { gsap } from 'gsap';
 import FocusedProduct3D from './3D/FocusedProduct3D';
 import ShelfProduct3D from './3D/ShelfProduct3D';
+import AisleSharedCanvasPilot from './3D/AisleSharedCanvasPilot';
 import ShelfBackground from './3D/ShelfBackground';
+import { canHandle3D } from '../utils/deviceDetection';
+import { getUniqueModelPaths, preloadModelAssets } from '../utils/modelPreload';
+import { createPerfTimer, logPerfEvent } from '../utils/performanceMonitor';
 import './GroceryStore3D.css';
 
+const FORCE_3D_FOR_PERF_MATRIX =
+  import.meta.env.VITE_PERF_MATRIX_FORCE_3D === 'true';
+const CAN_3D = FORCE_3D_FOR_PERF_MATRIX || canHandle3D();
+const SHARED_CANVAS_STAGE = import.meta.env.VITE_SHARED_CANVAS_STAGE || 'off'; // off | pilot | featured | all
+const EFFECTIVE_SHARED_CANVAS_STAGE =
+  SHARED_CANVAS_STAGE === 'all' ? 'featured' : SHARED_CANVAS_STAGE;
+const SHARED_PILOT_PRODUCT_ID = 'project-1';
+
 /**
- * 3D Grocery Store Experience
- * Full 3D store with floating nav, camera transitions, and item focus
+ * GroceryStore3D — Illustrated grocery store shelf experience.
+ *
+ * Layout:
+ * - Full illustrated room background (ShelfBackground.jsx)
+ * - Aisle sign nav hanging from ceiling
+ * - World-strip aisle transition (whole scene pans with cream flash)
+ * - Unified shelf cabinet with absolute product placement
+ * - Fixed light strip that never parallaxes
+ *
+ * Product data, item focus, modal, flip, and 3D model logic unchanged.
  */
 
+// ─────────────────────────────────────────────────────────────────────────────
+// AISLES
+// ─────────────────────────────────────────────────────────────────────────────
 const AISLES = [
   {
     id: 'featured',
     label: 'FEATURED',
     number: '01',
+    num: '01',
     color: '#F0544F',
     products: [
       {
@@ -26,9 +50,9 @@ const AISLES = [
         tech: ['React', 'Node.js', 'PostgreSQL', 'TypeScript'],
         shelfPosition: { row: 0, col: 0 },
         modelPath: '/models/ethan_cereal_box.glb',
-        modelScale: 0.04, // Optional: Custom scale (default: 1.5)
-        modelRotation: [0, 180, 0], // Optional: [x, y, z] rotation in degrees to fix backwards models (180° on Y axis flips it)
-        useModal: true, // Uncomment to use modal view (left item + right modal) instead of centered view
+        modelScale: 0.04,
+        modelRotation: [0, 180, 0],
+        useModal: true,
       },
       {
         id: 'project-2',
@@ -40,7 +64,7 @@ const AISLES = [
         shelfPosition: { row: 0, col: 1 },
         modelPath: '/models/ethan_cereal_box.glb',
         modelScale: 0.04,
-        modelRotation: [0, 180, 0], // Optional: [x, y, z] rotation in degrees to fix backwards models
+        modelRotation: [0, 180, 0],
       },
       {
         id: 'project-3',
@@ -88,34 +112,13 @@ const AISLES = [
         modelScale: 0.04,
         modelRotation: [0, 180, 0],
       },
-      {
-        id: 'project-7',
-        title: 'ROW 4 A',
-        subtitle: 'Shelf Level 4',
-        color: '#F4C542',
-        description: 'Demo item on bottom shelf level.',
-        tech: ['Demo'],
-        shelfPosition: { row: 3, col: 0 },
-        modelPath: '/models/sample.glb',
-        modelScale: 0.04,
-      },
-      {
-        id: 'project-8',
-        title: 'ROW 4 B',
-        subtitle: 'Shelf Level 4',
-        color: '#2F6FED',
-        description: 'Demo item on bottom shelf level.',
-        tech: ['Demo'],
-        shelfPosition: { row: 3, col: 1 },
-        modelPath: '/models/sample.glb',
-        modelScale: 0.04,
-      },
     ],
   },
   {
     id: 'skills',
     label: 'SKILLS',
     number: '02',
+    num: '02',
     color: '#1FA9A4',
     products: [
       {
@@ -142,6 +145,7 @@ const AISLES = [
     id: 'ingredients',
     label: 'INGREDIENTS',
     number: '03',
+    num: '03',
     color: '#F4C542',
     products: [
       {
@@ -159,6 +163,7 @@ const AISLES = [
     id: 'contact',
     label: 'CONTACT',
     number: '04',
+    num: '04',
     color: '#2F6FED',
     products: [
       {
@@ -174,317 +179,384 @@ const AISLES = [
   },
 ];
 
+// Easing for world-strip transition
+const SWOOP_EASE = 'cubic-bezier(0.16, 1, 0.3, 1)'; // expo out
+const SWOOP_DURATION = 0.38; // seconds
+
+// Plank positions as % of shelf height (bottom edge of each plank)
+const PLANK_PCT = ['66.666%', '33.333%', '0%'];
+
+// ─────────────────────────────────────────────────────────────────────────────
+// AisleSign nav — hangs from ceiling, never moves
+// ─────────────────────────────────────────────────────────────────────────────
+function AisleSignNav({ activeId, onSelect, disabled }) {
+  return (
+    <div className="nav-wrap">
+      <div className="nav-rods">
+        <div className="nav-rod" />
+        <div className="nav-rod" />
+      </div>
+      <div className="nav-sign">
+        <div className="nav-rail" />
+        <div className="nav-subhead"><span>Portfolio Navigation</span></div>
+        <div className="nav-row">
+          {AISLES.map((aisle, i) => (
+            <div
+              key={aisle.id}
+              className={`nav-item${activeId === aisle.id ? ' nav-active' : ''}`}
+              style={{ '--nav-color': aisle.color }}
+              onClick={() => !disabled && onSelect(aisle.id, i)}
+            >
+              <div className="nav-num">{aisle.num}</div>
+              <span className="nav-label">{aisle.label}</span>
+              <div className="nav-arrow" />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ShelfUnit — illustrated cabinet with 3D products
+// ─────────────────────────────────────────────────────────────────────────────
+function ShelfUnit({
+  aisleId,
+  selectedItem,
+  viewState,
+  onItemClick,
+  onItemClickWithModal,
+  onRegisterItemRef,
+  onFirstInteractiveModelReady,
+}) {
+  const aisle = AISLES.find(a => a.id === aisleId);
+  const wrapRef = useRef(null);
+  const [rowBottoms, setRowBottoms] = useState(['66%', '33%', '0px']);
+  const [sharedHoverById, setSharedHoverById] = useState({});
+  const [sharedTrackElements, setSharedTrackElements] = useState({});
+
+  // Compute exact pixel row positions so products sit flush on planks
+  useEffect(() => {
+    const compute = () => {
+      if (!wrapRef.current) return;
+      const wrapH = wrapRef.current.offsetHeight;
+      const b0 = Math.round(0.66666 * wrapH);
+      const b1 = Math.round(0.33333 * wrapH);
+      setRowBottoms([`${b0}px`, `${b1}px`, '0px']);
+    };
+    compute();
+    const ro = new ResizeObserver(compute);
+    if (wrapRef.current) ro.observe(wrapRef.current);
+    return () => ro.disconnect();
+  }, []);
+
+  const isPilotStage = EFFECTIVE_SHARED_CANVAS_STAGE === 'pilot';
+  const isFeaturedStage = EFFECTIVE_SHARED_CANVAS_STAGE === 'featured';
+  const isAllStage = SHARED_CANVAS_STAGE === 'all';
+  const handleSharedTrackMount = useCallback((id, el) => {
+    setSharedTrackElements((prev) => {
+      if (prev[id] === el) return prev;
+      return { ...prev, [id]: el };
+    });
+  }, []);
+  const handleSharedPilotHoverChange = useCallback((id, hovered) => {
+    setSharedHoverById((prev) => {
+      if (prev[id] === hovered) return prev;
+      return { ...prev, [id]: hovered };
+    });
+  }, []);
+  const sharedProducts = useMemo(() => (
+    (aisle?.products || []).filter((p) => {
+          if (!p.modelPath) return false;
+          if (isAllStage) return true;
+          if (aisleId !== 'featured') return false;
+          if (isFeaturedStage) return true;
+          return isPilotStage && p.id === SHARED_PILOT_PRODUCT_ID;
+        })
+  ), [aisleId, aisle, isFeaturedStage, isPilotStage, isAllStage]);
+
+  const sharedEntries = useMemo(() => sharedProducts
+    .map((product) => ({
+      product,
+      trackElement: sharedTrackElements[product.id],
+      isHovered: Boolean(sharedHoverById[product.id]),
+      onReady: onFirstInteractiveModelReady,
+    }))
+    .filter((entry) => {
+      if (!entry.trackElement) return false;
+      if (selectedItem?.id === entry.product.id && viewState !== 'aisle') return false;
+      return true;
+    }),
+  [sharedProducts, sharedTrackElements, sharedHoverById, selectedItem, viewState, onFirstInteractiveModelReady]);
+  if (!aisle) return null;
+
+  // Group products by row
+  const rows = [[], [], []];
+  aisle.products.forEach(p => {
+    const row = p.shelfPosition?.row ?? 0;
+    if (row < 3) rows[row].push(p);
+  });
+
+  return (
+    <div
+      className="shelf-unit"
+      ref={wrapRef}
+      style={{
+        top: '140px',
+        bottom: 'calc(16.5% - 40px)',
+      }}
+    >
+      <div className="shelf-cabinet">
+        <div className="shelf-outline" />
+        <div className="shelf-back" />
+        <div className="shelf-panel-left" />
+        <div className="shelf-panel-right" />
+        <div className="shelf-top-beam" />
+        <div className="shelf-base" />
+        {PLANK_PCT.map((b, i) => (
+          <div key={i} className="shelf-plank" style={{ bottom: b }}>
+            <div className="shelf-plank-label" />
+          </div>
+        ))}
+        <div className="shelf-content">
+          {rows.map((row, ri) => (
+            <div
+              key={ri}
+              className="shelf-product-row"
+              style={{ bottom: rowBottoms[ri] }}
+            >
+              {row.map((product) => (
+                <ShelfProductWrapper
+                  key={product.id}
+                  product={product}
+                  index={aisle.products.indexOf(product)}
+                  selectedItem={selectedItem}
+                  viewState={viewState}
+                  onItemClick={onItemClick}
+                  onItemClickWithModal={onItemClickWithModal}
+                  onRegisterRef={onRegisterItemRef}
+                  disable3D={!CAN_3D}
+                  onFirstInteractiveModelReady={onFirstInteractiveModelReady}
+                  useSharedCanvasPilot={sharedProducts.some((p) => p.id === product.id)}
+                  onSharedTrackMount={handleSharedTrackMount}
+                  onSharedPilotHoverChange={handleSharedPilotHoverChange}
+                />
+              ))}
+            </div>
+          ))}
+          {sharedEntries.length > 0 && <AisleSharedCanvasPilot entries={sharedEntries} />}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Main component
+// ─────────────────────────────────────────────────────────────────────────────
 export default function GroceryStore3D({ onAisleChange }) {
-  const [activeAisle, setActiveAisle] = useState('featured');
+  const [activeIdx, setActiveIdx]     = useState(0);
+  const [flash, setFlash]             = useState(false);
   const [selectedItem, setSelectedItem] = useState(null);
-  const [isFlipped, setIsFlipped] = useState(false);
-  const [rotationAngle, setRotationAngle] = useState(0); // Track cumulative rotation
-  const [rotationImmediate, setRotationImmediate] = useState(false); // Skip animation flag
-  const [viewState, setViewState] = useState('aisle'); // 'aisle' | 'item-focused' | 'item-modal'
+  const [isFlipped, setIsFlipped]     = useState(false);
+  const [rotationAngle, setRotationAngle] = useState(0);
+  const [rotationImmediate, setRotationImmediate] = useState(false);
+  const [viewState, setViewState]     = useState('aisle');
   const [startPosition, setStartPosition] = useState({ x: 0, y: 0 });
   const [isModalExiting, setIsModalExiting] = useState(false);
 
-  const sceneRef = useRef(null);
-  const shelfRef = useRef(null);
-  const itemRefs = useRef({});
-  const modalRef = useRef(null);
+  const flashTimer  = useRef(null);
+  const itemRefs    = useRef({});
+  const modalRef    = useRef(null);
   const focusedItemRef = useRef(null);
-  const dimOverlayRef = useRef(null);
+  const dimOverlayRef  = useRef(null);
+  const firstInteractiveLoggedRef = useRef(false);
+  const firstInteractiveTimerRef = useRef(null);
 
-  const currentAisle = AISLES.find(a => a.id === activeAisle) || AISLES[0];
+  const activeAisle = AISLES[activeIdx];
+  const modelPaths = useMemo(() => getUniqueModelPaths(AISLES), []);
+  const registerItemRef = useCallback((id, el) => {
+    if (el) itemRefs.current[id] = el;
+  }, []);
 
-  // Camera swoosh animation when switching aisles
-  useLayoutEffect(() => {
-    if (sceneRef.current && viewState === 'aisle') {
-      gsap.to(sceneRef.current, {
-        opacity: 1,
-        scale: 1,
-        duration: 0.6,
-        ease: 'power2.out',
+  useEffect(() => {
+    firstInteractiveTimerRef.current = createPerfTimer('time-to-first-interactive-3d');
+  }, []);
+
+  useEffect(() => {
+    logPerfEvent('shared-canvas-stage', {
+      stage: SHARED_CANVAS_STAGE,
+      effectiveStage: EFFECTIVE_SHARED_CANVAS_STAGE,
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!CAN_3D) return;
+    let cancelled = false;
+    preloadModelAssets(modelPaths, (progress) => {
+      if (cancelled) return;
+      logPerfEvent('model-preload-progress', {
+        progress: Math.round(progress * 100),
+        modelCount: modelPaths.length,
       });
-    }
-  }, [activeAisle, viewState]);
+    }).then(() => {
+      if (cancelled) return;
+      logPerfEvent('model-preload-complete', { modelCount: modelPaths.length });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [modelPaths]);
 
-  // Animate focused item when it appears
-  useLayoutEffect(() => {
-    if (focusedItemRef.current && selectedItem) {
-      // Set initial position immediately to prevent flash
-      gsap.set(focusedItemRef.current, {
-        x: startPosition.x,
-        y: startPosition.y,
-        scale: 1,
-        rotationY: 0, // Always start at 0 when item first appears
-        opacity: 1,
-      });
-      
+  const handleFirstInteractiveModelReady = useCallback((payload) => {
+    if (firstInteractiveLoggedRef.current) return;
+    firstInteractiveLoggedRef.current = true;
+    firstInteractiveTimerRef.current?.end({
+      modelPath: payload?.modelPath,
+      source: payload?.source || 'shelf',
+    });
+  }, []);
 
-      // Use requestAnimationFrame to ensure DOM is ready
+  // ── Aisle switching ──────────────────────────────────────────────
+  const handleAisleChange = useCallback((aisleId, idx) => {
+    if (idx === activeIdx || viewState !== 'aisle') return;
+    if (onAisleChange) onAisleChange(aisleId);
+    itemRefs.current = {};
+
+    // Cream flash: instant on, smooth off
+    setFlash(true);
+    requestAnimationFrame(() => {
       requestAnimationFrame(() => {
-        if (viewState === 'item-focused') {
-          // Animate to center for focused view
-          gsap.to(focusedItemRef.current, {
-            x: 0,
-            y: 0,
-            scale: 2.75,
-            rotationY: 0,
-            duration: 0.8,
-            ease: 'power2.inOut',
-          });
-        } else if (viewState === 'item-modal') {
-          // Animate item to slightly left of center for modal view
-          // Adjust these values to tweak item positioning:
-          const itemHorizontalOffset = -0.16; // Negative = left, Positive = right (as % of screen width)
-          const itemVerticalOffset = 0; // Negative = up, Positive = down (in pixels)
-          const itemScale = 2.75; // Scale of the item
-          
-          const targetX = window.innerWidth * itemHorizontalOffset;
-          const targetY = itemVerticalOffset;
-          
-          gsap.to(focusedItemRef.current, {
-            x: targetX,
-            y: targetY,
-            scale: itemScale,
-            rotationY: 0,
-            duration: 0.8,
-            ease: 'power2.inOut',
-          });
-        }
+        setActiveIdx(idx);
+        setFlash(false);
       });
-    }
+    });
+  }, [activeIdx, viewState, onAisleChange]);
+
+  useEffect(() => () => clearTimeout(flashTimer.current), []);
+
+  // ── Focused item animation ───────────────────────────────────────
+  useLayoutEffect(() => {
+    if (!focusedItemRef.current || !selectedItem) return;
+
+    gsap.set(focusedItemRef.current, {
+      x: startPosition.x,
+      y: startPosition.y,
+      scale: 1,
+      rotationY: 0,
+      opacity: 1,
+    });
+
+    requestAnimationFrame(() => {
+      if (viewState === 'item-focused') {
+        gsap.to(focusedItemRef.current, {
+          x: 0, y: 0, scale: 2.75, rotationY: 0,
+          duration: 0.8, ease: 'power2.inOut',
+        });
+      } else if (viewState === 'item-modal') {
+        gsap.to(focusedItemRef.current, {
+          x: window.innerWidth * -0.16,
+          y: 0,
+          scale: 2.75,
+          rotationY: 0,
+          duration: 0.8,
+          ease: 'power2.inOut',
+        });
+      }
+    });
   }, [viewState, selectedItem, startPosition]);
 
-  // Animate modal opening
+  // ── Modal opening animation ──────────────────────────────────────
   useLayoutEffect(() => {
     if (!modalRef.current || viewState !== 'item-modal') return;
-
-    // Reset exit flag when entering modal view
-    setIsModalExiting(false);
-    
-    // Set initial state for opening animation
-    gsap.set(modalRef.current, {
-      x: 100,
-      opacity: 0,
-      scale: 0.9,
-    });
-
-    // Opening animation - slide in from right and fade in
-    // Delay by 0.4s to start after item animation starts
+    gsap.set(modalRef.current, { x: 100, opacity: 0, scale: 0.9 });
     gsap.to(modalRef.current, {
-      x: 0,
-      opacity: 1,
-      scale: 1,
-      duration: 0.5,
-      delay: 0.4, // Wait for item animation to finish
-      ease: 'power2.out',
+      x: 0, opacity: 1, scale: 1,
+      duration: 0.5, delay: 0.4, ease: 'power2.out',
     });
   }, [viewState]);
 
-  // Prevent body scrolling when item is selected
+  // ── Prevent body scroll when item focused ────────────────────────
   useEffect(() => {
     if (viewState === 'item-focused' || viewState === 'item-modal') {
-      // Store original overflow values
-      const originalOverflow = document.body.style.overflow;
-      const originalOverflowX = document.body.style.overflowX;
-      const originalOverflowY = document.body.style.overflowY;
-      
-      // Prevent scrolling
+      const prev = document.body.style.overflow;
       document.body.style.overflow = 'hidden';
-      document.body.style.overflowX = 'hidden';
-      document.body.style.overflowY = 'hidden';
-      
-      return () => {
-        // Restore original overflow values
-        document.body.style.overflow = originalOverflow;
-        document.body.style.overflowX = originalOverflowX;
-        document.body.style.overflowY = originalOverflowY;
-      };
+      return () => { document.body.style.overflow = prev; };
     }
   }, [viewState]);
 
-  // Rotation is now handled by the 3D model's Three.js rotation, not CSS
-  // No container rotation needed
+  // ── Item selection ───────────────────────────────────────────────
+  const getItemStartPos = useCallback((item) => {
+    const el = itemRefs.current[item.id];
+    if (!el) return { x: 0, y: 0 };
+    const rect = el.getBoundingClientRect();
+    return {
+      x: rect.left + rect.width / 2 - window.innerWidth / 2,
+      y: rect.top + rect.height / 2 - window.innerHeight / 2,
+    };
+  }, []);
 
-  // Handle aisle change - simplified transition to avoid 3D canvas sizing issues
-  const handleAisleChange = (aisleId) => {
-    if (aisleId === activeAisle || viewState === 'item-focused') return;
-    
-    setSelectedItem(null);
-    setViewState('aisle');
-    setIsFlipped(false);
-    setRotationAngle(0);
-    
-    // Clear item refs before switching
-    itemRefs.current = {};
-    
-    if (sceneRef.current) {
-      // Simpler fade transition - no scale to avoid canvas sizing issues
-      gsap.to(sceneRef.current, {
-        opacity: 0,
-        x: -50,
-        duration: 0.25,
-        ease: 'power2.in',
-        onComplete: () => {
-          setActiveAisle(aisleId);
-          if (onAisleChange) onAisleChange(aisleId);
-          
-          gsap.fromTo(sceneRef.current,
-            { opacity: 0, x: 50 },
-            {
-              opacity: 1,
-              x: 0,
-              duration: 0.35,
-              ease: 'power2.out',
-            }
-          );
-        },
-      });
-    } else {
-      setActiveAisle(aisleId);
-      if (onAisleChange) onAisleChange(aisleId);
-    }
-  };
-
-  // Handle item selection (centered view)
-  const handleItemClick = (item) => {
-    if (viewState === 'item-focused' || viewState === 'item-modal') return;
-    
-    const itemElement = itemRefs.current[item.id];
-    if (!itemElement) return;
-
-    // Get item's current position relative to viewport center
-    const rect = itemElement.getBoundingClientRect();
-    const centerX = window.innerWidth / 2;
-    const centerY = window.innerHeight / 2;
-    const itemCenterX = rect.left + rect.width / 2;
-    const itemCenterY = rect.top + rect.height / 2;
-
-    // Store start position for animation
-    setStartPosition({
-      x: itemCenterX - centerX,
-      y: itemCenterY - centerY,
-    });
-
+  const handleItemClick = useCallback((item) => {
+    if (viewState !== 'aisle') return;
+    setStartPosition(getItemStartPos(item));
     setSelectedItem(item);
     setViewState('item-focused');
     setIsFlipped(false);
-    setRotationAngle(0); // Reset rotation when selecting new item
+    setRotationAngle(0);
+    if (dimOverlayRef.current) gsap.to(dimOverlayRef.current, { opacity: 1, duration: 0.5 });
+  }, [viewState, getItemStartPos]);
 
-    // Dim overlay
-    if (dimOverlayRef.current) {
-      gsap.to(dimOverlayRef.current, {
-        opacity: 1,
-        duration: 0.5,
-      });
-    }
-  };
-
-  // Handle item selection with modal (left-positioned item + right modal)
-  const handleItemClickWithModal = (item) => {
-    if (viewState === 'item-focused' || viewState === 'item-modal') return;
-    
-    const itemElement = itemRefs.current[item.id];
-    if (!itemElement) return;
-
-    // Get item's current position relative to viewport center
-    const rect = itemElement.getBoundingClientRect();
-    const centerX = window.innerWidth / 2;
-    const centerY = window.innerHeight / 2;
-    const itemCenterX = rect.left + rect.width / 2;
-    const itemCenterY = rect.top + rect.height / 2;
-
-    // Store original position (without offset) for animation start
-    setStartPosition({
-      x: itemCenterX - centerX, // Original position, no offset
-      y: itemCenterY - centerY,
-    });
-
+  const handleItemClickWithModal = useCallback((item) => {
+    if (viewState !== 'aisle') return;
+    setStartPosition(getItemStartPos(item));
     setSelectedItem(item);
     setViewState('item-modal');
     setIsFlipped(false);
     setRotationAngle(0);
+    if (dimOverlayRef.current) gsap.to(dimOverlayRef.current, { opacity: 1, duration: 0.5 });
+  }, [viewState, getItemStartPos]);
 
-    // Dim overlay
-    if (dimOverlayRef.current) {
-      gsap.to(dimOverlayRef.current, {
-        opacity: 1,
-        duration: 0.5,
-      });
-    }
-  };
-
-  // Handle back to aisle
+  // ── Back to aisle ────────────────────────────────────────────────
   const handleBackToAisle = () => {
     if (!selectedItem || !focusedItemRef.current) return;
 
-    // If in modal view, trigger exit animation first BEFORE changing state
     if (viewState === 'item-modal' && modalRef.current) {
       setIsModalExiting(true);
-      // Kill any existing animations on the modal to prevent conflicts
       gsap.killTweensOf(modalRef.current);
-      // Animate from current state to exit state
-      gsap.fromTo(
-        modalRef.current,
-        {
-          x: gsap.getProperty(modalRef.current, "x") || 0, // Get current x value
-          opacity: gsap.getProperty(modalRef.current, "opacity") || 1, // Get current opacity
-          scale: gsap.getProperty(modalRef.current, "scale") || 1, // Get current scale
-        },
-        {
-          x: 100,
-          opacity: 0,
-          scale: 0.9,
-          delay: 0.2,
-          duration: 0.4,
-          ease: 'power2.out',
-        }
-      );
+      gsap.to(modalRef.current, {
+        x: 100, opacity: 0, scale: 0.9,
+        delay: 0.2, duration: 0.4, ease: 'power2.out',
+      });
     }
 
-    // Normalize rotation to 0-360 range to find current side
-    const normalizedAngle = ((rotationAngle % 360) + 360) % 360;
-    
-    // If showing back side (90-270°), we need to flip once to front
-    if (normalizedAngle > 90 && normalizedAngle < 270) {
-      // On back side - first snap to normalized angle (no animation)
+    const normalized = ((rotationAngle % 360) + 360) % 360;
+    if (normalized > 90 && normalized < 270) {
       setRotationImmediate(true);
-      setRotationAngle(normalizedAngle);
-      // Then animate to 0 (one flip)
+      setRotationAngle(normalized);
       requestAnimationFrame(() => {
         setRotationImmediate(false);
         setRotationAngle(0);
       });
     } else {
-      // Already on front side - just reset (no animation needed)
       setRotationImmediate(true);
       setRotationAngle(0);
-      requestAnimationFrame(() => {
-        setRotationImmediate(false);
-      });
+      requestAnimationFrame(() => setRotationImmediate(false));
     }
-    
-    // Calculate original shelf position
-    const itemElement = itemRefs.current[selectedItem.id];
-    let targetX = startPosition.x - 1;
-    let targetY = startPosition.y - 0.5;
-    
-    if (itemElement && viewState === 'item-modal') {
-      // Recalculate original position for modal view (remove left offset)
-      const rect = itemElement.getBoundingClientRect();
-      const centerX = window.innerWidth / 2;
-      const centerY = window.innerHeight / 2;
-      const itemCenterX = rect.left + rect.width / 2;
-      const itemCenterY = rect.top + rect.height / 2;
-      targetX = itemCenterX - centerX - 1;
-      targetY = itemCenterY - centerY - 0.5;
+
+    const el = itemRefs.current[selectedItem.id];
+    let targetScale = 0.70;
+    let targetX = startPosition.x;
+    let targetY = startPosition.y;
+    if (el) {
+      const rect = el.getBoundingClientRect();
+      targetX = rect.left + rect.width / 2 - window.innerWidth / 2;
+      targetY = rect.top + rect.height / 2 - window.innerHeight / 2 + 80;
     }
-    
-    // Animate back to shelf position (rotation will animate via the 3D model)
+
     gsap.to(focusedItemRef.current, {
-      x: targetX,
-      y: targetY,
-      scale: 1.02,
-      duration: 0.8,
-      ease: 'power2.inOut',
+      x: targetX, y: targetY, scale: targetScale,
+      duration: 0.8, ease: 'power2.inOut',
       onComplete: () => {
         setSelectedItem(null);
         setViewState('aisle');
@@ -492,133 +564,117 @@ export default function GroceryStore3D({ onAisleChange }) {
         setIsModalExiting(false);
       },
     });
-
-    // Hide overlay
-    if (dimOverlayRef.current) {
-      gsap.to(dimOverlayRef.current, {
-        opacity: 0,
-        duration: 0.5,
-      });
-    }
+    if (dimOverlayRef.current) gsap.to(dimOverlayRef.current, { opacity: 0, duration: 0.5 });
   };
 
-  // Handle item flip - add 180 degrees each time for continuous rotation
   const handleFlip = () => {
     if (!selectedItem) return;
-    setRotationAngle(prev => prev + 180); // Add 180 degrees each flip
-    setIsFlipped(!isFlipped); // Still toggle for content display logic
+    setRotationAngle(prev => prev + 180);
+    setIsFlipped(f => !f);
   };
 
-  // Handle clicking outside (on overlay) to close
-  const handleOverlayClick = () => {
-    if (viewState === 'item-focused' || viewState === 'item-modal') {
-      handleBackToAisle();
-    }
-  };
-
+  // ── Render ───────────────────────────────────────────────────────
   return (
-    <div className="w-full h-full min-h-0 relative overflow-hidden bg-gradient-to-br from-cereal-cream via-cereal-cream to-cereal-brown/10">
-      {/* Floating Navigation */}
-      <div 
-        className="absolute top-4 left-1/2 -translate-x-1/2 z-[10] flex gap-2 bg-cereal-cream/95 backdrop-blur-sm px-4 py-2 rounded-lg border-2 border-cereal-brown shadow-lg"
-        style={{ pointerEvents: viewState === 'item-focused' ? 'none' : 'auto' }}
-      >
-        {AISLES.map((aisle) => (
-          <button
-            key={aisle.id}
-            onClick={() => handleAisleChange(aisle.id)}
-            disabled={viewState === 'item-focused' || viewState === 'item-modal'}
-            className={`px-3 py-1.5 rounded-md border-2 font-bold text-xs uppercase transition-all ${
-              activeAisle === aisle.id
-                ? 'bg-cereal-brown text-cereal-cream border-cereal-brown shadow-[2px_2px_0_#2B1B17]'
-                : 'bg-cereal-cream text-cereal-brown border-cereal-brown/40 hover:border-cereal-brown shadow-[1px_1px_0_rgba(43,27,23,0.3)]'
-            }`}
-            style={{
-              backgroundColor: activeAisle === aisle.id ? aisle.color : undefined,
-              borderColor: activeAisle === aisle.id ? aisle.color : undefined,
-            }}
-          >
-            {aisle.number && (
-              <span className="text-[0.7em] opacity-90 mr-1">AISLE {aisle.number}</span>
-            )}
-            {aisle.label}
-          </button>
-        ))}
-      </div>
+    <div className="w-full h-full min-h-0 relative overflow-hidden">
 
-      {/* 3D Scene Container */}
-      <div
-        ref={sceneRef}
-        className="w-full h-full flex items-start justify-center relative pt-20"
-        style={{ pointerEvents: viewState === 'item-focused' ? 'none' : 'auto' }}
-      >
-        {/* Shelf viewport – shared coordinate system for grid and shelf (both fill this box) */}
+      {/* ── World strip: all 4 aisles side-by-side, slides on nav click ── */}
+      <div className="world-strip-viewport">
+
+        {/* Background layer — parallax (moves at 65% speed) */}
         <div
-          ref={shelfRef}
-          className="shelf-container shelf-viewport"
+          className="world-strip-bg"
+          style={{
+            transform: `translateX(${-activeIdx * 100 * 0.65}vw)`,
+            transition: `transform ${SWOOP_DURATION * 1.15}s ${SWOOP_EASE}`,
+          }}
         >
-          {/* 3D Shelf Background – fills viewport, behind grid */}
-          <div className="shelf-viewport-layer shelf-viewport-back">
-            <ShelfBackground />
-          </div>
-          {/* Products on Shelf – grid fills same viewport, aligned with shelf */}
-          <div key={activeAisle} className="shelf-viewport-layer shelf-product-grid">
-            {currentAisle.products.map((product) => {
-              const { row = 0, col = 0 } = product.shelfPosition || {};
-              return (
-                <ShelfProductWrapper
-                  key={`${activeAisle}-${product.id}`}
-                  product={product}
-                  index={currentAisle.products.indexOf(product)}
-                  shelfRow={row}
-                  setItemRef={(el) => {
-                    if (el) itemRefs.current[product.id] = el;
-                  }}
-                  selectedItem={selectedItem}
-                  viewState={viewState}
-                  onItemClick={handleItemClick}
-                  onItemClickWithModal={handleItemClickWithModal}
-                  style={{
-                    gridRow: row + 1,
-                    gridColumn: col + 1,
-                  }}
+          <div className="world-strip-bg-inner" style={{ width: `${AISLES.length * 100}vw` }}>
+            {AISLES.map((aisle) => (
+              <div key={aisle.id} className="world-aisle-cell">
+                <ShelfBackground
+                  showLightCone={true}
+                  accentColor={aisle.color}
                 />
-              );
-            })}
+              </div>
+            ))}
           </div>
         </div>
+
+        {/* Shelf layer — full speed */}
+        <div
+          className="world-strip-shelf"
+          style={{
+            width: `${AISLES.length * 100}vw`,
+            transform: `translateX(${-activeIdx * 100}vw)`,
+            transition: `transform ${SWOOP_DURATION}s ${SWOOP_EASE}`,
+          }}
+        >
+          {AISLES.map((aisle) => (
+            <div key={aisle.id} className="world-aisle-cell">
+              <ShelfUnit
+                aisleId={aisle.id}
+                selectedItem={selectedItem}
+                viewState={viewState}
+                onItemClick={handleItemClick}
+                onItemClickWithModal={handleItemClickWithModal}
+                onRegisterItemRef={registerItemRef}
+                onFirstInteractiveModelReady={handleFirstInteractiveModelReady}
+              />
+            </div>
+          ))}
+        </div>
+
+        {/* Cream flash overlay */}
+        <div
+          className="world-flash"
+          style={{
+            opacity: flash ? 0.88 : 0,
+            transition: flash
+              ? 'opacity 0s'
+              : `opacity ${SWOOP_DURATION * 1.2}s ${SWOOP_EASE}`,
+          }}
+        />
       </div>
 
-      {/* Dim Overlay - Click to close */}
+      {/* ── Fixed light strip — never parallaxes ── */}
+      <div
+        style={{
+          position: 'fixed', top: 0, left: 0, right: 0,
+          zIndex: 2, pointerEvents: 'none',
+        }}
+      >
+        <div className="room-light-strip" />
+      </div>
+
+      {/* ── Aisle sign nav — always on top ── */}
+      <AisleSignNav
+        activeId={activeAisle?.id}
+        onSelect={handleAisleChange}
+        disabled={viewState !== 'aisle'}
+      />
+
+      {/* ── Dim overlay ── */}
       <div
         ref={dimOverlayRef}
         className="absolute inset-0 bg-cereal-brown/80 cursor-pointer"
-        style={{ 
-          opacity: 0, 
+        style={{
+          opacity: 0,
           zIndex: 50,
           pointerEvents: (viewState === 'item-focused' || viewState === 'item-modal') ? 'auto' : 'none',
         }}
-        onClick={handleOverlayClick}
+        onClick={handleBackToAisle}
       />
 
-      {/* Focused Item Container - Above overlay (centered view) */}
+      {/* ── Focused item (centered view) ── */}
       {selectedItem && viewState === 'item-focused' && (
         <div
           className="fixed inset-0 flex items-center justify-center pointer-events-none"
-          style={{ 
-            zIndex: 60,
-            perspective: '1000px', // Add perspective for proper 3D rotation
-            overflow: 'hidden', // Prevent any overflow that could cause scrolling
-          }}
+          style={{ zIndex: 60, perspective: '1000px', overflow: 'hidden' }}
         >
           <div
             ref={focusedItemRef}
             className="pointer-events-auto cursor-pointer preserve-3d"
-            style={{ 
-              transformStyle: 'preserve-3d',
-              transformOrigin: '50% 50%',
-              opacity: 1,
-            }}
+            style={{ transformStyle: 'preserve-3d', transformOrigin: '50% 50%', opacity: 1 }}
             onClick={handleFlip}
           >
             <FocusedProductCard
@@ -630,29 +686,20 @@ export default function GroceryStore3D({ onAisleChange }) {
         </div>
       )}
 
-      {/* Modal View - Item on left, modal on right */}
+      {/* ── Modal view (item left + modal right) ── */}
       {selectedItem && (viewState === 'item-modal' || isModalExiting) && (
         <div
           className="fixed inset-0 pointer-events-none"
-          style={{ 
-            zIndex: 60,
-            perspective: '1000px',
-            overflow: 'hidden', // Prevent any overflow that could cause scrolling
-          }}
+          style={{ zIndex: 60, perspective: '1000px', overflow: 'hidden' }}
         >
-          {/* 3D Item - positioned by GSAP transforms, slightly left of center */}
           <div
             ref={focusedItemRef}
             className="pointer-events-auto cursor-pointer preserve-3d"
-            style={{ 
-              position: 'fixed',
-              left: '50%',
-              top: '50%',
+            style={{
+              position: 'fixed', left: '50%', top: '50%',
               transform: 'translate(-50%, -50%)',
-              transformStyle: 'preserve-3d',
-              transformOrigin: '50% 50%',
-              opacity: 1,
-              willChange: 'transform',
+              transformStyle: 'preserve-3d', transformOrigin: '50% 50%',
+              opacity: 1, willChange: 'transform',
             }}
             onClick={handleFlip}
           >
@@ -662,27 +709,14 @@ export default function GroceryStore3D({ onAisleChange }) {
               immediate={rotationImmediate}
             />
           </div>
-
-          {/* Modal container - constrained to middle 70% of screen */}
           <div
             className="fixed inset-0 flex items-center justify-center pointer-events-none"
-            style={{ 
-              width: '70vw',
-              maxWidth: '1400px',
-              left: '45%',
-              transform: 'translateX(-50%)',
-            }}
+            style={{ width: '70vw', maxWidth: '1400px', left: '45%', transform: 'translateX(-50%)' }}
           >
-            {/* Modal on the right side of the 70% container */}
-            <div 
+            <div
               ref={modalRef}
-              className={isModalExiting ? "pointer-events-none flex-shrink-0" : "pointer-events-auto flex-shrink-0"}
-              style={{ 
-                width: '500px', 
-                maxHeight: '80vh',
-                marginLeft: 'auto',
-                willChange: 'transform, opacity', // Optimize for animations
-              }}
+              className={isModalExiting ? 'pointer-events-none flex-shrink-0' : 'pointer-events-auto flex-shrink-0'}
+              style={{ width: '500px', maxHeight: '80vh', marginLeft: 'auto', willChange: 'transform, opacity' }}
             >
               <ItemModal product={selectedItem} onClose={handleBackToAisle} />
             </div>
@@ -690,7 +724,7 @@ export default function GroceryStore3D({ onAisleChange }) {
         </div>
       )}
 
-      {/* Back Button */}
+      {/* ── Back button ── */}
       {(viewState === 'item-focused' || viewState === 'item-modal') && (
         <button
           onClick={handleBackToAisle}
@@ -700,7 +734,7 @@ export default function GroceryStore3D({ onAisleChange }) {
         </button>
       )}
 
-      {/* Flip Hint */}
+      {/* ── Flip hint ── */}
       {viewState === 'item-focused' && (
         <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-[100] bg-cereal-cream/90 px-4 py-2 rounded-lg border-2 border-cereal-brown shadow-lg pointer-events-none">
           <p className="text-xs text-cereal-brown font-semibold">
@@ -709,130 +743,138 @@ export default function GroceryStore3D({ onAisleChange }) {
         </div>
       )}
 
-      {/* Instructions */}
+      {/* ── Hint bar ── */}
       {viewState === 'aisle' && (
-        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 bg-cereal-cream/90 px-4 py-2 rounded-lg border-2 border-cereal-brown shadow-lg z-30">
-          <p className="text-xs sm:text-sm text-cereal-brown font-semibold">
-            Click a product to examine it
-          </p>
-        </div>
+        <div className="hint-bar">Click a product to examine it</div>
       )}
     </div>
   );
 }
 
-// Shelf Product Wrapper - handles hover state for both 3D and CSS cards
-// 
-// To use modal view for specific items, add onItemClickWithModal prop:
-// <ShelfProductWrapper
-//   ...
-//   onItemClick={handleItemClick}  // Default centered view
-//   onItemClickWithModal={handleItemClickWithModal}  // Optional: left + modal view
-// />
-// Then in your product data, you can conditionally use different handlers
-function ShelfProductWrapper({ product, index, shelfRow = 0, setItemRef, selectedItem, viewState, onItemClick, onItemClickWithModal, style = {} }) {
+// ─────────────────────────────────────────────────────────────────────────────
+// ShelfProductWrapper
+// ─────────────────────────────────────────────────────────────────────────────
+const ShelfProductWrapper = memo(function ShelfProductWrapper({
+  product,
+  index,
+  onRegisterRef,
+  selectedItem,
+  viewState,
+  onItemClick,
+  onItemClickWithModal,
+  disable3D,
+  onFirstInteractiveModelReady,
+  useSharedCanvasPilot,
+  onSharedTrackMount,
+  onSharedPilotHoverChange,
+}) {
   const [isHovered, setIsHovered] = useState(false);
   const wrapperRef = useRef(null);
   const isSelected = selectedItem?.id === product.id;
+  const isInteractive3D = Boolean(product.modelPath && !disable3D);
+  const hitboxWidth = 120;
+  const hitboxHeight = 140;
 
-  // Smoothly fade out when selected, with a slight delay to allow focused item to appear first
   useEffect(() => {
-    if (wrapperRef.current && isSelected && (viewState === 'item-focused' || viewState === 'item-modal')) {
-      // Small delay to ensure focused item is positioned first
-      const timeout = setTimeout(() => {
-        gsap.to(wrapperRef.current, {
-          opacity: 0,
-          duration: 0.2,
-          ease: 'power2.out',
-        });
-      }, 50); // 50ms delay
-
-      return () => clearTimeout(timeout);
-    } else if (wrapperRef.current && !isSelected) {
-      // Immediately show when not selected
+    if (!wrapperRef.current) return;
+    if (isSelected && (viewState === 'item-focused' || viewState === 'item-modal')) {
+      const t = setTimeout(() => {
+        gsap.to(wrapperRef.current, { opacity: 0, duration: 0.2, ease: 'power2.out' });
+      }, 50);
+      return () => clearTimeout(t);
+    } else if (!isSelected) {
       gsap.set(wrapperRef.current, { opacity: 1 });
     }
   }, [isSelected, viewState]);
+
+  const handleClick = () => {
+    if (onItemClickWithModal && product.useModal) onItemClickWithModal(product);
+    else onItemClick(product);
+  };
+  const handleHoverEnter = () => {
+    if (viewState !== 'aisle') return;
+    setIsHovered(true);
+    if (useSharedCanvasPilot) onSharedPilotHoverChange?.(product.id, true);
+  };
+  const handleHoverLeave = () => {
+    setIsHovered(false);
+    if (useSharedCanvasPilot) onSharedPilotHoverChange?.(product.id, false);
+  };
+  const handleSharedTrackRef = useCallback(
+    (el) => {
+      onSharedTrackMount?.(product.id, el);
+    },
+    [onSharedTrackMount, product.id]
+  );
 
   return (
     <div
       ref={(el) => {
         wrapperRef.current = el;
-        setItemRef(el);
+        onRegisterRef?.(product.id, el);
       }}
-      className={`shelf-product-tile shelf-level-${Math.min(shelfRow + 1, 4)} cursor-pointer`}
-      tabIndex={0}
-      role="button"
-      style={{ 
-        width: '180px',
-        height: '220px',
-        display: 'inline-block',
-        position: 'relative',
-        flexShrink: 0,
-        overflow: 'visible',
-        ...style,
-      }}
-      onClick={() => {
-        // Use modal view if handler is provided and product has useModal flag
-        // Otherwise use default centered view
-        if (onItemClickWithModal && product.useModal) {
-          onItemClickWithModal(product);
-        } else {
-          onItemClick(product);
-        }
-      }}
-      onMouseEnter={() => viewState === 'aisle' && setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          if (onItemClickWithModal && product.useModal) {
-            onItemClickWithModal(product);
-          } else {
-            onItemClick(product);
-          }
-        }
-      }}
+      style={{ width: '220px', height: '270px', display: 'inline-block', position: 'relative', flexShrink: 0, overflow: 'visible' }}
+      onClick={!isInteractive3D ? handleClick : undefined}
+      onMouseEnter={!isInteractive3D ? handleHoverEnter : undefined}
+      onMouseLeave={!isInteractive3D ? handleHoverLeave : undefined}
+      tabIndex={!isInteractive3D && viewState === 'aisle' ? 0 : -1}
+      role={!isInteractive3D ? 'button' : undefined}
+      onKeyDown={!isInteractive3D ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleClick(); } } : undefined}
     >
-      {product.modelPath ? (
+      {isInteractive3D && useSharedCanvasPilot ? (
+        <div
+          ref={handleSharedTrackRef}
+          style={{ width: '220px', height: '270px', position: 'relative' }}
+        />
+      ) : isInteractive3D ? (
         <ShelfProduct3D
           product={product}
           isHovered={isHovered}
+          onReady={onFirstInteractiveModelReady}
         />
       ) : (
-        <ProductBox
-          product={product}
-          index={index}
-          isHoverable={viewState === 'aisle'}
+        <ProductBox product={product} index={index} isHoverable={viewState === 'aisle'} />
+      )}
+      {isInteractive3D && (
+        <div
+          style={{
+            position: 'absolute',
+            left: '50%',
+            top: '50%',
+            transform: 'translate(-50%, 0%)',
+            width: `${hitboxWidth}px`,
+            height: `${hitboxHeight}px`,
+            cursor: viewState === 'aisle' ? 'pointer' : 'default',
+            zIndex: 2,
+          }}
+          onClick={handleClick}
+          onMouseEnter={handleHoverEnter}
+          onMouseLeave={handleHoverLeave}
+          tabIndex={viewState === 'aisle' ? 0 : -1}
+          role="button"
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleClick(); } }}
+          aria-label={`View ${product.title}`}
         />
       )}
     </div>
   );
-}
+});
 
-// Product Box Component (for shelf display)
+// ─────────────────────────────────────────────────────────────────────────────
+// ProductBox
+// ─────────────────────────────────────────────────────────────────────────────
 function ProductBox({ product, index, isHoverable }) {
   const boxRef = useRef(null);
   const [isHovered, setIsHovered] = useState(false);
 
   useLayoutEffect(() => {
-    if (boxRef.current && isHoverable) {
-      if (isHovered) {
-        gsap.to(boxRef.current, {
-          y: -15,
-          scale: 1.15,
-          duration: 0.3,
-          ease: 'power2.out',
-        });
-      } else {
-        gsap.to(boxRef.current, {
-          y: 0,
-          scale: 1,
-          duration: 0.3,
-          ease: 'power2.out',
-        });
-      }
-    }
+    if (!boxRef.current || !isHoverable) return;
+    gsap.to(boxRef.current, {
+      y: isHovered ? -15 : 0,
+      scale: isHovered ? 1.15 : 1,
+      duration: 0.3,
+      ease: 'power2.out',
+    });
   }, [isHovered, isHoverable]);
 
   return (
@@ -860,78 +902,41 @@ function ProductBox({ product, index, isHoverable }) {
   );
 }
 
-// Focused Product Card Component (for focused view with flip)
-// Rotation is handled by the 3D model's Three.js rotation
+// ─────────────────────────────────────────────────────────────────────────────
+// FocusedProductCard
+// ─────────────────────────────────────────────────────────────────────────────
 function FocusedProductCard({ product, rotationAngle = 0, immediate = false }) {
-  // Try to use 3D model if available, otherwise fall back to CSS 3D card
-  const model3D = product.modelPath ? (
-    <FocusedProduct3D product={product} rotationAngle={rotationAngle} immediate={immediate} />
-  ) : null;
-
-  // If 3D model is available and loaded, use it
-  if (model3D) {
-    return model3D;
+  if (product.modelPath && CAN_3D) {
+    return <FocusedProduct3D product={product} rotationAngle={rotationAngle} immediate={immediate} />;
   }
-
-  // Fallback to CSS 3D card
   return (
-    <div
-      className="relative preserve-3d"
-      style={{ 
-        transformStyle: 'preserve-3d',
-        width: '112px', 
-        height: '144px',
-      }}
-    >
-      {/* Front Face */}
+    <div className="relative preserve-3d" style={{ transformStyle: 'preserve-3d', width: '112px', height: '144px' }}>
       <div
         className="absolute inset-0 backface-hidden rounded-lg border-4 border-cereal-brown shadow-[8px_8px_0_rgba(43,27,23,0.3)] flex flex-col items-center justify-center p-3"
-        style={{
-          backgroundColor: product.color,
-          backfaceVisibility: 'hidden',
-        }}
+        style={{ backgroundColor: product.color, backfaceVisibility: 'hidden' }}
       >
         <div className="text-center">
-          <div className="text-[0.6rem] font-bold text-cereal-cream/80 mb-1">
-            {product.subtitle}
-          </div>
+          <div className="text-[0.6rem] font-bold text-cereal-cream/80 mb-1">{product.subtitle}</div>
           <div className="text-xs font-bold text-cereal-cream leading-tight" style={{ fontFamily: 'var(--font-display)' }}>
             {product.title.split(' ')[0]}
           </div>
         </div>
       </div>
-
-      {/* Back Face */}
       <div
         className="absolute inset-0 backface-hidden rounded-lg border-4 border-cereal-brown shadow-[8px_8px_0_rgba(43,27,23,0.3)] flex flex-col p-2 bg-cereal-cream overflow-hidden"
-        style={{
-          backfaceVisibility: 'hidden',
-          transform: 'rotateY(180deg)',
-        }}
+        style={{ backfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }}
       >
         <div className="text-center mb-1">
-          <div
-            className="inline-block px-2 py-0.5 rounded-full text-[0.5rem] font-bold text-cereal-cream mb-1"
-            style={{ backgroundColor: product.color }}
-          >
+          <div className="inline-block px-2 py-0.5 rounded-full text-[0.5rem] font-bold text-cereal-cream mb-1" style={{ backgroundColor: product.color }}>
             {product.subtitle}
           </div>
-          <h3 className="text-[0.6rem] font-bold text-cereal-brown mb-1" style={{ fontFamily: 'var(--font-display)' }}>
-            {product.title}
-          </h3>
+          <h3 className="text-[0.6rem] font-bold text-cereal-brown mb-1" style={{ fontFamily: 'var(--font-display)' }}>{product.title}</h3>
         </div>
-        <p className="text-[0.45rem] text-cereal-brown/80 mb-1 leading-tight line-clamp-3">
-          {product.description}
-        </p>
+        <p className="text-[0.45rem] text-cereal-brown/80 mb-1 leading-tight line-clamp-3">{product.description}</p>
         <div className="mt-auto">
           <div className="flex gap-0.5 flex-wrap justify-center">
             {product.tech.slice(0, 3).map((tech, idx) => (
-              <span
-                key={idx}
-                className="px-1 py-0.5 border border-cereal-brown/40 rounded text-[0.4rem] text-cereal-brown font-semibold"
-              >
-                {tech}
-              </span>
+              <span key={idx} className="px-1 py-0.5 border border-cereal-brown/40 rounded text-[0.4rem] text-cereal-brown font-semibold">{tech}</span>
             ))}
           </div>
         </div>
@@ -940,105 +945,43 @@ function FocusedProductCard({ product, rotationAngle = 0, immediate = false }) {
   );
 }
 
-/**
- * Item Modal Component Template
- * 
- * This is a customizable template for displaying detailed information about a product.
- * Copy this component and customize it for each item that needs a modal view.
- * 
- * Usage: Add a custom modal function in your product data or create item-specific modals.
- * 
- * Example product data:
- * {
- *   id: 'project-1',
- *   // ... other properties
- *   modalContent: 'custom' // or a function reference
- * }
- */
+// ─────────────────────────────────────────────────────────────────────────────
+// ItemModal
+// ─────────────────────────────────────────────────────────────────────────────
 function ItemModal({ product, onClose }) {
-  // You can customize this based on product.id or product.modalContent
-  // For now, this is a template you can copy and customize
-  
   return (
     <div className="bg-cereal-cream rounded-lg border-4 border-cereal-brown shadow-[12px_12px_0_rgba(43,27,23,0.3)] p-6 overflow-y-auto max-h-[80vh]">
-      {/* Header */}
       <div className="mb-4 pb-4 border-b-2 border-cereal-brown/30">
-        <div 
-          className="inline-block px-3 py-1 rounded-full text-xs font-bold text-cereal-cream mb-2"
-          style={{ backgroundColor: product.color }}
-        >
+        <div className="inline-block px-3 py-1 rounded-full text-xs font-bold text-cereal-cream mb-2" style={{ backgroundColor: product.color }}>
           {product.subtitle}
         </div>
-        <h2 
-          className="text-2xl font-bold text-cereal-brown mb-1"
-          style={{ fontFamily: 'var(--font-display)' }}
-        >
+        <h2 className="text-2xl font-bold text-cereal-brown mb-1" style={{ fontFamily: 'var(--font-display)' }}>
           {product.title}
         </h2>
       </div>
-
-      {/* Description */}
       <div className="mb-6">
-        <p className="text-sm text-cereal-brown/90 leading-relaxed">
-          {product.description}
-        </p>
+        <p className="text-sm text-cereal-brown/90 leading-relaxed">{product.description}</p>
       </div>
-
-      {/* Tech Stack */}
-      {product.tech && product.tech.length > 0 && (
+      {product.tech?.length > 0 && (
         <div className="mb-6">
-          <h3 className="text-sm font-bold text-cereal-brown mb-3 uppercase tracking-wide">
-            Tech Stack
-          </h3>
+          <h3 className="text-sm font-bold text-cereal-brown mb-3 uppercase tracking-wide">Tech Stack</h3>
           <div className="flex flex-wrap gap-2">
             {product.tech.map((tech, idx) => (
-              <span
-                key={idx}
-                className="px-3 py-1.5 border-2 border-cereal-brown/40 rounded-md text-xs text-cereal-brown font-semibold bg-cereal-cream/50"
-              >
-                {tech}
-              </span>
+              <span key={idx} className="px-3 py-1.5 border-2 border-cereal-brown/40 rounded-md text-xs text-cereal-brown font-semibold bg-cereal-cream/50">{tech}</span>
             ))}
           </div>
         </div>
       )}
-
-      {/* Custom Content Area - Add your custom content here */}
       <div className="mb-6">
-        <h3 className="text-sm font-bold text-cereal-brown mb-3 uppercase tracking-wide">
-          Details
-        </h3>
+        <h3 className="text-sm font-bold text-cereal-brown mb-3 uppercase tracking-wide">Details</h3>
         <div className="text-sm text-cereal-brown/80 space-y-2">
-          {/* 
-            CUSTOMIZE THIS SECTION FOR EACH ITEM:
-            
-            Example customizations:
-            - Project highlights
-            - Key features
-            - Challenges overcome
-            - Links to demos/repos
-            - Screenshots/images
-            - Timeline
-            - etc.
-          */}
           <p>Add your custom content here for {product.title}</p>
         </div>
       </div>
-
-      {/* Action Buttons (optional) */}
       <div className="flex gap-3 pt-4 border-t-2 border-cereal-brown/30">
-        {/* Example: Add links, buttons, etc. */}
-        <button
-          onClick={onClose}
-          className="px-4 py-2 bg-cereal-brown text-cereal-cream rounded-md font-bold text-sm hover:bg-cereal-brown/90 transition-colors"
-        >
+        <button onClick={onClose} className="px-4 py-2 bg-cereal-brown text-cereal-cream rounded-md font-bold text-sm hover:bg-cereal-brown/90 transition-colors">
           Close
         </button>
-        {/* Add more buttons as needed:
-        <a href="..." className="px-4 py-2 bg-[product.color] text-cereal-cream rounded-md font-bold text-sm">
-          View Project
-        </a>
-        */}
       </div>
     </div>
   );

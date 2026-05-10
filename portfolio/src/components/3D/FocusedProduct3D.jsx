@@ -1,11 +1,7 @@
 import { Suspense, memo } from 'react';
 import { Canvas } from '@react-three/fiber';
 import ProductModel3D from './ProductModel3D';
-import { useGLTF, Environment } from '@react-three/drei';
-import * as THREE from 'three';
-
-// Preload model at module level
-useGLTF.preload('/models/sample.glb');
+import { Environment } from '@react-three/drei';
 
 /**
  * 3D Canvas wrapper for focused product view
@@ -31,7 +27,7 @@ const FocusedProduct3D = memo(function FocusedProduct3D({ product, rotationAngle
     >
       <Canvas
         camera={{ position: [0, 0, 5], fov: 50 }}
-        dpr={3} // Fixed DPR of 3 for maximum quality (even sharper than 2x)
+        dpr={3}
         gl={{ 
           antialias: true, 
           alpha: true,
@@ -39,33 +35,20 @@ const FocusedProduct3D = memo(function FocusedProduct3D({ product, rotationAngle
           stencil: false,
           precision: 'highp', // High precision for better quality
           toneMappingExposure: 1.0, // Reduced to prevent color washing
-          logarithmicDepthBuffer: true, // Better depth precision
-          preserveDrawingBuffer: true, // Preserve for screenshots/quality
         }}
         style={{ 
           width: '100%',
           height: '100%',
           overflow: 'visible',
         }}
-        onCreated={({ gl, scene, camera }) => {
+        onCreated={({ gl }) => {
           gl.setClearColor('#000000', 0);
           // DPR is now fixed at 3 via Canvas prop for maximum quality
           // Debug: log actual DPR and canvas size
           // console.log("Focused dpr", gl.getPixelRatio(), "size", gl.domElement.width, gl.domElement.height);
-          // Enable better rendering quality
-          gl.shadowMap.enabled = true;
-          gl.shadowMap.type = THREE.PCFSoftShadowMap;
-          gl.shadowMap.autoUpdate = true;
-          // Better color output
-          gl.outputColorSpace = THREE.SRGBColorSpace;
-          gl.toneMapping = THREE.ACESFilmicToneMapping;
           gl.toneMappingExposure = 1.0; // Reduced to prevent color washing
-          // Maximum quality settings
-          gl.antialias = true;
-          gl.preserveDrawingBuffer = true;
           // Additional quality improvements
           gl.sortObjects = true; // Proper depth sorting
-          gl.physicallyCorrectLights = false; // Keep false for artistic control
         }}
       >
         {/* Ambient light - minimal to preserve colors */}

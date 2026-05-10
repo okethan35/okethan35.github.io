@@ -4,6 +4,7 @@ import { useGLTF, Clone, Environment } from '@react-three/drei';
 import { useThree } from '@react-three/fiber';
 import { gsap } from 'gsap';
 import * as THREE from 'three';
+import { logPerfEvent } from '../../utils/performanceMonitor';
 
 /**
  * Hook to improve texture quality with anisotropic filtering
@@ -39,58 +40,66 @@ function useImproveTextures(scene, anisotropyLevel = 8) {
   }, [scene, gl, anisotropyLevel]);
 }
 
-// Preload model at module level for instant access
-useGLTF.preload('/models/sample.glb');
-
 /**
  * 3D Model for shelf display
  */
-const ShelfModelContent = memo(function ShelfModelContent({ modelPath, isHovered, modelRotation = [0, 0, 0] }) {
+const ShelfModelContent = memo(function ShelfModelContent({
+  modelPath,
+  isHovered,
+  modelRotation = [0, 0, 0],
+  onReady,
+}) {
   const { scene } = useGLTF(modelPath);
+  const { invalidate } = useThree();
   const groupRef = useRef();
-  
-  // Apply anisotropic filtering (8 for shelf view - good balance of quality/performance)
+  const readyLoggedRef = useRef(false);
+
   useImproveTextures(scene, 8);
-  
-  // Calculate center offset once when scene loads
-  const centerOffset = useMemo(() => {
-    if (!scene) return new THREE.Vector3();
+
+  const { bottomY, centerX, centerZ } = useMemo(() => {
+    if (!scene) return { bottomY: 0, centerX: 0, centerZ: 0 };
     const box = new THREE.Box3().setFromObject(scene);
-    return box.getCenter(new THREE.Vector3());
+    const center = box.getCenter(new THREE.Vector3());
+    return { bottomY: box.min.y, centerX: center.x, centerZ: center.z };
   }, [scene]);
 
-  // Set initial state on mount (no animation)
   useEffect(() => {
     if (!groupRef.current) return;
-    // Ensure scale and position start at defaults
     groupRef.current.scale.set(1, 1, 1);
     groupRef.current.position.set(0, 0, 0);
-    // Apply modelRotation offset
     groupRef.current.rotation.set(
       (modelRotation[0] * Math.PI) / 180,
       (modelRotation[1] * Math.PI) / 180,
       (modelRotation[2] * Math.PI) / 180
     );
-  }, [modelRotation]);
+    invalidate();
+  }, [modelRotation, invalidate]);
 
-  // Hover animation with proper cleanup
   useEffect(() => {
     if (!groupRef.current) return;
-    
-    const positionTween = isHovered
-      ? gsap.to(groupRef.current.position, { y: 0.15, duration: 0.3, ease: 'power2.out' })
-      : gsap.to(groupRef.current.position, { y: 0, duration: 0.3, ease: 'power2.out' });
-    
-    const scaleTween = isHovered
-      ? gsap.to(groupRef.current.scale, { x: 1.15, y: 1.15, z: 1.15, duration: 0.3, ease: 'power2.out' })
-      : gsap.to(groupRef.current.scale, { x: 1, y: 1, z: 1, duration: 0.3, ease: 'power2.out' });
+    const onUpdate = () => invalidate();
 
-    // Cleanup: kill tweens on unmount or before next run
+    const positionTween = isHovered
+      ? gsap.to(groupRef.current.position, { y: 0.15, duration: 0.3, ease: 'power2.out', onUpdate })
+      : gsap.to(groupRef.current.position, { y: 0, duration: 0.3, ease: 'power2.out', onUpdate });
+
+    const scaleTween = isHovered
+      ? gsap.to(groupRef.current.scale, { x: 1.15, y: 1.15, z: 1.15, duration: 0.3, ease: 'power2.out', onUpdate })
+      : gsap.to(groupRef.current.scale, { x: 1, y: 1, z: 1, duration: 0.3, ease: 'power2.out', onUpdate });
+
     return () => {
       positionTween.kill();
       scaleTween.kill();
     };
-  }, [isHovered]);
+  }, [isHovered, invalidate]);
+
+  useEffect(() => {
+    if (!scene || readyLoggedRef.current) return;
+    readyLoggedRef.current = true;
+    onReady?.({ modelPath, source: 'shelf' });
+    logPerfEvent('shelf-model-ready', { modelPath });
+    invalidate();
+  }, [scene, onReady, modelPath, invalidate]);
 
   if (!scene) {
     return null;
@@ -98,72 +107,74 @@ const ShelfModelContent = memo(function ShelfModelContent({ modelPath, isHovered
 
   return (
     <group ref={groupRef}>
-      {/* Use Clone from drei for proper instancing, center with offset */}
-      <Clone 
-        object={scene} 
-        position={[-centerOffset.x, -centerOffset.y, -centerOffset.z]}
+      {/* Place bottom of model at y=0 so it sits flush on shelf plank */}
+      <Clone
+        object={scene}
+        position={[-centerX, -bottomY, -centerZ]}
       />
     </group>
   );
 });
 
-const ShelfProduct3D = memo(function ShelfProduct3D({ product, isHovered }) {
+const ShelfProduct3D = memo(function ShelfProduct3D({ product, isHovered, onReady }) {
+  const focusedScale = product.modelScale !== undefined ? product.modelScale : 1.5;
+  // Camera is at y=1.35, fov=50, z=3 → visible y range ≈ [-0.05, 2.75]
+  // Model bottom at y=0 (from bbox offset) → sits flush at canvas bottom
+  const shelfScale = focusedScale * 0.75;
+
+  useEffect(() => {
+    if (!product.modelPath) return undefined;
+    logPerfEvent('shelf-product-canvas-mount', {
+      productId: product.id,
+      modelPath: product.modelPath,
+    });
+    return () => {
+      logPerfEvent('shelf-product-canvas-unmount', {
+        productId: product.id,
+      });
+    };
+  }, [product.id, product.modelPath]);
+
   if (!product.modelPath) {
     return null;
   }
 
-  // Calculate scale to match focused view apparent size
-  const focusedScale = product.modelScale !== undefined ? product.modelScale : 1.5;
-  const shelfScale = focusedScale * (400 / 5) * (3 / 180);
-
   return (
-    <div 
-      style={{ 
-        width: '180px', 
-        height: '220px',
+    <div
+      style={{
+        width: '220px',
+        height: '270px',
         overflow: 'visible',
         position: 'relative',
       }}
     >
       <Canvas
-        camera={{ position: [0, 0, 3], fov: 50 }}
-        dpr={[1, 2]} // Renders at DPR up to 2 on retina displays
-        gl={{ 
-          antialias: true, 
+        frameloop="demand"
+        camera={{ position: [0, 1.35, 3], fov: 50 }}
+        dpr={[1, 2]}
+        gl={{
+          antialias: true,
           alpha: true,
           powerPreference: 'high-performance',
-          preserveDrawingBuffer: true,
         }}
-        style={{ 
-          width: '180px', 
-          height: '220px',
+        style={{
+          width: '220px',
+          height: '270px',
           position: 'relative',
         }}
         resize={{ scroll: false, debounce: { scroll: 0, resize: 0 } }}
-        onCreated={({ gl }) => {
+        onCreated={({ camera, gl }) => {
           gl.setClearColor('#000000', 0);
-          // Force proper viewport size
-          gl.setSize(180, 220);
-          // Debug: log actual DPR and canvas size
-          // console.log("Shelf dpr", gl.getPixelRatio(), "size", gl.domElement.width, gl.domElement.height);
+          gl.setSize(220, 270);
+          camera.lookAt(0, 1.35, 0);
+          camera.updateProjectionMatrix();
         }}
       >
-        {/* Ambient light - minimal to preserve colors */}
         <ambientLight intensity={0.2} />
-        
-        {/* Main directional light - reduced to prevent washing */}
         <directionalLight position={[5, 5, 5]} intensity={0.5} />
-        
-        {/* Fill light - minimal to preserve shadow depth */}
         <directionalLight position={[-5, 3, -5]} intensity={0.15} />
-        
-        {/* Top light - very minimal */}
         <directionalLight position={[0, 8, 0]} intensity={0.08} />
-        
-        {/* Point light - minimal */}
         <pointLight position={[3, 3, 3]} intensity={0.03} distance={10} />
-        
-        {/* Environment - reduced intensity to prevent color washing */}
         <Environment preset="sunset" />
         
         <Suspense fallback={null}>
@@ -172,6 +183,7 @@ const ShelfProduct3D = memo(function ShelfProduct3D({ product, isHovered }) {
               modelPath={product.modelPath} 
               isHovered={isHovered}
               modelRotation={product.modelRotation || [0, 0, 0]}
+              onReady={onReady}
             />
           </group>
         </Suspense>

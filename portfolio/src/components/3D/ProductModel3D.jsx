@@ -46,9 +46,6 @@ function useImproveTextures(scene, anisotropyLevel = 16) {
   }, [scene, gl, anisotropyLevel]);
 }
 
-// Preload at module level
-useGLTF.preload('/models/sample.glb');
-
 /**
  * 3D Product Model Component
  */

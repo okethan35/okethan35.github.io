@@ -49,3 +49,26 @@ See `3D_MODELS_IMPLEMENTATION_GUIDE.md` for detailed instructions on creating mo
 4. Add `modelPath` to product data
 5. Click the product to see it in 3D!
 
+## Performance Optimization Pipeline (Desktop-First)
+
+To keep current behavior and visuals stable while improving load/render performance:
+
+1. Inspect the source model:
+   - `npx @gltf-transform/cli inspect input.glb`
+2. Run baseline optimization:
+   - `npm run model:optimize -- public/models/input.glb public/models/output.glb`
+3. Validate visual parity in-app:
+   - same orientation
+   - same scale
+   - same camera-facing behavior
+4. Replace one model at a time and retest interactions before wider rollout.
+5. Complete `public/models/VISUAL_PARITY_CHECKLIST.md` before merging model swaps.
+
+### Recommended Blender Checklist (Before Export)
+
+- Apply transforms and verify pivot/origin placement.
+- Remove hidden/internal faces.
+- Reuse shared materials where possible.
+- Keep texture sizes reasonable and power-of-two where practical.
+
+
