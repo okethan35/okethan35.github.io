@@ -156,6 +156,10 @@ const ShelfProduct3D = memo(function ShelfProduct3D({ product, isHovered, onRead
           antialias: true,
           alpha: true,
           powerPreference: 'high-performance',
+          // Retain the last rendered frame while the canvas is hidden (opacity:0 during
+          // item-focused state). Without this, frameloop="demand" canvases may have their
+          // draw buffer cleared by the browser, causing a blank-frame flash on reveal.
+          preserveDrawingBuffer: true,
         }}
         style={{
           width: '220px',

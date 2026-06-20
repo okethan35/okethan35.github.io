@@ -1,6 +1,7 @@
 import { useState, useRef, useLayoutEffect, useEffect, useMemo, useCallback, memo } from 'react';
 import { gsap } from 'gsap';
 import FocusedProduct3D from './3D/FocusedProduct3D';
+import FocusedProductSprite from './3D/FocusedProductSprite';
 import ShelfProduct3D from './3D/ShelfProduct3D';
 import AisleSharedCanvasPilot from './3D/AisleSharedCanvasPilot';
 import ShelfBackground from './3D/ShelfBackground';
@@ -8,6 +9,7 @@ import { canHandle3D } from '../utils/deviceDetection';
 import { getUniqueModelPaths, preloadModelAssets } from '../utils/modelPreload';
 import { createPerfTimer, logPerfEvent } from '../utils/performanceMonitor';
 import './GroceryStore3D.css';
+import { AISLES } from '../data/aisles.js';
 
 const FORCE_3D_FOR_PERF_MATRIX =
   import.meta.env.VITE_PERF_MATRIX_FORCE_3D === 'true';
@@ -30,161 +32,17 @@ const SHARED_PILOT_PRODUCT_ID = 'project-1';
  * Product data, item focus, modal, flip, and 3D model logic unchanged.
  */
 
-// ─────────────────────────────────────────────────────────────────────────────
-// AISLES
-// ─────────────────────────────────────────────────────────────────────────────
-const AISLES = [
-  {
-    id: 'featured',
-    label: 'FEATURED',
-    number: '01',
-    num: '01',
-    color: '#F0544F',
-    products: [
-      {
-        id: 'project-1',
-        title: 'FEATURED PROJECT',
-        subtitle: 'My Flagship Work',
-        color: '#F0544F',
-        description: 'This is a detailed description of my featured project. It showcases my skills in full-stack development, problem-solving, and creating user-friendly applications.',
-        tech: ['React', 'Node.js', 'PostgreSQL', 'TypeScript'],
-        shelfPosition: { row: 0, col: 0 },
-        modelPath: '/models/ethan_cereal_box.glb',
-        modelScale: 0.04,
-        modelRotation: [0, 180, 0],
-        useModal: true,
-      },
-      {
-        id: 'project-2',
-        title: 'SKILLS SHOWCASE',
-        subtitle: 'Technical Expertise',
-        color: '#1FA9A4',
-        description: 'A comprehensive display of my technical skills and experience across various technologies and frameworks.',
-        tech: ['JavaScript', 'TypeScript', 'Python', 'React'],
-        shelfPosition: { row: 0, col: 1 },
-        modelPath: '/models/ethan_cereal_box.glb',
-        modelScale: 0.04,
-        modelRotation: [0, 180, 0],
-      },
-      {
-        id: 'project-3',
-        title: 'INGREDIENTS',
-        subtitle: 'Skill Breakdown',
-        color: '#F4C542',
-        description: 'Detailed breakdown of my skills, experience levels, and what I\'m currently learning and improving.',
-        tech: ['Frontend', 'Backend', 'ML', 'DevOps'],
-        shelfPosition: { row: 1, col: 0 },
-        modelPath: '/models/sample.glb',
-        modelScale: 0.04,
-      },
-      {
-        id: 'project-4',
-        title: 'CONTACT',
-        subtitle: 'Get In Touch',
-        color: '#2F6FED',
-        description: 'Want to work together, chat about an idea, or just talk snacks? Here\'s how to reach me.',
-        tech: ['Email', 'LinkedIn', 'GitHub', 'Resume'],
-        shelfPosition: { row: 1, col: 1 },
-        modelPath: '/models/sample.glb',
-        modelScale: 0.04,
-      },
-      {
-        id: 'project-5',
-        title: 'ROW 3 A',
-        subtitle: 'Shelf Level 3',
-        color: '#F0544F',
-        description: 'Demo item on third shelf level.',
-        tech: ['Demo'],
-        shelfPosition: { row: 2, col: 0 },
-        modelPath: '/models/ethan_cereal_box.glb',
-        modelScale: 0.04,
-        modelRotation: [0, 180, 0],
-      },
-      {
-        id: 'project-6',
-        title: 'ROW 3 B',
-        subtitle: 'Shelf Level 3',
-        color: '#1FA9A4',
-        description: 'Demo item on third shelf level.',
-        tech: ['Demo'],
-        shelfPosition: { row: 2, col: 1 },
-        modelPath: '/models/ethan_cereal_box.glb',
-        modelScale: 0.04,
-        modelRotation: [0, 180, 0],
-      },
-    ],
-  },
-  {
-    id: 'skills',
-    label: 'SKILLS',
-    number: '02',
-    num: '02',
-    color: '#1FA9A4',
-    products: [
-      {
-        id: 'skill-1',
-        title: 'LANGUAGES',
-        subtitle: 'Programming Languages',
-        color: '#1FA9A4',
-        description: 'JavaScript, TypeScript, Python, and more.',
-        tech: ['JavaScript', 'TypeScript', 'Python', 'SQL'],
-        shelfPosition: { row: 0, col: 0 },
-      },
-      {
-        id: 'skill-2',
-        title: 'FRAMEWORKS',
-        subtitle: 'Tech Frameworks',
-        color: '#1FA9A4',
-        description: 'React, Node.js, Express, and more.',
-        tech: ['React', 'Node.js', 'Express', 'Next.js'],
-        shelfPosition: { row: 0, col: 1 },
-      },
-    ],
-  },
-  {
-    id: 'ingredients',
-    label: 'INGREDIENTS',
-    number: '03',
-    num: '03',
-    color: '#F4C542',
-    products: [
-      {
-        id: 'ingredient-1',
-        title: 'FRONTEND',
-        subtitle: 'Frontend Skills',
-        color: '#F4C542',
-        description: 'React, CSS, UI/UX design.',
-        tech: ['React', 'CSS', 'UI/UX'],
-        shelfPosition: { row: 0, col: 0 },
-      },
-    ],
-  },
-  {
-    id: 'contact',
-    label: 'CONTACT',
-    number: '04',
-    num: '04',
-    color: '#2F6FED',
-    products: [
-      {
-        id: 'contact-1',
-        title: 'GET IN TOUCH',
-        subtitle: 'Contact Me',
-        color: '#2F6FED',
-        description: 'Email, LinkedIn, GitHub links.',
-        tech: ['Email', 'LinkedIn', 'GitHub'],
-        shelfPosition: { row: 0, col: 0 },
-      },
-    ],
-  },
-];
-
 // Easing for world-strip transition
 const SWOOP_EASE = 'cubic-bezier(0.16, 1, 0.3, 1)'; // expo out
 const SWOOP_DURATION = 0.38; // seconds
 
 // Plank positions as % of shelf height (bottom edge of each plank)
 const PLANK_PCT = ['66.666%', '33.333%', '0%'];
+
+// Shelf models sit on the plank so their visual centre is below the 220×270 wrapper's
+// geometric centre. Adjust in both getItemStartPos and handleBackToAisle together if
+// layout or model sizing changes.
+const SHELF_VISUAL_Y_OFFSET = 80;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // AisleSign nav — hangs from ceiling, never moves
@@ -373,6 +231,13 @@ export default function GroceryStore3D({ onAisleChange }) {
   const dimOverlayRef  = useRef(null);
   const firstInteractiveLoggedRef = useRef(false);
   const firstInteractiveTimerRef = useRef(null);
+  // Populated by FocusedProduct3D once the model's bbox center is projected onto the canvas.
+  // Default (400,500) = canvas center, which is correct because ModelContent always moves
+  // the geometry center to world origin. Used by the GSAP animation below.
+  const faceOffsetRef = useRef({ x: 400, y: 500 });
+  const handleFaceOffset = useCallback((cx, cy) => {
+    faceOffsetRef.current = { x: cx, y: cy };
+  }, []);
 
   const activeAisle = AISLES[activeIdx];
   const modelPaths = useMemo(() => getUniqueModelPaths(AISLES), []);
@@ -444,22 +309,33 @@ export default function GroceryStore3D({ onAisleChange }) {
       x: startPosition.x,
       y: startPosition.y,
       scale: 1,
-      rotationY: 0,
       opacity: 1,
     });
 
     requestAnimationFrame(() => {
+      // faceOffsetRef holds the projected canvas (cx, cy) of the model's geometric center.
+      // ModelContent always moves that center to world origin → projects to canvas (400,500).
+      // These offsets are effectively 0, but using the computed value means future models
+      // with different geometry are handled automatically.
+      const { x: cx, y: cy } = faceOffsetRef.current;
+
       if (viewState === 'item-focused') {
+        const scale = 2.75;
         gsap.to(focusedItemRef.current, {
-          x: 0, y: 0, scale: 2.75, rotationY: 0,
-          duration: 0.8, ease: 'power2.inOut',
+          x: -(cx - 400) * scale,
+          y: -(cy - 500) * scale,
+          scale,
+          duration: 0.8,
+          ease: 'power2.inOut',
         });
       } else if (viewState === 'item-modal') {
+        const scale = 2.0;
+        // Place model face at 28% from the left edge so the info panel has room on the right.
+        const targetFaceX = window.innerWidth * 0.28;
         gsap.to(focusedItemRef.current, {
-          x: window.innerWidth * -0.16,
-          y: 0,
-          scale: 2.75,
-          rotationY: 0,
+          x: targetFaceX - window.innerWidth / 2 - (cx - 400) * scale,
+          y: -(cy - 500) * scale,
+          scale,
           duration: 0.8,
           ease: 'power2.inOut',
         });
@@ -493,7 +369,7 @@ export default function GroceryStore3D({ onAisleChange }) {
     const rect = el.getBoundingClientRect();
     return {
       x: rect.left + rect.width / 2 - window.innerWidth / 2,
-      y: rect.top + rect.height / 2 - window.innerHeight / 2,
+      y: rect.top + rect.height / 2 - window.innerHeight / 2 + SHELF_VISUAL_Y_OFFSET,
     };
   }, []);
 
@@ -545,25 +421,32 @@ export default function GroceryStore3D({ onAisleChange }) {
     }
 
     const el = itemRefs.current[selectedItem.id];
-    let targetScale = 0.70;
+    // ~0.60 empirically matches the apparent size of the 3D model inside its shelf slot
+    // (220/800 = 0.275 was too small — the visual model is larger than the wrapper bounds).
+    let targetScale = 0.7;
     let targetX = startPosition.x;
     let targetY = startPosition.y;
     if (el) {
       const rect = el.getBoundingClientRect();
       targetX = rect.left + rect.width / 2 - window.innerWidth / 2;
-      targetY = rect.top + rect.height / 2 - window.innerHeight / 2 + 80;
+      targetY = rect.top + rect.height / 2 - window.innerHeight / 2 + SHELF_VISUAL_Y_OFFSET;
     }
 
     gsap.to(focusedItemRef.current, {
       x: targetX, y: targetY, scale: targetScale,
       duration: 0.8, ease: 'power2.inOut',
       onComplete: () => {
+        // Restore shelf item synchronously before React re-renders — same GSAP tick
+        // as the card reaching opacity 0, so the browser paints both in one frame.
+        if (el) gsap.set(el, { opacity: 1 });
         setSelectedItem(null);
         setViewState('aisle');
         setIsFlipped(false);
         setIsModalExiting(false);
       },
     });
+    // Card fades out in the last 200ms so it is invisible when onComplete fires.
+    gsap.to(focusedItemRef.current, { opacity: 0, duration: 0.2, delay: 0.6, ease: 'power2.in' });
     if (dimOverlayRef.current) gsap.to(dimOverlayRef.current, { opacity: 0, duration: 0.5 });
   };
 
@@ -678,9 +561,11 @@ export default function GroceryStore3D({ onAisleChange }) {
             onClick={handleFlip}
           >
             <FocusedProductCard
+              key={selectedItem.id}
               product={selectedItem}
               rotationAngle={rotationAngle}
               immediate={rotationImmediate}
+              onFaceOffset={handleFaceOffset}
             />
           </div>
         </div>
@@ -690,24 +575,30 @@ export default function GroceryStore3D({ onAisleChange }) {
       {selectedItem && (viewState === 'item-modal' || isModalExiting) && (
         <div
           className="fixed inset-0 pointer-events-none"
-          style={{ zIndex: 60, perspective: '1000px', overflow: 'hidden' }}
+          style={{ zIndex: 60, overflow: 'hidden' }}
         >
+          {/* Card uses same flex-centering as item-focused so GSAP transform-origin = viewport center */}
           <div
-            ref={focusedItemRef}
-            className="pointer-events-auto cursor-pointer preserve-3d"
-            style={{
-              position: 'fixed', left: '50%', top: '50%',
-              transform: 'translate(-50%, -50%)',
-              transformStyle: 'preserve-3d', transformOrigin: '50% 50%',
-              opacity: 1, willChange: 'transform',
-            }}
-            onClick={handleFlip}
+            className="fixed inset-0 flex items-center justify-center pointer-events-none"
+            style={{ perspective: '1000px' }}
           >
-            <FocusedProductCard
-              product={selectedItem}
-              rotationAngle={rotationAngle}
-              immediate={rotationImmediate}
-            />
+            <div
+              ref={focusedItemRef}
+              className="pointer-events-auto cursor-pointer preserve-3d"
+              style={{
+                transformStyle: 'preserve-3d', transformOrigin: '50% 50%',
+                opacity: 1, willChange: 'transform',
+              }}
+              onClick={handleFlip}
+            >
+              <FocusedProductCard
+                key={selectedItem.id}
+                product={selectedItem}
+                rotationAngle={rotationAngle}
+                immediate={rotationImmediate}
+                onFaceOffset={handleFaceOffset}
+              />
+            </div>
           </div>
           <div
             className="fixed inset-0 flex items-center justify-center pointer-events-none"
@@ -905,42 +796,123 @@ function ProductBox({ product, index, isHoverable }) {
 // ─────────────────────────────────────────────────────────────────────────────
 // FocusedProductCard
 // ─────────────────────────────────────────────────────────────────────────────
-function FocusedProductCard({ product, rotationAngle = 0, immediate = false }) {
-  if (product.modelPath && CAN_3D) {
-    return <FocusedProduct3D product={product} rotationAngle={rotationAngle} immediate={immediate} />;
+function FocusedProductCard({ product, rotationAngle = 0, immediate = false, onFaceOffset }) {
+  const [spriteVisible, setSpriteVisible] = useState(true);
+  // Canvas always mounts immediately so R3F measures the container at scale:1 before
+  // GSAP applies any CSS transform — ResizeObserver won't fire on CSS transforms, so
+  // the 800×1000 size stays correct throughout the zoom.
+  const [webglMounted] = useState(true);
+  const [hasSpriteError, setHasSpriteError] = useState(false);
+
+  const hasModel = Boolean(product.modelPath);
+
+  // Forward to parent for GSAP positioning. Sprite swap is driven solely by the
+  // 900ms fallback timer so the sprite covers the full zoom animation.
+  const handleFaceOffset = useCallback((cx, cy) => {
+    onFaceOffset?.(cx, cy);
+  }, [onFaceOffset]);
+
+  useEffect(() => {
+    if (!hasModel || !CAN_3D) return;
+    // 900 ms fallback: if onCenterReady never fires (model error / very slow load),
+    // ensure the sprite doesn't show forever. Double-rAF here too for the same reason.
+    const swapTimer = setTimeout(() => {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => setSpriteVisible(false));
+      });
+    }, 900);
+    return () => clearTimeout(swapTimer);
+  }, [hasModel]);
+
+  // No model — CSS card fallback
+  if (!hasModel) {
+    return (
+      <div className="relative preserve-3d" style={{ transformStyle: 'preserve-3d', width: '112px', height: '144px' }}>
+        <div
+          className="absolute inset-0 backface-hidden rounded-lg border-4 border-cereal-brown shadow-[8px_8px_0_rgba(43,27,23,0.3)] flex flex-col items-center justify-center p-3"
+          style={{ backgroundColor: product.color, backfaceVisibility: 'hidden' }}
+        >
+          <div className="text-center">
+            <div className="text-[0.6rem] font-bold text-cereal-cream/80 mb-1">{product.subtitle}</div>
+            <div className="text-xs font-bold text-cereal-cream leading-tight" style={{ fontFamily: 'var(--font-display)' }}>
+              {product.title.split(' ')[0]}
+            </div>
+          </div>
+        </div>
+        <div
+          className="absolute inset-0 backface-hidden rounded-lg border-4 border-cereal-brown shadow-[8px_8px_0_rgba(43,27,23,0.3)] flex flex-col p-2 bg-cereal-cream overflow-hidden"
+          style={{ backfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }}
+        >
+          <div className="text-center mb-1">
+            <div className="inline-block px-2 py-0.5 rounded-full text-[0.5rem] font-bold text-cereal-cream mb-1" style={{ backgroundColor: product.color }}>
+              {product.subtitle}
+            </div>
+            <h3 className="text-[0.6rem] font-bold text-cereal-brown mb-1" style={{ fontFamily: 'var(--font-display)' }}>{product.title}</h3>
+          </div>
+          <p className="text-[0.45rem] text-cereal-brown/80 mb-1 leading-tight line-clamp-3">{product.description}</p>
+          <div className="mt-auto">
+            <div className="flex gap-0.5 flex-wrap justify-center">
+              {product.tech?.slice(0, 3).map((tech, idx) => (
+                <span key={idx} className="px-1 py-0.5 border border-cereal-brown/40 rounded text-[0.4rem] text-cereal-brown font-semibold">{tech}</span>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
   }
+
+  // Mobile: sprites only, crossfade on flip. Falls back to CSS card if no sprite.
+  if (!CAN_3D) {
+    if (!hasSpriteError) {
+      return (
+        <FocusedProductSprite
+          product={product}
+          rotationAngle={rotationAngle}
+          onError={() => setHasSpriteError(true)}
+        />
+      );
+    }
+    // No sprite available on mobile — show a plain placeholder
+    return (
+      <div
+        className="rounded-lg border-4 border-cereal-brown flex items-center justify-center"
+        style={{ width: '112px', height: '144px', backgroundColor: product.color }}
+      >
+        <span className="text-xs font-bold text-cereal-cream text-center px-2" style={{ fontFamily: 'var(--font-display)' }}>
+          {product.title.split(' ')[0]}
+        </span>
+      </div>
+    );
+  }
+
+  // Desktop: sprite during zoom (cheap PNG composite keeps animation smooth),
+  // WebGL mounts hidden and swaps in once the zoom lands.
   return (
-    <div className="relative preserve-3d" style={{ transformStyle: 'preserve-3d', width: '112px', height: '144px' }}>
-      <div
-        className="absolute inset-0 backface-hidden rounded-lg border-4 border-cereal-brown shadow-[8px_8px_0_rgba(43,27,23,0.3)] flex flex-col items-center justify-center p-3"
-        style={{ backgroundColor: product.color, backfaceVisibility: 'hidden' }}
-      >
-        <div className="text-center">
-          <div className="text-[0.6rem] font-bold text-cereal-cream/80 mb-1">{product.subtitle}</div>
-          <div className="text-xs font-bold text-cereal-cream leading-tight" style={{ fontFamily: 'var(--font-display)' }}>
-            {product.title.split(' ')[0]}
-          </div>
+    <div style={{ position: 'relative', width: '800px', height: '1000px', overflow: 'visible' }}>
+      {/* WebGL — always mounted, hidden behind sprite; instant swap once model is ready */}
+      {(webglMounted || hasSpriteError) && (
+        <div style={{
+          position: 'absolute', inset: 0, overflow: 'visible',
+          opacity: spriteVisible && !hasSpriteError ? 0 : 1,
+        }}>
+          <FocusedProduct3D product={product} rotationAngle={rotationAngle} immediate={immediate} onFaceOffset={handleFaceOffset} />
         </div>
-      </div>
-      <div
-        className="absolute inset-0 backface-hidden rounded-lg border-4 border-cereal-brown shadow-[8px_8px_0_rgba(43,27,23,0.3)] flex flex-col p-2 bg-cereal-cream overflow-hidden"
-        style={{ backfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }}
-      >
-        <div className="text-center mb-1">
-          <div className="inline-block px-2 py-0.5 rounded-full text-[0.5rem] font-bold text-cereal-cream mb-1" style={{ backgroundColor: product.color }}>
-            {product.subtitle}
-          </div>
-          <h3 className="text-[0.6rem] font-bold text-cereal-brown mb-1" style={{ fontFamily: 'var(--font-display)' }}>{product.title}</h3>
+      )}
+      {/* Sprite — shown during zoom for performance; instant swap avoids double-exposure flicker */}
+      {!hasSpriteError && (
+        <div style={{
+          position: 'absolute', inset: 0, overflow: 'visible',
+          opacity: spriteVisible ? 1 : 0,
+          pointerEvents: 'none',
+        }}>
+          <FocusedProductSprite
+            product={product}
+            rotationAngle={0}
+            onError={() => setHasSpriteError(true)}
+          />
         </div>
-        <p className="text-[0.45rem] text-cereal-brown/80 mb-1 leading-tight line-clamp-3">{product.description}</p>
-        <div className="mt-auto">
-          <div className="flex gap-0.5 flex-wrap justify-center">
-            {product.tech.slice(0, 3).map((tech, idx) => (
-              <span key={idx} className="px-1 py-0.5 border border-cereal-brown/40 rounded text-[0.4rem] text-cereal-brown font-semibold">{tech}</span>
-            ))}
-          </div>
-        </div>
-      </div>
+      )}
     </div>
   );
 }
