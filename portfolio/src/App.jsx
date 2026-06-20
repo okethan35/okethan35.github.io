@@ -257,7 +257,7 @@ export default function App() {
         const tl = gsap.timeline({
           defaults: { ease: "power2.inOut" },
           onComplete: () => {
-            gsap.set(shelfWrapRef.current, { pointerEvents: "auto" });
+            gsap.set(shelfWrapRef.current, { pointerEvents: "auto", filter: 'none', clearProps: 'transform' });
             transitioningRef.current = false;
             enterStoreTimerRef.current?.end({ supported: true });
           },

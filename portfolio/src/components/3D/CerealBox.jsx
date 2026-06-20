@@ -12,8 +12,6 @@ export default function CerealBox({
   rotation = [0, 0, 0],
   scale = 1,
   color = '#F0544F',
-  label = 'PROJECT',
-  number = '01',
   isHovered = false,
   isSelected = false,
   onClick,

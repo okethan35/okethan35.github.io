@@ -9,7 +9,8 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "model:optimize": "node scripts/optimize-model.mjs",
-    "perf:matrix": "node scripts/run-perf-matrix.mjs"
+    "perf:matrix": "node scripts/run-perf-matrix.mjs",
+    "sprites": "node scripts/capture-sprites.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.7",

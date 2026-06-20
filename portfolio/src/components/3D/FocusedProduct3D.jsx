@@ -1,13 +1,8 @@
 import { Suspense, memo } from 'react';
 import { Canvas } from '@react-three/fiber';
 import ProductModel3D from './ProductModel3D';
-import { Environment } from '@react-three/drei';
 
-/**
- * 3D Canvas wrapper for focused product view
- * Optimized with demand rendering and reduced overdraw
- */
-const FocusedProduct3D = memo(function FocusedProduct3D({ product, rotationAngle = 0, immediate = false }) {
+const FocusedProduct3D = memo(function FocusedProduct3D({ product, rotationAngle = 0, immediate = false, onFaceOffset }) {
   if (!product.modelPath) {
     return null;
   }
@@ -17,58 +12,51 @@ const FocusedProduct3D = memo(function FocusedProduct3D({ product, rotationAngle
   const modelScale = baseScale * 0.5;
 
   return (
-    <div 
-      style={{ 
-        width: '800px', // Even higher resolution for maximum quality
-        height: '1000px', // Even higher resolution for maximum quality
+    <div
+      style={{
+        width: '800px',
+        height: '1000px',
         position: 'relative',
         overflow: 'visible',
       }}
     >
       <Canvas
         camera={{ position: [0, 0, 5], fov: 50 }}
+        frameloop="always"
+        // dpr=3: the card is CSS-scaled by 2.75× at item-focused. Without extra resolution
+        // the 800×1000 canvas appears blurry. 3× keeps pixel density ≈ 1:1 at scale 2.75.
         dpr={3}
-        gl={{ 
-          antialias: true, 
+        gl={{
+          antialias: true,
           alpha: true,
-          powerPreference: 'high-performance',
+          powerPreference: 'default',
           stencil: false,
-          precision: 'highp', // High precision for better quality
-          toneMappingExposure: 1.0, // Reduced to prevent color washing
+          // Preserve the framebuffer across compositing cycles so the canvas
+          // is not blank when its parent div transitions from opacity:0 to opacity:1.
+          preserveDrawingBuffer: true,
         }}
-        style={{ 
+        style={{
           width: '100%',
           height: '100%',
           overflow: 'visible',
         }}
         onCreated={({ gl }) => {
           gl.setClearColor('#000000', 0);
-          // DPR is now fixed at 3 via Canvas prop for maximum quality
-          // Debug: log actual DPR and canvas size
-          // console.log("Focused dpr", gl.getPixelRatio(), "size", gl.domElement.width, gl.domElement.height);
-          gl.toneMappingExposure = 1.0; // Reduced to prevent color washing
-          // Additional quality improvements
-          gl.sortObjects = true; // Proper depth sorting
+          // Boosted to approach the warm IBL of ShelfProduct3D's Environment preset="sunset".
+          // Cannot use Environment directly (GPU TDR context loss on Windows/Chrome ANGLE).
+          gl.toneMappingExposure = 1.8;
+          gl.sortObjects = true;
         }}
       >
-        {/* Ambient light - minimal to preserve colors */}
-        <ambientLight intensity={0.2} />
-        
-        {/* Main directional light - reduced to prevent washing */}
-        <directionalLight position={[5, 5, 5]} intensity={0.5} />
-        
-        {/* Fill light - minimal to preserve shadow depth */}
-        <directionalLight position={[-5, 3, -5]} intensity={0.15} />
-        
-        {/* Top light - very minimal */}
-        <directionalLight position={[0, 8, 0]} intensity={0.08} />
-        
-        {/* Point light - minimal */}
-        <pointLight position={[3, 3, 3]} intensity={0.03} distance={10} />
-        
-        {/* Environment - reduced intensity to prevent color washing */}
-        <Environment preset="sunset" />
-        
+        <ambientLight intensity={0.7} />
+        <directionalLight position={[5, 5, 5]} intensity={0.8} />
+        <directionalLight position={[-5, 3, -5]} intensity={0.3} />
+        <directionalLight position={[0, 8, 0]} intensity={0.2} />
+        <pointLight position={[3, 3, 3]} intensity={0.1} distance={15} />
+        {/* Hemisphere light simulates warm sky/ground IBL without Environment's HLSL
+            shader compilation (which caused GPU TDR context loss on Windows/Chrome ANGLE). */}
+        <hemisphereLight color="#ffe0b0" groundColor="#3a2010" intensity={0.6} />
+
         <Suspense fallback={null}>
           <ProductModel3D
             modelPath={product.modelPath}
@@ -76,7 +64,8 @@ const FocusedProduct3D = memo(function FocusedProduct3D({ product, rotationAngle
             rotationAngle={rotationAngle}
             immediate={immediate}
             modelRotation={product.modelRotation || [0, 0, 0]}
-            anisotropy={16} // Higher anisotropy for focused view (crisp text)
+            anisotropy={16}
+            onCenterReady={onFaceOffset}
           />
         </Suspense>
       </Canvas>

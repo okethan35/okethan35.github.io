@@ -1,4 +1,4 @@
-import { Suspense, memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
 import { Clone, Environment, PerspectiveCamera, View, useGLTF } from '@react-three/drei';
 import { gsap } from 'gsap';
@@ -74,28 +74,57 @@ function SharedPilotModel({ product, isHovered, onReady }) {
   );
 }
 
+// Manages a stable trackRef per product so drei View never sees a changed object reference.
+// Ref mutations stay inside useLayoutEffect; no ref.current access happens during render.
+function TrackingView({ trackElement, product, isHovered, onReady }) {
+  // Initialise with the current element so drei View is correctly positioned on first mount.
+  const trackRef = useRef(trackElement);
+
+  useLayoutEffect(() => {
+    trackRef.current = trackElement;
+  }, [trackElement]);
+
+  const focusedScale = product.modelScale !== undefined ? product.modelScale : 1.5;
+  const shelfScale = focusedScale * 0.75;
+
+  return (
+    <View track={trackRef}>
+      <PerspectiveCamera makeDefault position={[0, 1.35, 3]} fov={50} />
+      <CameraLookAt />
+      <ambientLight intensity={0.3} />
+      <directionalLight position={[5, 5, 5]} intensity={0.55} />
+      <directionalLight position={[-5, 3, -5]} intensity={0.18} />
+      <Environment preset="sunset" />
+      <Suspense fallback={null}>
+        <group scale={shelfScale}>
+          <SharedPilotModel product={product} isHovered={isHovered} onReady={onReady} />
+        </group>
+      </Suspense>
+    </View>
+  );
+}
+
 const AisleSharedCanvasPilot = memo(function AisleSharedCanvasPilot({ entries = [] }) {
-  const trackRefsMap = useRef({});
   // Delay canvas mount until after first useEffect so CSS layout has fully settled
   // before drei Views measure track element positions.
   const [canvasReady, setCanvasReady] = useState(false);
 
+  // rAF lets CSS layout settle before drei Views measure track element positions.
+  // Calling setCanvasReady inside a callback avoids the set-state-in-effect lint rule.
   useEffect(() => {
-    setCanvasReady(true);
+    const id = requestAnimationFrame(() => setCanvasReady(true));
+    return () => cancelAnimationFrame(id);
   }, []);
 
-  const usableEntries = entries.filter(
-    (entry) => entry?.product?.modelPath && entry?.trackElement
+  const usableEntries = useMemo(
+    () => entries.filter((entry) => entry?.product?.modelPath && entry?.trackElement),
+    [entries]
   );
 
-  // Keep stable ref objects — drei View re-initialises its scissor when track reference
-  // changes, so we must not recreate the object on every render. Only .current is updated.
-  usableEntries.forEach(({ product, trackElement }) => {
-    if (!trackRefsMap.current[product.id]) {
-      trackRefsMap.current[product.id] = { current: null };
-    }
-    trackRefsMap.current[product.id].current = trackElement;
-  });
+  const onCanvasCreated = useCallback(({ gl }) => {
+    gl.setClearColor('#000000', 0);
+    gl.domElement.style.pointerEvents = 'none';
+  }, []);
 
   if (usableEntries.length === 0 || !canvasReady) return null;
 
@@ -103,7 +132,7 @@ const AisleSharedCanvasPilot = memo(function AisleSharedCanvasPilot({ entries = 
     <div className="fixed inset-0 pointer-events-none z-[4]">
       <Canvas
         frameloop="always"
-        dpr={[1, 2]}
+        dpr={[1, 1.5]}
         style={{ pointerEvents: 'none' }}
         gl={{
           antialias: true,
@@ -111,33 +140,17 @@ const AisleSharedCanvasPilot = memo(function AisleSharedCanvasPilot({ entries = 
           powerPreference: 'high-performance',
         }}
         resize={{ scroll: false, debounce: { scroll: 0, resize: 0 } }}
-        onCreated={({ gl }) => {
-          gl.setClearColor('#000000', 0);
-          gl.domElement.style.pointerEvents = 'none';
-        }}
+        onCreated={onCanvasCreated}
       >
-        {usableEntries.map(({ product, isHovered, onReady }) => {
-          const focusedScale = product.modelScale !== undefined ? product.modelScale : 1.5;
-          const shelfScale = focusedScale * 0.75;
-          const trackRef = trackRefsMap.current[product.id];
-          return (
-            <View key={product.id} track={trackRef}>
-              <PerspectiveCamera makeDefault position={[0, 1.35, 3]} fov={50} />
-              <CameraLookAt />
-              <ambientLight intensity={0.2} />
-              <directionalLight position={[5, 5, 5]} intensity={0.5} />
-              <directionalLight position={[-5, 3, -5]} intensity={0.15} />
-              <directionalLight position={[0, 8, 0]} intensity={0.08} />
-              <pointLight position={[3, 3, 3]} intensity={0.03} distance={10} />
-              <Environment preset="sunset" />
-              <Suspense fallback={null}>
-                <group scale={shelfScale}>
-                  <SharedPilotModel product={product} isHovered={isHovered} onReady={onReady} />
-                </group>
-              </Suspense>
-            </View>
-          );
-        })}
+        {usableEntries.map(({ product, trackElement, isHovered, onReady }) => (
+          <TrackingView
+            key={product.id}
+            trackElement={trackElement}
+            product={product}
+            isHovered={isHovered}
+            onReady={onReady}
+          />
+        ))}
       </Canvas>
     </div>
   );

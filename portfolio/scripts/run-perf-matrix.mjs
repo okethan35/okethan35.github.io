@@ -419,7 +419,6 @@ async function main() {
   console.log(`[perf-matrix] Using ${BASE_URL}`);
   const rows = [];
   for (const profile of profiles) {
-    // eslint-disable-next-line no-await-in-loop
     const result = await runProfile(profile);
     rows.push(result);
   }

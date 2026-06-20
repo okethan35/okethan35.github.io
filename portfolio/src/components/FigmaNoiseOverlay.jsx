@@ -1,39 +1,30 @@
-import { memo, useMemo, useEffect, useRef } from 'react';
+import { memo } from 'react';
 
-/**
- * Optimized noise overlay using CSS instead of expensive SVG feTurbulence
- * Uses a small pre-generated noise pattern that tiles efficiently
- */
+// Generated once at module load — outside render to avoid impure Math.random during render.
+function _buildNoiseUrl() {
+  if (typeof document === 'undefined') return '';
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return '';
+  const size = 128;
+  canvas.width = size;
+  canvas.height = size;
+  const imageData = ctx.createImageData(size, size);
+  const data = imageData.data;
+  for (let i = 0; i < data.length; i += 4) {
+    const noise = Math.random() * 255;
+    data[i] = noise;
+    data[i + 1] = noise;
+    data[i + 2] = noise;
+    data[i + 3] = 25;
+  }
+  ctx.putImageData(imageData, 0, 0);
+  return canvas.toDataURL('image/png');
+}
+const NOISE_DATA_URL = _buildNoiseUrl();
+
 export const FigmaNoiseOverlay = memo(function FigmaNoiseOverlay() {
-  // Generate noise pattern once using canvas - much more performant than SVG filter
-  const noiseDataUrl = useMemo(() => {
-    // Check if we're in browser environment
-    if (typeof document === 'undefined') return '';
-    
-    const canvas = document.createElement('canvas');
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return '';
-    
-    // Small tile size for good performance while maintaining noise quality
-    const size = 128;
-    canvas.width = size;
-    canvas.height = size;
-    
-    const imageData = ctx.createImageData(size, size);
-    const data = imageData.data;
-    
-    // Generate grayscale noise
-    for (let i = 0; i < data.length; i += 4) {
-      const noise = Math.random() * 255;
-      data[i] = noise;     // R
-      data[i + 1] = noise; // G
-      data[i + 2] = noise; // B
-      data[i + 3] = 25;    // A - low opacity for subtle effect
-    }
-    
-    ctx.putImageData(imageData, 0, 0);
-    return canvas.toDataURL('image/png');
-  }, []);
+  const noiseDataUrl = NOISE_DATA_URL;
 
   return (
     <div

@@ -1,0 +1,162 @@
+/**
+ * AISLES — portfolio content configuration.
+ *
+ * Shape: Array<{
+ *   id: string, label: string, number: string, num: string, color: string,
+ *   products: Array<{
+ *     id: string, title: string, subtitle: string, color: string,
+ *     description: string, tech: string[],
+ *     shelfPosition: { row: number, col: number },
+ *     modelPath?: string, modelScale?: number,
+ *     modelRotation?: [number, number, number], useModal?: boolean,
+ *   }>
+ * }>
+ *
+ * Edit this file to add or update portfolio items.
+ * Referenced exclusively by GroceryStore3D.jsx.
+ */
+export const AISLES = [
+  {
+    id: 'featured',
+    label: 'FEATURED',
+    number: '01',
+    num: '01',
+    color: '#F0544F',
+    products: [
+      {
+        id: 'project-1',
+        title: 'FEATURED PROJECT',
+        subtitle: 'My Flagship Work',
+        color: '#F0544F',
+        description: 'This is a detailed description of my featured project. It showcases my skills in full-stack development, problem-solving, and creating user-friendly applications.',
+        tech: ['React', 'Node.js', 'PostgreSQL', 'TypeScript'],
+        shelfPosition: { row: 0, col: 0 },
+        modelPath: '/models/ethan_cereal_box.glb',
+        modelScale: 0.04,
+        modelRotation: [0, 180, 0],
+        useModal: true,
+      },
+      {
+        id: 'project-2',
+        title: 'SKILLS SHOWCASE',
+        subtitle: 'Technical Expertise',
+        color: '#1FA9A4',
+        description: 'A comprehensive display of my technical skills and experience across various technologies and frameworks.',
+        tech: ['JavaScript', 'TypeScript', 'Python', 'React'],
+        shelfPosition: { row: 0, col: 1 },
+        modelPath: '/models/ethan_cereal_box.glb',
+        modelScale: 0.04,
+        modelRotation: [0, 180, 0],
+      },
+      {
+        id: 'project-3',
+        title: 'INGREDIENTS',
+        subtitle: 'Skill Breakdown',
+        color: '#F4C542',
+        description: 'Detailed breakdown of my skills, experience levels, and what I\'m currently learning and improving.',
+        tech: ['Frontend', 'Backend', 'ML', 'DevOps'],
+        shelfPosition: { row: 1, col: 0 },
+        modelPath: '/models/sample.glb',
+        modelScale: 0.04,
+      },
+      {
+        id: 'project-4',
+        title: 'CONTACT',
+        subtitle: 'Get In Touch',
+        color: '#2F6FED',
+        description: 'Want to work together, chat about an idea, or just talk snacks? Here\'s how to reach me.',
+        tech: ['Email', 'LinkedIn', 'GitHub', 'Resume'],
+        shelfPosition: { row: 1, col: 1 },
+        modelPath: '/models/sample.glb',
+        modelScale: 0.04,
+      },
+      {
+        id: 'project-5',
+        title: 'ROW 3 A',
+        subtitle: 'Shelf Level 3',
+        color: '#F0544F',
+        description: 'Demo item on third shelf level.',
+        tech: ['Demo'],
+        shelfPosition: { row: 2, col: 0 },
+        modelPath: '/models/ethan_cereal_box.glb',
+        modelScale: 0.04,
+        modelRotation: [0, 180, 0],
+      },
+      {
+        id: 'project-6',
+        title: 'ROW 3 B',
+        subtitle: 'Shelf Level 3',
+        color: '#1FA9A4',
+        description: 'Demo item on third shelf level.',
+        tech: ['Demo'],
+        shelfPosition: { row: 2, col: 1 },
+        modelPath: '/models/ethan_cereal_box.glb',
+        modelScale: 0.04,
+        modelRotation: [0, 180, 0],
+      },
+    ],
+  },
+  {
+    id: 'skills',
+    label: 'SKILLS',
+    number: '02',
+    num: '02',
+    color: '#1FA9A4',
+    products: [
+      {
+        id: 'skill-1',
+        title: 'LANGUAGES',
+        subtitle: 'Programming Languages',
+        color: '#1FA9A4',
+        description: 'JavaScript, TypeScript, Python, and more.',
+        tech: ['JavaScript', 'TypeScript', 'Python', 'SQL'],
+        shelfPosition: { row: 0, col: 0 },
+      },
+      {
+        id: 'skill-2',
+        title: 'FRAMEWORKS',
+        subtitle: 'Tech Frameworks',
+        color: '#1FA9A4',
+        description: 'React, Node.js, Express, and more.',
+        tech: ['React', 'Node.js', 'Express', 'Next.js'],
+        shelfPosition: { row: 0, col: 1 },
+      },
+    ],
+  },
+  {
+    id: 'ingredients',
+    label: 'INGREDIENTS',
+    number: '03',
+    num: '03',
+    color: '#F4C542',
+    products: [
+      {
+        id: 'ingredient-1',
+        title: 'FRONTEND',
+        subtitle: 'Frontend Skills',
+        color: '#F4C542',
+        description: 'React, CSS, UI/UX design.',
+        tech: ['React', 'CSS', 'UI/UX'],
+        shelfPosition: { row: 0, col: 0 },
+      },
+    ],
+  },
+  {
+    id: 'contact',
+    label: 'CONTACT',
+    number: '04',
+    num: '04',
+    color: '#2F6FED',
+    products: [
+      {
+        id: 'contact-1',
+        title: 'GET IN TOUCH',
+        subtitle: 'Contact Me',
+        color: '#2F6FED',
+        description: 'Email, LinkedIn, GitHub links.',
+        tech: ['Email', 'LinkedIn', 'GitHub'],
+        shelfPosition: { row: 0, col: 0 },
+      },
+    ],
+  },
+];

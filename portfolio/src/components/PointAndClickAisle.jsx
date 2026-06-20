@@ -42,7 +42,7 @@ const SAMPLE_PRODUCTS = [
   },
 ];
 
-export default function PointAndClickAisle({ products = SAMPLE_PRODUCTS, accentColor = '#F0544F' }) {
+export default function PointAndClickAisle({ products = SAMPLE_PRODUCTS }) {
   const [view, setView] = useState('aisle'); // 'aisle' | 'product'
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [isFlipped, setIsFlipped] = useState(false);
