@@ -3,9 +3,11 @@ import { gsap } from 'gsap';
 import FocusedProduct3D from './3D/FocusedProduct3D';
 import FocusedProductSprite from './3D/FocusedProductSprite';
 import ShelfProduct3D from './3D/ShelfProduct3D';
+import SpiceRackFocus, { preloadSpiceRackAssets } from './3D/SpiceRack3D';
 import AisleSharedCanvasPilot from './3D/AisleSharedCanvasPilot';
 import ShelfBackground from './3D/ShelfBackground';
 import { canHandle3D } from '../utils/deviceDetection';
+import { isForced3D } from '../utils/forced3D';
 import { getUniqueModelPaths, preloadModelAssets } from '../utils/modelPreload';
 import { createPerfTimer, logPerfEvent } from '../utils/performanceMonitor';
 import './GroceryStore3D.css';
@@ -13,7 +15,10 @@ import { AISLES } from '../data/aisles.js';
 
 const FORCE_3D_FOR_PERF_MATRIX =
   import.meta.env.VITE_PERF_MATRIX_FORCE_3D === 'true';
-const CAN_3D = FORCE_3D_FOR_PERF_MATRIX || canHandle3D();
+const BASE_CAN_3D = FORCE_3D_FOR_PERF_MATRIX || canHandle3D();
+// Read at render/effect time (not module-eval time) so the "View anyway" override
+// on the UnsupportedDevicePanel can enable 3D for the current session.
+const can3D = () => BASE_CAN_3D || isForced3D();
 const SHARED_CANVAS_STAGE = import.meta.env.VITE_SHARED_CANVAS_STAGE || 'off'; // off | pilot | featured | all
 const EFFECTIVE_SHARED_CANVAS_STAGE =
   SHARED_CANVAS_STAGE === 'all' ? 'featured' : SHARED_CANVAS_STAGE;
@@ -34,6 +39,10 @@ const SHARED_PILOT_PRODUCT_ID = 'project-1';
 
 // Easing for world-strip transition
 const SWOOP_EASE = 'cubic-bezier(0.16, 1, 0.3, 1)'; // expo out
+// GSAP equivalent of SWOOP_EASE. The strip is driven by a main-thread GSAP tween (not a CSS
+// compositor transition) so drei <View>'s per-frame getBoundingClientRect() reads the real
+// interpolated position and the 3D products stay locked to the shelf (Issue 8).
+const SWOOP_GSAP_EASE = 'expo.out';
 const SWOOP_DURATION = 0.38; // seconds
 
 // Plank positions as % of shelf height (bottom edge of each plank)
@@ -41,8 +50,9 @@ const PLANK_PCT = ['66.666%', '33.333%', '0%'];
 
 // Shelf models sit on the plank so their visual centre is below the 220×270 wrapper's
 // geometric centre. Adjust in both getItemStartPos and handleBackToAisle together if
-// layout or model sizing changes.
-const SHELF_VISUAL_Y_OFFSET = 80;
+// layout or model sizing changes. (Larger, bottom-aligned models raise their visual
+// centre, so this offset shrinks as model scale grows — last tuned for modelScale 0.06.)
+const SHELF_VISUAL_Y_OFFSET = 50;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // AisleSign nav — hangs from ceiling, never moves
@@ -86,6 +96,7 @@ function ShelfUnit({
   onItemClick,
   onItemClickWithModal,
   onRegisterItemRef,
+  onRegisterItemInvalidate,
   onFirstInteractiveModelReady,
 }) {
   const aisle = AISLES.find(a => a.id === aisleId);
@@ -182,7 +193,15 @@ function ShelfUnit({
             <div
               key={ri}
               className="shelf-product-row"
-              style={{ bottom: rowBottoms[ri] }}
+              // The spice-rack preview fills its full 220px wrapper width, so the
+              // Ingredients row uses gap:0 to set the racks flush side by side,
+              // and scales down 5% so the whole flush row fits the cabinet.
+              style={{
+                bottom: rowBottoms[ri],
+                gap: aisleId === 'ingredients' ? 0 : undefined,
+                transform: aisleId === 'ingredients' ? 'scale(0.87)' : undefined,
+                transformOrigin: 'center bottom',
+              }}
             >
               {row.map((product) => (
                 <ShelfProductWrapper
@@ -194,7 +213,8 @@ function ShelfUnit({
                   onItemClick={onItemClick}
                   onItemClickWithModal={onItemClickWithModal}
                   onRegisterRef={onRegisterItemRef}
-                  disable3D={!CAN_3D}
+                  onRegisterInvalidate={onRegisterItemInvalidate}
+                  disable3D={!can3D()}
                   onFirstInteractiveModelReady={onFirstInteractiveModelReady}
                   useSharedCanvasPilot={sharedProducts.some((p) => p.id === product.id)}
                   onSharedTrackMount={handleSharedTrackMount}
@@ -226,6 +246,10 @@ export default function GroceryStore3D({ onAisleChange }) {
 
   const flashTimer  = useRef(null);
   const itemRefs    = useRef({});
+  const shelfStripRef = useRef(null);
+  const bgStripRef     = useRef(null);
+  const activeIdxRef   = useRef(0);
+  const stripInitRef   = useRef(false);
   const modalRef    = useRef(null);
   const focusedItemRef = useRef(null);
   const dimOverlayRef  = useRef(null);
@@ -245,6 +269,14 @@ export default function GroceryStore3D({ onAisleChange }) {
     if (el) itemRefs.current[id] = el;
   }, []);
 
+  // Per-product R3F invalidate() functions, registered by each shelf canvas (Issue 7).
+  // Used on aisle return to force one fresh frame of the restored demand-canvas.
+  const itemInvalidatesRef = useRef({});
+  const registerItemInvalidate = useCallback((id, fn) => {
+    if (fn) itemInvalidatesRef.current[id] = fn;
+    else delete itemInvalidatesRef.current[id];
+  }, []);
+
   useEffect(() => {
     firstInteractiveTimerRef.current = createPerfTimer('time-to-first-interactive-3d');
   }, []);
@@ -257,7 +289,7 @@ export default function GroceryStore3D({ onAisleChange }) {
   }, []);
 
   useEffect(() => {
-    if (!CAN_3D) return;
+    if (!can3D()) return;
     let cancelled = false;
     preloadModelAssets(modelPaths, (progress) => {
       if (cancelled) return;
@@ -273,6 +305,22 @@ export default function GroceryStore3D({ onAisleChange }) {
       cancelled = true;
     };
   }, [modelPaths]);
+
+  // Warm the spice-rack jar GLB + label/lid textures while idle so the focus view
+  // opens snappily instead of fetching/decoding 30 PNGs on click.
+  useEffect(() => {
+    if (!can3D()) return undefined;
+    const rack = AISLES.flatMap((a) => a.products).find((p) => p.kind === 'spice-rack');
+    if (!rack) return undefined;
+    const warm = () => preloadSpiceRackAssets(rack);
+    const ric = window.requestIdleCallback;
+    if (ric) {
+      const id = ric(warm, { timeout: 2500 });
+      return () => window.cancelIdleCallback?.(id);
+    }
+    const id = setTimeout(warm, 1500);
+    return () => clearTimeout(id);
+  }, []);
 
   const handleFirstInteractiveModelReady = useCallback((payload) => {
     if (firstInteractiveLoggedRef.current) return;
@@ -300,6 +348,42 @@ export default function GroceryStore3D({ onAisleChange }) {
   }, [activeIdx, viewState, onAisleChange]);
 
   useEffect(() => () => clearTimeout(flashTimer.current), []);
+
+  // ── World-strip slide (main-thread GSAP, not CSS) ────────────────
+  // Drives the shelf + background transforms via JS so the value is written on the main
+  // thread every tick. drei <View> in the shared canvas reads each product track div's
+  // getBoundingClientRect() per frame; a CSS-transition transform is interpolated on the
+  // compositor and that interpolation is NOT reflected back to the main-thread rect read,
+  // so products jump/lag the shelf during the swoop. Writing the transform with GSAP keeps
+  // the rect (and thus every cereal box) phase-locked to the shelf. (Issue 8)
+  useLayoutEffect(() => {
+    activeIdxRef.current = activeIdx;
+    const vw = window.innerWidth;
+    const shelf = shelfStripRef.current;
+    const bg = bgStripRef.current;
+    const shelfX = -activeIdx * vw;
+    const bgX = -activeIdx * vw * 0.65; // background parallaxes at 65%
+    if (!stripInitRef.current) {
+      // First mount: position instantly, no animation.
+      stripInitRef.current = true;
+      if (shelf) gsap.set(shelf, { x: shelfX });
+      if (bg) gsap.set(bg, { x: bgX });
+      return;
+    }
+    if (shelf) gsap.to(shelf, { x: shelfX, duration: SWOOP_DURATION, ease: SWOOP_GSAP_EASE, overwrite: 'auto' });
+    if (bg) gsap.to(bg, { x: bgX, duration: SWOOP_DURATION * 1.15, ease: SWOOP_GSAP_EASE, overwrite: 'auto' });
+  }, [activeIdx]);
+
+  // Keep the strips aligned to the active aisle across viewport resizes (transform is px-based).
+  useEffect(() => {
+    const onResize = () => {
+      const vw = window.innerWidth;
+      if (shelfStripRef.current) gsap.set(shelfStripRef.current, { x: -activeIdxRef.current * vw });
+      if (bgStripRef.current) gsap.set(bgStripRef.current, { x: -activeIdxRef.current * vw * 0.65 });
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
 
   // ── Focused item animation ───────────────────────────────────────
   useLayoutEffect(() => {
@@ -395,7 +479,22 @@ export default function GroceryStore3D({ onAisleChange }) {
 
   // ── Back to aisle ────────────────────────────────────────────────
   const handleBackToAisle = () => {
-    if (!selectedItem || !focusedItemRef.current) return;
+    if (!selectedItem) return;
+
+    // Spice rack focus is its own full-screen overlay (no focusedItemRef card to
+    // tween) — just restore the shelf item and reset state.
+    if (selectedItem.kind === 'spice-rack') {
+      const el = itemRefs.current[selectedItem.id];
+      if (el) gsap.set(el, { opacity: 1 });
+      if (dimOverlayRef.current) gsap.to(dimOverlayRef.current, { opacity: 0, duration: 0.5 });
+      setSelectedItem(null);
+      setViewState('aisle');
+      setIsFlipped(false);
+      setIsModalExiting(false);
+      return;
+    }
+
+    if (!focusedItemRef.current) return;
 
     if (viewState === 'item-modal' && modalRef.current) {
       setIsModalExiting(true);
@@ -439,10 +538,19 @@ export default function GroceryStore3D({ onAisleChange }) {
         // Restore shelf item synchronously before React re-renders — same GSAP tick
         // as the card reaching opacity 0, so the browser paints both in one frame.
         if (el) gsap.set(el, { opacity: 1 });
-        setSelectedItem(null);
-        setViewState('aisle');
-        setIsFlipped(false);
-        setIsModalExiting(false);
+        // Force one fresh frame of the restored shelf canvas. It runs frameloop="demand"
+        // and will not redraw on the opacity 0→1 flip on its own; relying on the preserved
+        // buffer alone can show a stale/blank frame (Issue 7).
+        itemInvalidatesRef.current[selectedItem.id]?.();
+        // Defer the React unmount of the z-60 focus overlay by one frame so the browser
+        // paints the restored shelf item before the overlay's stacking context is removed,
+        // avoiding the exit-flash compositing pop (Issue 6).
+        requestAnimationFrame(() => {
+          setSelectedItem(null);
+          setViewState('aisle');
+          setIsFlipped(false);
+          setIsModalExiting(false);
+        });
       },
     });
     // Card fades out in the last 200ms so it is invisible when onComplete fires.
@@ -463,14 +571,8 @@ export default function GroceryStore3D({ onAisleChange }) {
       {/* ── World strip: all 4 aisles side-by-side, slides on nav click ── */}
       <div className="world-strip-viewport">
 
-        {/* Background layer — parallax (moves at 65% speed) */}
-        <div
-          className="world-strip-bg"
-          style={{
-            transform: `translateX(${-activeIdx * 100 * 0.65}vw)`,
-            transition: `transform ${SWOOP_DURATION * 1.15}s ${SWOOP_EASE}`,
-          }}
-        >
+        {/* Background layer — parallax (moves at 65% speed). Transform driven by GSAP (see effect). */}
+        <div className="world-strip-bg" ref={bgStripRef}>
           <div className="world-strip-bg-inner" style={{ width: `${AISLES.length * 100}vw` }}>
             {AISLES.map((aisle) => (
               <div key={aisle.id} className="world-aisle-cell">
@@ -483,14 +585,11 @@ export default function GroceryStore3D({ onAisleChange }) {
           </div>
         </div>
 
-        {/* Shelf layer — full speed */}
+        {/* Shelf layer — full speed. Transform driven by GSAP (see effect) to phase-lock with 3D. */}
         <div
           className="world-strip-shelf"
-          style={{
-            width: `${AISLES.length * 100}vw`,
-            transform: `translateX(${-activeIdx * 100}vw)`,
-            transition: `transform ${SWOOP_DURATION}s ${SWOOP_EASE}`,
-          }}
+          ref={shelfStripRef}
+          style={{ width: `${AISLES.length * 100}vw` }}
         >
           {AISLES.map((aisle) => (
             <div key={aisle.id} className="world-aisle-cell">
@@ -501,6 +600,7 @@ export default function GroceryStore3D({ onAisleChange }) {
                 onItemClick={handleItemClick}
                 onItemClickWithModal={handleItemClickWithModal}
                 onRegisterItemRef={registerItemRef}
+                onRegisterItemInvalidate={registerItemInvalidate}
                 onFirstInteractiveModelReady={handleFirstInteractiveModelReady}
               />
             </div>
@@ -548,8 +648,13 @@ export default function GroceryStore3D({ onAisleChange }) {
         onClick={handleBackToAisle}
       />
 
+      {/* ── Spice rack focus (shared-canvas jar rack) ── */}
+      {selectedItem && viewState === 'item-focused' && selectedItem.kind === 'spice-rack' && (
+        <SpiceRackFocus product={selectedItem} onClose={handleBackToAisle} />
+      )}
+
       {/* ── Focused item (centered view) ── */}
-      {selectedItem && viewState === 'item-focused' && (
+      {selectedItem && viewState === 'item-focused' && selectedItem.kind !== 'spice-rack' && (
         <div
           className="fixed inset-0 flex items-center justify-center pointer-events-none"
           style={{ zIndex: 60, perspective: '1000px', overflow: 'hidden' }}
@@ -626,7 +731,7 @@ export default function GroceryStore3D({ onAisleChange }) {
       )}
 
       {/* ── Flip hint ── */}
-      {viewState === 'item-focused' && (
+      {viewState === 'item-focused' && selectedItem?.kind !== 'spice-rack' && (
         <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-[100] bg-cereal-cream/90 px-4 py-2 rounded-lg border-2 border-cereal-brown shadow-lg pointer-events-none">
           <p className="text-xs text-cereal-brown font-semibold">
             {isFlipped ? 'Click card to flip back' : 'Click card to see details'}
@@ -649,6 +754,7 @@ const ShelfProductWrapper = memo(function ShelfProductWrapper({
   product,
   index,
   onRegisterRef,
+  onRegisterInvalidate,
   selectedItem,
   viewState,
   onItemClick,
@@ -663,11 +769,18 @@ const ShelfProductWrapper = memo(function ShelfProductWrapper({
   const wrapperRef = useRef(null);
   const isSelected = selectedItem?.id === product.id;
   const isInteractive3D = Boolean(product.modelPath && !disable3D);
-  const hitboxWidth = 120;
-  const hitboxHeight = 140;
+  const isDecor = Boolean(product.decorative); // visual-fluff duplicate, not clickable
+  const hitboxWidth = 180;
+  const hitboxHeight = 210;
 
   useEffect(() => {
     if (!wrapperRef.current) return;
+    // The spice rack opens a full-screen overlay (not a zoom of the shelf item),
+    // so leave its shelf preview visible in the background instead of fading it.
+    if (product.kind === 'spice-rack') {
+      gsap.set(wrapperRef.current, { opacity: 1 });
+      return;
+    }
     if (isSelected && (viewState === 'item-focused' || viewState === 'item-modal')) {
       const t = setTimeout(() => {
         gsap.to(wrapperRef.current, { opacity: 0, duration: 0.2, ease: 'power2.out' });
@@ -676,7 +789,7 @@ const ShelfProductWrapper = memo(function ShelfProductWrapper({
     } else if (!isSelected) {
       gsap.set(wrapperRef.current, { opacity: 1 });
     }
-  }, [isSelected, viewState]);
+  }, [isSelected, viewState, product.kind]);
 
   const handleClick = () => {
     if (onItemClickWithModal && product.useModal) onItemClickWithModal(product);
@@ -704,13 +817,14 @@ const ShelfProductWrapper = memo(function ShelfProductWrapper({
         wrapperRef.current = el;
         onRegisterRef?.(product.id, el);
       }}
-      style={{ width: '220px', height: '270px', display: 'inline-block', position: 'relative', flexShrink: 0, overflow: 'visible' }}
-      onClick={!isInteractive3D ? handleClick : undefined}
-      onMouseEnter={!isInteractive3D ? handleHoverEnter : undefined}
-      onMouseLeave={!isInteractive3D ? handleHoverLeave : undefined}
-      tabIndex={!isInteractive3D && viewState === 'aisle' ? 0 : -1}
-      role={!isInteractive3D ? 'button' : undefined}
-      onKeyDown={!isInteractive3D ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleClick(); } } : undefined}
+      style={{ width: '220px', height: '270px', display: 'inline-block', position: 'relative', flexShrink: 0, overflow: 'visible', pointerEvents: isDecor ? 'none' : undefined, zIndex: isDecor ? 0 : 2 }}
+      onClick={!isInteractive3D && !isDecor ? handleClick : undefined}
+      onMouseEnter={!isInteractive3D && !isDecor ? handleHoverEnter : undefined}
+      onMouseLeave={!isInteractive3D && !isDecor ? handleHoverLeave : undefined}
+      tabIndex={!isInteractive3D && !isDecor && viewState === 'aisle' ? 0 : -1}
+      role={!isInteractive3D && !isDecor ? 'button' : undefined}
+      onKeyDown={!isInteractive3D && !isDecor ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleClick(); } } : undefined}
+      aria-hidden={isDecor ? true : undefined}
     >
       {isInteractive3D && useSharedCanvasPilot ? (
         <div
@@ -722,7 +836,10 @@ const ShelfProductWrapper = memo(function ShelfProductWrapper({
           product={product}
           isHovered={isHovered}
           onReady={onFirstInteractiveModelReady}
+          onRegisterInvalidate={onRegisterInvalidate}
         />
+      ) : product.previewImage ? (
+        <ShelfPreviewImage product={product} isHoverable={!isDecor && viewState === 'aisle'} dim={isDecor} />
       ) : (
         <ProductBox product={product} index={index} isHoverable={viewState === 'aisle'} />
       )}
@@ -731,8 +848,8 @@ const ShelfProductWrapper = memo(function ShelfProductWrapper({
           style={{
             position: 'absolute',
             left: '50%',
-            top: '50%',
-            transform: 'translate(-50%, 0%)',
+            bottom: '0px',
+            transform: 'translateX(-50%)',
             width: `${hitboxWidth}px`,
             height: `${hitboxHeight}px`,
             cursor: viewState === 'aisle' ? 'pointer' : 'default',
@@ -750,6 +867,56 @@ const ShelfProductWrapper = memo(function ShelfProductWrapper({
     </div>
   );
 });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ShelfPreviewImage — flat 2D preview (e.g. the spice rack) shown on the shelf.
+// Clicking the wrapper opens the product's focus view; this just renders the art
+// with the same hover lift as ProductBox.
+// ─────────────────────────────────────────────────────────────────────────────
+function ShelfPreviewImage({ product, isHoverable, dim = false }) {
+  const ref = useRef(null);
+  const [isHovered, setIsHovered] = useState(false);
+
+  useLayoutEffect(() => {
+    if (!ref.current || !isHoverable) return;
+    gsap.to(ref.current, {
+      y: isHovered ? -15 : 0,
+      scale: isHovered ? 1.08 : 1,
+      duration: 0.3,
+      ease: 'power2.out',
+    });
+  }, [isHovered, isHoverable]);
+
+  return (
+    <div
+      ref={ref}
+      className="flex items-center justify-center"
+      style={{
+        width: '220px',
+        height: '270px',
+        cursor: isHoverable ? 'pointer' : 'default',
+        // Decorative duplicates are darkened so the real (interactive) rack in
+        // the middle reads clearly as the hero.
+        filter: dim ? 'brightness(0.75)' : undefined,
+      }}
+      onMouseEnter={() => isHoverable && setIsHovered(true)}
+      onMouseLeave={() => isHoverable && setIsHovered(false)}
+    >
+      <img
+        src={product.previewImage}
+        alt={product.title}
+        draggable={false}
+        style={{
+          maxWidth: '100%',
+          maxHeight: '100%',
+          objectFit: 'contain',
+          transform: 'translateY(57px)', // sit lower on the plank
+          filter: 'drop-shadow(4px 5px 2px rgba(43,27,23,0.35))',
+        }}
+      />
+    </div>
+  );
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // ProductBox
@@ -813,7 +980,7 @@ function FocusedProductCard({ product, rotationAngle = 0, immediate = false, onF
   }, [onFaceOffset]);
 
   useEffect(() => {
-    if (!hasModel || !CAN_3D) return;
+    if (!hasModel || !can3D()) return;
     // 900 ms fallback: if onCenterReady never fires (model error / very slow load),
     // ensure the sprite doesn't show forever. Double-rAF here too for the same reason.
     const swapTimer = setTimeout(() => {
@@ -863,7 +1030,7 @@ function FocusedProductCard({ product, rotationAngle = 0, immediate = false, onF
   }
 
   // Mobile: sprites only, crossfade on flip. Falls back to CSS card if no sprite.
-  if (!CAN_3D) {
+  if (!can3D()) {
     if (!hasSpriteError) {
       return (
         <FocusedProductSprite
@@ -944,12 +1111,29 @@ function ItemModal({ product, onClose }) {
           </div>
         </div>
       )}
-      <div className="mb-6">
-        <h3 className="text-sm font-bold text-cereal-brown mb-3 uppercase tracking-wide">Details</h3>
-        <div className="text-sm text-cereal-brown/80 space-y-2">
-          <p>Add your custom content here for {product.title}</p>
+      {product.githubUrl ? (
+        <div className="mb-6">
+          <h3 className="text-sm font-bold text-cereal-brown mb-3 uppercase tracking-wide">Source</h3>
+          <a
+            href={product.githubUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-md bg-[#24292f] text-white font-semibold text-sm border border-[#1b1f24] shadow-[2px_2px_0_rgba(43,27,23,0.35)] hover:bg-[#32383f] hover:-translate-y-px active:translate-y-0 transition-all"
+          >
+            <svg height="18" width="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+              <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8Z" />
+            </svg>
+            View on GitHub
+          </a>
         </div>
-      </div>
+      ) : (
+        <div className="mb-6">
+          <h3 className="text-sm font-bold text-cereal-brown mb-3 uppercase tracking-wide">Details</h3>
+          <div className="text-sm text-cereal-brown/80 space-y-2">
+            <p>Add your custom content here for {product.title}</p>
+          </div>
+        </div>
+      )}
       <div className="flex gap-3 pt-4 border-t-2 border-cereal-brown/30">
         <button onClick={onClose} className="px-4 py-2 bg-cereal-brown text-cereal-cream rounded-md font-bold text-sm hover:bg-cereal-brown/90 transition-colors">
           Close

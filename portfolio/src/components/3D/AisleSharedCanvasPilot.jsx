@@ -1,6 +1,6 @@
 import { Suspense, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
-import { Clone, Environment, PerspectiveCamera, View, useGLTF } from '@react-three/drei';
+import { Clone, PerspectiveCamera, View, useGLTF } from '@react-three/drei';
 import { gsap } from 'gsap';
 import * as THREE from 'three';
 import { logPerfEvent } from '../../utils/performanceMonitor';
@@ -91,10 +91,14 @@ function TrackingView({ trackElement, product, isHovered, onReady }) {
     <View track={trackRef}>
       <PerspectiveCamera makeDefault position={[0, 1.35, 3]} fov={50} />
       <CameraLookAt />
-      <ambientLight intensity={0.3} />
-      <directionalLight position={[5, 5, 5]} intensity={0.55} />
-      <directionalLight position={[-5, 3, -5]} intensity={0.18} />
-      <Environment preset="sunset" />
+      {/* No Environment preset — all presets trigger ANGLE HLSL GPU TDR on Windows/Chrome.
+          Lighting mirrors FocusedProduct3D so shelf items and the focused view match. */}
+      <ambientLight intensity={0.7} />
+      <hemisphereLight color="#ffe0b0" groundColor="#3a2010" intensity={0.6} />
+      <directionalLight position={[5, 5, 5]} intensity={0.8} />
+      <directionalLight position={[-5, 3, -5]} intensity={0.3} />
+      <directionalLight position={[0, 8, 0]} intensity={0.2} />
+      <pointLight position={[3, 3, 3]} intensity={0.1} distance={15} />
       <Suspense fallback={null}>
         <group scale={shelfScale}>
           <SharedPilotModel product={product} isHovered={isHovered} onReady={onReady} />
@@ -124,6 +128,8 @@ const AisleSharedCanvasPilot = memo(function AisleSharedCanvasPilot({ entries = 
   const onCanvasCreated = useCallback(({ gl }) => {
     gl.setClearColor('#000000', 0);
     gl.domElement.style.pointerEvents = 'none';
+    // Match FocusedProduct3D — approximates the warm IBL of the removed sunset preset.
+    gl.toneMappingExposure = 1.8;
   }, []);
 
   if (usableEntries.length === 0 || !canvasReady) return null;

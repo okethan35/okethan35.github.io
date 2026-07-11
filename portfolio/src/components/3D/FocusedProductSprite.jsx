@@ -1,5 +1,12 @@
 import { memo } from 'react';
 
+// Cache-buster for the static sprite PNGs. Sprites are re-captured in place (same
+// filename) by `npm run sprites`, so the browser/dev-server HTTP cache can serve a
+// stale copy after a model's size/art changes — making the zoom-in animation show the
+// old sprite even though the file on disk is new. Bump this whenever sprites are
+// regenerated so the URL changes and the new PNG is fetched.
+const SPRITE_VERSION = 2;
+
 const FocusedProductSprite = memo(function FocusedProductSprite({
   product,
   rotationAngle = 0,
@@ -10,8 +17,8 @@ const FocusedProductSprite = memo(function FocusedProductSprite({
   const normalized = ((rotationAngle % 360) + 360) % 360;
   const isBackFacing = normalized > 90 && normalized < 270;
 
-  const frontSrc = `/models/sprites/${product.id}_front.png`;
-  const backSrc = `/models/sprites/${product.id}_back.png`;
+  const frontSrc = `/models/sprites/${product.id}_front.png?v=${SPRITE_VERSION}`;
+  const backSrc = `/models/sprites/${product.id}_back.png?v=${SPRITE_VERSION}`;
 
   return (
     <div

@@ -1,6 +1,6 @@
 import { useRef, useEffect, useMemo, Suspense, memo } from 'react';
 import { Canvas } from '@react-three/fiber';
-import { useGLTF, Clone, Environment } from '@react-three/drei';
+import { useGLTF, Clone } from '@react-three/drei';
 import { useThree } from '@react-three/fiber';
 import { gsap } from 'gsap';
 import * as THREE from 'three';
@@ -48,6 +48,8 @@ const ShelfModelContent = memo(function ShelfModelContent({
   isHovered,
   modelRotation = [0, 0, 0],
   onReady,
+  productId,
+  onRegisterInvalidate,
 }) {
   const { scene } = useGLTF(modelPath);
   const { invalidate } = useThree();
@@ -55,6 +57,14 @@ const ShelfModelContent = memo(function ShelfModelContent({
   const readyLoggedRef = useRef(false);
 
   useImproveTextures(scene, 8);
+
+  // Expose this canvas's invalidate() to the parent so the aisle-return handler can
+  // force a fresh frame on opacity restore (Issue 7 — demand canvas won't redraw on its own).
+  useEffect(() => {
+    if (!productId || !onRegisterInvalidate) return undefined;
+    onRegisterInvalidate(productId, invalidate);
+    return () => onRegisterInvalidate(productId, null);
+  }, [productId, onRegisterInvalidate, invalidate]);
 
   const { bottomY, centerX, centerZ } = useMemo(() => {
     if (!scene) return { bottomY: 0, centerX: 0, centerZ: 0 };
@@ -116,7 +126,7 @@ const ShelfModelContent = memo(function ShelfModelContent({
   );
 });
 
-const ShelfProduct3D = memo(function ShelfProduct3D({ product, isHovered, onReady }) {
+const ShelfProduct3D = memo(function ShelfProduct3D({ product, isHovered, onReady, onRegisterInvalidate }) {
   const focusedScale = product.modelScale !== undefined ? product.modelScale : 1.5;
   // Camera is at y=1.35, fov=50, z=3 → visible y range ≈ [-0.05, 2.75]
   // Model bottom at y=0 (from bbox offset) → sits flush at canvas bottom
@@ -170,24 +180,30 @@ const ShelfProduct3D = memo(function ShelfProduct3D({ product, isHovered, onRead
         onCreated={({ camera, gl }) => {
           gl.setClearColor('#000000', 0);
           gl.setSize(220, 270);
+          // Match FocusedProduct3D — approximates the warm IBL of the removed sunset preset.
+          gl.toneMappingExposure = 1.8;
           camera.lookAt(0, 1.35, 0);
           camera.updateProjectionMatrix();
         }}
       >
-        <ambientLight intensity={0.2} />
-        <directionalLight position={[5, 5, 5]} intensity={0.5} />
-        <directionalLight position={[-5, 3, -5]} intensity={0.15} />
-        <directionalLight position={[0, 8, 0]} intensity={0.08} />
-        <pointLight position={[3, 3, 3]} intensity={0.03} distance={10} />
-        <Environment preset="sunset" />
+        {/* No Environment preset — all presets trigger ANGLE HLSL GPU TDR on Windows/Chrome.
+            Lighting mirrors FocusedProduct3D so shelf items and the focused view match. */}
+        <ambientLight intensity={0.7} />
+        <hemisphereLight color="#ffe0b0" groundColor="#3a2010" intensity={0.6} />
+        <directionalLight position={[5, 5, 5]} intensity={0.8} />
+        <directionalLight position={[-5, 3, -5]} intensity={0.3} />
+        <directionalLight position={[0, 8, 0]} intensity={0.2} />
+        <pointLight position={[3, 3, 3]} intensity={0.1} distance={15} />
         
         <Suspense fallback={null}>
           <group scale={shelfScale}>
-            <ShelfModelContent 
-              modelPath={product.modelPath} 
+            <ShelfModelContent
+              modelPath={product.modelPath}
               isHovered={isHovered}
               modelRotation={product.modelRotation || [0, 0, 0]}
               onReady={onReady}
+              productId={product.id}
+              onRegisterInvalidate={onRegisterInvalidate}
             />
           </group>
         </Suspense>

@@ -96,11 +96,20 @@ export function get3DSupportInfo() {
   const mobileOrTablet = deviceType === 'mobile' || deviceType === 'tablet';
   const weakGpu = gpu.weak;
 
+  // A capable, hardware-accelerated GPU overrides the low-end CPU/memory heuristic.
+  // navigator.hardwareConcurrency and navigator.deviceMemory are deliberately
+  // under-reported by privacy browsers (e.g. Brave's fingerprint "farbling" caps
+  // cores at 2), which would otherwise false-positive a strong machine — e.g. an
+  // RTX 3070 reporting "2 cores" as low-end. The 3D scene is GPU-bound, so when the
+  // GPU is a real mid/high-tier renderer we trust it over the spoofable CPU signals.
+  const strongGpu = !weakGpu && (gpu.tier === 'high' || gpu.tier === 'mid');
+  const blockingLowEnd = lowEnd && !strongGpu;
+
   let reason = 'supported';
   if (mobileOrTablet) reason = 'mobile_tablet_deferred';
   else if (!hasWebGL) reason = 'no_webgl';
   else if (weakGpu) reason = gpu.reason;
-  else if (lowEnd) reason = 'low_end_hardware';
+  else if (blockingLowEnd) reason = 'low_end_hardware';
 
   return {
     deviceType,
@@ -108,7 +117,7 @@ export function get3DSupportInfo() {
     lowEnd,
     gpu,
     weakGpu,
-    supported: !mobileOrTablet && hasWebGL && !lowEnd && !weakGpu,
+    supported: !mobileOrTablet && hasWebGL && !blockingLowEnd && !weakGpu,
     reason,
   };
 }
