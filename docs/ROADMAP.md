@@ -149,4 +149,4 @@ appears only as About the Maker and its decorative copy.
 | Keep Break Through Tech? | It isn't on the latest resume, and its duties overlap with UCLA Law |
 | Add gocache or Customer Churn? | Both are on the resume but not in the store |
 | Current résumé PDF, with or without a phone number | The Résumé magazine has nothing to link to |
-| OK to link Tunnl Vision's repository? | It's on a teammate's account |
+

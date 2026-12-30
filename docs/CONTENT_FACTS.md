@@ -87,9 +87,9 @@ come from here. Do not invent anything; missing data = `TODO:` comment.**
   (accessibility-focused). Reading app: upload a photo, it finds the text with
   Google Cloud Vision, redraws it on the page in OpenDyslexic and reads it aloud with
   Google Text-to-Speech. React, Node, Express, Firebase (login and storage). The
-  resume says Gemini API: the package is installed but the code never uses it.
-  Repo: https://github.com/EdmundYau/Dyslexia (public, a teammate's account; not
-  linked on the site until Ethan says so).
+  resume says Gemini API, but Ethan confirmed it uses the Vision API.
+  Repo: https://github.com/EdmundYau/Dyslexia (public, a teammate's account; Ethan
+  approved linking it).
 - **Fitness Tracker** — 2024. Python fitness logger; resume says SQLite,
   repo description says PostgreSQL — use "Python + SQL" unless owner
   clarifies. Repo: https://github.com/okethan35/Fitness-Tracker.

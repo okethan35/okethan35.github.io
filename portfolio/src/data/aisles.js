@@ -139,6 +139,7 @@ export const AISLES = [
           'reads it out loud. We built it at a hackathon in February 2025 and ' +
           'got 2nd out of 30 teams. The mole was not optional.',
         tech: ['React', 'Node.js', 'Express', 'Firebase', 'Google Cloud Vision', 'Google Text-to-Speech'],
+        githubUrl: 'https://github.com/EdmundYau/Dyslexia',
         shelfPosition: { row: 1, col: 1 },
         modelPath: '/models/cereal_box_tunnl_vision.glb',
         modelScale: 0.18,

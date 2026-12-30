@@ -16,4 +16,5 @@ Built. The art is `portfolio/art/tunnl_vision/box.html`. Rebuild it with
 
 - Every step and tool on the box was checked against the code. Gemini is left off because
   the code never uses it.
-- There is no QR code or link yet, because the repository is on a teammate's account.
+- The box has no QR code. The product's page links to the repository, which is on a
+  teammate's account.
