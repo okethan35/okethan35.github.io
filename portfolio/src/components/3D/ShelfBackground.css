@@ -1,189 +1,149 @@
 /* ============================================================
-   ShelfBackground.css — Illustrated Grocery Room + Shelf Unit
-   Replaces the old wooden shelf CSS entirely.
+   ShelfBackground.css: the room and the shelf cabinet.
 
-   ROOM LAYERS (applied to .shelf-background wrapper):
-     .room-ceiling, .room-light-strip, .room-light-cone,
-     .room-wall, .room-cap-rail, .room-wainscot,
-     .room-baseboard, .room-floor, .room-vig-l/r, .room-noise
-
-   SHELF UNIT (applied to .shelf-unit wrapper):
-     .shelf-cabinet, .shelf-outline, .shelf-back,
-     .shelf-panel-left/right, .shelf-top-beam, .shelf-base,
-     .shelf-plank, .shelf-plank-label, .shelf-content
+   Light comes from the upper left, so every shadow falls down and to the right.
+   Shadows are a warm brown and use the --shade tokens below.
    ============================================================ */
 
-/* ── Design tokens ── */
 :root {
-  --wood1:       #C9A26B;
-  --wood2:       #B88A55;
-  --wood-edge:   #7A4E2E;
-  --wood-hi:     #E2C49A;
-  --wood-shadow: #5a3820;
-  --ink:         #2B1B17;
-  --cream:       #FFF5E0;
+  --ink:      #2B1B17;
+  --cream:    #FFF5E0;
+  --paper:    #FBE9C6;
+  --butter:   #F3CB74;
+  --butter-lo:#E3AF52;
+  --coral:    #F0544F;
+  --deep:     #C2352B;
+  --teal:     #1FA9A4;
+  --tile:     #F2A583;
+  --tile-lo:  #E07F5F;
+  --grout:    #FBDCC0;
 
-  /* Room palette */
-  --wall-upper:  #d0dacc;
-  --wall-lower:  #bfcfbb;
-  --ceiling-col: #f0f4ee;
-  --floor-a:     #c2b88a;
-  --floor-b:     #b4a87c;
-  --floor-grout: #9e926a;
+  --shade:       rgba(92, 38, 14, 0.30);
+  --shade-soft:  rgba(92, 38, 14, 0.16);
+
+  /* Painted wood, also used by the checkout counter */
+  --wood1:       #FBE9C6;
+  --wood2:       #F1D6A4;
+  --wood-edge:   #D9B277;
+  --wood-hi:     #FFF8E8;
+  --wood-shadow: #B98A50;
+
+  --floor-h: 16.5%;
 }
 
-/* ============================================================
-   ROOM BACKGROUND
-   ============================================================ */
+/* ── Room ── */
 
 .shelf-background {
   position: absolute;
   inset: 0;
   overflow: hidden;
-  background: var(--wall-upper);
+  background: var(--tile);
   pointer-events: none;
 }
 
-/* Ceiling band */
-.room-ceiling {
+.room-wall,
+.room-lower-wall {
   position: absolute;
-  top: 0; left: 0; right: 0;
-  height: 11%;
-  background: var(--ceiling-col);
-  border-bottom: 3px solid rgba(43,27,23,0.15);
+  left: 0;
+  right: 0;
+  background-image:
+    linear-gradient(var(--grout) 3px, transparent 3px),
+    linear-gradient(90deg, var(--grout) 3px, transparent 3px);
+  background-size: 56px 56px;
 }
-.room-ceiling::after {
-  content: '';
-  position: absolute;
-  bottom: -10px; left: 0; right: 0;
-  height: 10px;
-  background: linear-gradient(to bottom, rgba(43,27,23,0.10), transparent);
-}
-
-/* Fixed fluorescent light strip — add this as a sibling outside .shelf-background
-   so it doesn't parallax. See ShelfBackground.jsx for usage. */
-.room-light-strip {
-  position: absolute;
-  top: 3.5%;
-  left: 50%; transform: translateX(-50%);
-  width: 34%; height: 7px;
-  background: linear-gradient(to bottom, #fffde8, rgba(255,253,220,0.7));
-  border-radius: 4px;
-  box-shadow:
-    0 0 28px 10px rgba(255,252,200,0.55),
-    0 0 70px 28px rgba(255,248,180,0.22);
-  pointer-events: none;
-}
-
-/* Light cone from ceiling strip */
-.room-light-cone {
-  position: absolute;
-  top: 11%; left: 50%; transform: translateX(-50%);
-  width: 65%; height: 65%;
-  background: radial-gradient(ellipse 52% 52% at 50% 0%,
-    rgba(255,253,215,0.22) 0%,
-    rgba(255,250,200,0.08) 40%,
-    transparent 68%
-  );
-  pointer-events: none;
-  z-index: 1;
-}
-
-/* Upper wall */
 .room-wall {
-  position: absolute;
-  top: 11%; left: 0; right: 0;
-  bottom: 20%;
-  background-color: var(--wall-upper);
-  background-image:
-    repeating-linear-gradient(0deg,   transparent 0, transparent 47px, rgba(43,27,23,0.035) 47px, rgba(43,27,23,0.035) 48px),
-    repeating-linear-gradient(90deg,  transparent 0, transparent 47px, rgba(43,27,23,0.035) 47px, rgba(43,27,23,0.035) 48px);
+  top: 0;
+  bottom: 31.5%;
+  background-color: var(--tile);
+  background-position: 0 100%;
+}
+.room-lower-wall {
+  bottom: var(--floor-h);
+  height: 15%;
+  background-color: var(--tile-lo);
 }
 
-/* Wainscot cap rail */
-.room-cap-rail {
-  position: absolute;
-  bottom: 31.5%; left: 0; right: 0;
-  height: 12px;
-  background: linear-gradient(to bottom, var(--wood1) 0%, var(--wood2) 55%, var(--wood-edge) 100%);
-  border-top: 2px solid var(--wood-hi);
-  border-bottom: 2px solid var(--wood-shadow);
-  box-shadow: 0 3px 6px rgba(43,27,23,0.18);
-  z-index: 2;
-}
-
-/* Lower wainscot panel */
-.room-wainscot {
-  position: absolute;
-  bottom: 20%; left: 0; right: 0;
-  height: 11.5%;
-  background-color: var(--wall-lower);
-  background-image:
-    repeating-linear-gradient(90deg, transparent 0, transparent 119px, rgba(43,27,23,0.055) 119px, rgba(43,27,23,0.055) 121px);
-}
-.room-wainscot::before {
-  content: '';
-  position: absolute;
-  top: 8px; bottom: 8px; left: 0; right: 0;
-  border-top: 1.5px solid rgba(43,27,23,0.10);
-  border-bottom: 1.5px solid rgba(43,27,23,0.10);
-}
-
-/* Baseboard */
+.room-rail,
 .room-baseboard {
   position: absolute;
-  bottom: 16.5%; left: 0; right: 0;
+  left: 0;
+  right: 0;
+  background: var(--cream);
+}
+.room-rail {
+  bottom: 31.5%;
   height: 14px;
-  background: linear-gradient(to bottom, var(--wood1) 0%, var(--wood-edge) 70%, var(--wood-shadow) 100%);
-  border-top: 2px solid var(--wood-hi);
-  border-bottom: 2px solid var(--wood-shadow);
-  z-index: 2;
+  box-shadow: 0 4px 0 var(--shade-soft);
+}
+.room-baseboard {
+  bottom: var(--floor-h);
+  height: 18px;
+  border-top: 4px solid var(--paper);
 }
 
-/* Tiled floor */
-.room-floor {
+/* Striped awning along the top, with a scalloped edge */
+.room-awning {
+  --stripe: 64px;
   position: absolute;
-  bottom: 0; left: 0; right: 0;
-  height: 16.5%;
-  background-color: var(--floor-a);
-  background-image:
-    repeating-linear-gradient(0deg,   transparent 0, transparent 29px, var(--floor-grout) 29px, var(--floor-grout) 31px),
-    repeating-linear-gradient(90deg,  transparent 0, transparent 29px, var(--floor-grout) 29px, var(--floor-grout) 31px),
-    repeating-conic-gradient(var(--floor-b) 0% 25%, transparent 0% 50%) 0 0 / 60px 60px;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 76px;
+  background: repeating-linear-gradient(90deg, var(--deep) 0 var(--stripe), var(--cream) var(--stripe) calc(2 * var(--stripe)));
+  mask:
+    linear-gradient(#000 0 0) top / 100% 46px no-repeat,
+    radial-gradient(circle at 50% 0, #000 30px, transparent 31px) 0 45px / var(--stripe) 31px repeat-x;
+  filter: brightness(0.98);
 }
-.room-floor::before {
+.room-awning::after {
   content: '';
   position: absolute;
-  top: 0; left: 0; right: 0; height: 35%;
-  background: linear-gradient(to bottom, rgba(180,160,100,0.45), transparent);
+  inset: 0 0 auto;
+  height: 46px;
+  background: linear-gradient(to bottom, var(--shade), transparent 85%);
 }
 
-/* Side vignettes */
-.room-vig-l {
-  position: absolute; top: 0; bottom: 0; left: 0; width: 10%;
-  background: linear-gradient(to right, rgba(43,27,23,0.20), transparent);
-  pointer-events: none; z-index: 4;
+/* The floor stays put and only its tiles slide (see GroceryStore3D), or the
+   perspective would skew toward the outer aisles. */
+.room-floor {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--floor-h);
+  overflow: hidden;
+  perspective: 420px;
+  perspective-origin: 50% -60px;
+  background: var(--paper);
+  pointer-events: none;
 }
-.room-vig-r {
-  position: absolute; top: 0; bottom: 0; right: 0; width: 10%;
-  background: linear-gradient(to left, rgba(43,27,23,0.20), transparent);
-  pointer-events: none; z-index: 4;
+.room-floor-tiles {
+  position: absolute;
+  top: 0;
+  left: -100vw;
+  width: 500vw;
+  height: 900px;
+  transform-origin: 50% 0;
+  background: repeating-conic-gradient(var(--teal) 0 25%, var(--cream) 0 50%) 50% 0 / 124px 124px;
+}
+.room-floor::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, var(--shade), transparent 55%);
 }
 
-/* Film grain noise */
-.room-noise {
-  position: absolute; inset: 0; pointer-events: none; z-index: 5;
-  opacity: 0.042;
-  background-image: url("/grain.webp"); /* an SVG noise filter here froze the first paint */
-  background-size: 160px 160px;
-  mix-blend-mode: multiply;
+/* Warm light over the whole room. Fixed, so it never slides across the wall. */
+.room-light {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 60% 70% at 26% 12%, rgba(255, 240, 200, 0.42), transparent 70%),
+    radial-gradient(ellipse 90% 95% at 40% 40%, transparent 60%, rgba(120, 45, 20, 0.20));
 }
 
-/* ============================================================
-   SHELF UNIT
-   Applied to .shelf-unit, which is positioned absolutely
-   within the scene. See GroceryStore3D.jsx for positioning.
-   ============================================================ */
+/* ── Shelf cabinet ── */
 
 .shelf-unit {
   position: absolute;
@@ -191,20 +151,32 @@
   transform: translateX(-50%);
   width: min(1020px, 92vw);
   z-index: 4;
-  filter: drop-shadow(0 8px 0 rgba(43,27,23,0.60))
-          drop-shadow(0 10px 14px rgba(43,27,23,0.30));
+}
+
+/* Where the cabinet meets the floor */
+.shelf-unit::before {
+  content: '';
+  position: absolute;
+  left: -6px;
+  right: -46px;
+  bottom: -24px;
+  height: 44px;
+  background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(60, 26, 12, 0.50), transparent);
 }
 
 .shelf-cabinet {
   position: absolute;
   inset: 0;
+  box-shadow:
+    10px 8px 0 var(--shade-soft),
+    22px 18px 36px var(--shade);
 }
 
 .shelf-outline {
   position: absolute;
   inset: 0;
   border: 3px solid var(--ink);
-  border-radius: 2px;
+  border-radius: 3px;
   pointer-events: none;
   z-index: 10;
 }
@@ -212,126 +184,132 @@
 .shelf-back {
   position: absolute;
   inset: 0;
-  background:
-    radial-gradient(ellipse 60% 30% at 50% 4%,
-      rgba(255,248,225,0.10) 0%, transparent 50%),
-    linear-gradient(to bottom,
-      #8a6030 0%,
-      #6e4820 35%,
-      #523610 65%,
-      #3a2408 100%
-    );
+  background: linear-gradient(105deg, var(--butter) 35%, var(--butter-lo));
 }
+/* The left side of the cabinet shades the back panel */
 .shelf-back::after {
   content: '';
-  position: absolute; inset: 0;
-  background:
-    linear-gradient(to right,  rgba(43,27,23,0.45) 0%, transparent 18%),
-    linear-gradient(to left,   rgba(43,27,23,0.45) 0%, transparent 18%);
-  pointer-events: none;
-}
-
-.shelf-panel-left {
   position: absolute;
-  top: 0; bottom: 0; left: 0;
-  width: 30px;
-  background: linear-gradient(to right,
-    var(--wood-hi)   0%,
-    var(--wood1)     30%,
-    var(--wood2)     70%,
-    var(--wood-edge) 100%
-  );
-  border-right: 2px solid rgba(43,27,23,0.35);
-  z-index: 2;
+  inset: 20px 30px;
+  background: linear-gradient(to right, var(--shade), transparent 7%);
 }
 
+.shelf-panel-left,
 .shelf-panel-right {
   position: absolute;
-  top: 0; bottom: 0; right: 0;
+  top: 0;
+  bottom: 0;
   width: 30px;
-  background: linear-gradient(to left,
-    rgba(43,27,23,0.15) 0%,
-    var(--wood-edge)   20%,
-    var(--wood2)       65%,
-    var(--wood1)       100%
-  );
-  border-left: 2px solid rgba(43,27,23,0.35);
-  z-index: 2;
+  z-index: 3;
+}
+.shelf-panel-left {
+  left: 0;
+  background: linear-gradient(to right, var(--cream) 21px, var(--wood-edge) 21px);
+  border-right: 2px solid var(--ink);
+}
+.shelf-panel-right {
+  right: 0;
+  background: linear-gradient(to left, var(--wood1) 21px, var(--wood-hi) 21px);
+  border-left: 2px solid var(--ink);
 }
 
+/* Gingham trim, like the paper in a sandwich basket */
 .shelf-top-beam {
   position: absolute;
-  top: 0; left: 0; right: 0;
+  top: 0;
+  left: 0;
+  right: 0;
   height: 20px;
-  background: linear-gradient(to bottom,
-    var(--wood-hi) 0%,
-    var(--wood1)   30%,
-    var(--wood2)   75%,
-    var(--wood-edge) 100%
-  );
-  border-bottom: 2px solid rgba(43,27,23,0.4);
+  background:
+    repeating-linear-gradient(90deg, rgba(194, 53, 43, 0.55) 0 9px, transparent 9px 18px),
+    repeating-linear-gradient(0deg, rgba(194, 53, 43, 0.55) 0 9px, transparent 9px 18px),
+    var(--cream);
+  border-bottom: 2px solid var(--ink);
   z-index: 3;
 }
-
-.shelf-base {
+.shelf-top-beam::after {
+  content: '';
   position: absolute;
-  bottom: 0; left: 0; right: 0;
-  height: 20px;
-  background: linear-gradient(to bottom,
-    var(--wood-hi)     0%,
-    var(--wood1)       20%,
-    var(--wood2)       55%,
-    var(--wood-edge)   80%,
-    var(--wood-shadow) 100%
-  );
-  border-top: 2px solid rgba(43,27,23,0.5);
-  z-index: 3;
+  top: calc(100% + 2px);
+  left: 30px;
+  right: 30px;
+  height: 34px;
+  background: linear-gradient(to bottom, var(--shade), transparent);
 }
 
+/* A plank seen slightly from above: ::before is the surface things stand on, the
+   element itself is its front edge, and ::after is the shadow it casts below. */
 .shelf-plank {
   position: absolute;
-  left: 30px; right: 30px;
+  left: 30px;
+  right: 30px;
   height: 20px;
   z-index: 3;
-  background: linear-gradient(to bottom,
-    var(--wood-hi)     0%,
-    var(--wood-hi)     15%,
-    var(--wood1)       15%,
-    var(--wood1)       72%,
-    var(--wood-edge)   72%,
-    var(--wood-edge)   88%,
-    var(--wood-shadow) 88%,
-    var(--wood-shadow) 100%
-  );
-  border-top: 2px solid rgba(43,27,23,0.7);
+  background: linear-gradient(to bottom, var(--wood-hi) 3px, var(--cream) 3px 16px, var(--wood-edge) 16px);
+  border-top: 2px solid var(--ink);
+  border-bottom: 2px solid var(--ink);
+}
+.shelf-plank::before {
+  content: '';
+  position: absolute;
+  bottom: calc(100% + 2px);
+  left: 0;
+  right: 0;
+  height: 15px;
+  background: linear-gradient(to bottom, var(--wood-shadow), var(--wood2));
 }
 .shelf-plank::after {
   content: '';
   position: absolute;
-  top: 100%; left: 0; right: 0;
-  height: 20px;
-  background: linear-gradient(to bottom,
-    rgba(43,27,23,0.38) 0%,
-    rgba(43,27,23,0.12) 55%,
-    transparent 100%
-  );
+  top: calc(100% + 2px);
+  left: 0;
+  right: 0;
+  height: 38px;
+  background: linear-gradient(to bottom, var(--shade), var(--shade-soft) 45%, transparent);
   pointer-events: none;
 }
-.shelf-plank-label {
-  position: absolute;
-  bottom: 0; left: 3%; right: 3%;
-  height: 5px;
-  background: var(--ink);
-  opacity: 0.7;
+.shelf-plank-bottom::after {
+  display: none;
 }
 
 .shelf-content {
   position: absolute;
   top: 20px;
   bottom: 20px;
-  left: 30px; right: 30px;
+  left: 30px;
+  right: 30px;
   overflow: visible;
   z-index: 4;
+}
+
+/* Name tag clipped to the front edge, under its product */
+.shelf-tag {
+  position: absolute;
+  top: calc(100% + 1px);
+  left: 50%;
+  transform: translateX(-50%) rotate(-0.6deg);
+  height: 18px;
+  padding: 0 9px;
+  background: var(--tag-color);
+  color: var(--tag-ink);
+  border-radius: 2px;
+  box-shadow: 1px 2px 0 var(--shade);
+  font: 600 10px/18px var(--font-body, 'Work Sans', sans-serif);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* Soft dark patch where a product touches its plank */
+.shelf-contact {
+  position: absolute;
+  bottom: -2px;
+  left: 21%;
+  width: 66%;
+  height: 11px;
+  background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(60, 26, 12, 0.62), transparent);
+  pointer-events: none;
 }
 
 /* ------------------------------------------------------------------
@@ -373,7 +351,7 @@
   border-radius: 50%;
   background: radial-gradient(circle at 35% 30%,
     #6b625d 0%, var(--ink) 55%, #1a1210 100%);
-  box-shadow: 0 2px 2px rgba(43, 27, 23, 0.45);
+  box-shadow: 2px 3px 2px var(--shade);
   z-index: 0;
 }
 

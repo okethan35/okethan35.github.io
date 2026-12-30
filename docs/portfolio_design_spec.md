@@ -186,6 +186,9 @@ These must exist for GSAP selectors:
 - `#DoorsRight`
 - `#WallLeft`
 - `#WallRight`
+`StoreInside` holds the stocked shelves that show when the doors slide open. The art was
+redrawn in December 2026 to match the tiled room; the sign lettering is from the original.
+
 - (Optional) `#StoreCard` if you later animate the SVG group rather than a wrapper div.
 
 ## 3.2 Screen: ShelfScreen

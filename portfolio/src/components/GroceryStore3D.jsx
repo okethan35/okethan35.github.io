@@ -10,6 +10,7 @@ import { getLanding, getShelfFrame } from '../data/shelfFrames';
 import { prefersReducedMotion } from '../utils/deviceDetection';
 import { preloadProduct, warmLive3D } from '../utils/live3D';
 import { getOpenPosition, getPanelLayout, TURN_BUTTON_LEFT } from '../utils/openedLayout';
+import { textOn } from '../utils/textColor';
 import { useEscape } from '../utils/useEscape';
 import './GroceryStore3D.css';
 import { AISLES } from '../data/aisles.js';
@@ -22,7 +23,7 @@ import { AISLES } from '../data/aisles.js';
  * - Aisle sign nav hanging from ceiling
  * - World-strip aisle transition (whole scene pans with cream flash)
  * - Unified shelf cabinet with absolute product placement
- * - Fixed light strip that never parallaxes
+ * - Floor and light that stay with the window while the wall slides
  *
  * Products on the shelves are images. Live 3D exists only while a product is open
  * (OpenedProduct) or the spice rack is out (SpiceRack3D).
@@ -48,14 +49,13 @@ function AisleSignNav({ activeId, onSelect, disabled }) {
         <div className="nav-rod" />
       </div>
       <div className="nav-sign">
-        <div className="nav-rail" />
-        <div className="nav-subhead"><span>Portfolio Navigation</span></div>
+        <div className="nav-subhead" aria-hidden="true"><span>Ethan&apos;s</span><span>Grocery</span><span>Portfolio</span></div>
         <div className="nav-row">
           {AISLES.map((aisle, i) => (
             <div
               key={aisle.id}
               className={`nav-item${activeId === aisle.id ? ' nav-active' : ''}`}
-              style={{ '--nav-color': aisle.color }}
+              style={{ '--nav-color': aisle.color, '--nav-ink': textOn(aisle.color) }}
               onClick={() => !disabled && onSelect(aisle.id, i)}
               role="button"
               tabIndex={disabled ? -1 : 0}
@@ -70,7 +70,6 @@ function AisleSignNav({ activeId, onSelect, disabled }) {
             >
               <div className="nav-num">{aisle.num}</div>
               <span className="nav-label">{aisle.label}</span>
-              <div className="nav-arrow" />
             </div>
           ))}
         </div>
@@ -129,11 +128,8 @@ function ShelfUnit({ aisle, openId, isBrowsing, onOpen, onRegisterItemRef }) {
         <div className="shelf-panel-left" />
         <div className="shelf-panel-right" />
         <div className="shelf-top-beam" />
-        <div className="shelf-base" />
         {PLANK_PCT.map((b, i) => (
-          <div key={i} className="shelf-plank" style={{ bottom: b }}>
-            <div className="shelf-plank-label" />
-          </div>
+          <div key={i} className={`shelf-plank${i === PLANK_PCT.length - 1 ? ' shelf-plank-bottom' : ''}`} style={{ bottom: b }} />
         ))}
         <div className="shelf-content">
           {rows.map((row, ri) => (
@@ -202,6 +198,7 @@ export default function GroceryStore3D({ onAisleChange }) {
   const itemRefs    = useRef({});
   const shelfStripRef = useRef(null);
   const bgStripRef     = useRef(null);
+  const floorRef       = useRef(null);
   const activeIdxRef   = useRef(0);
   const stripInitRef   = useRef(false);
   const modalRef    = useRef(null);
@@ -243,18 +240,19 @@ export default function GroceryStore3D({ onAisleChange }) {
     activeIdxRef.current = activeIdx;
     const vw = window.innerWidth;
     const shelf = shelfStripRef.current;
-    const bg = bgStripRef.current;
+    const bg = [bgStripRef.current, floorRef.current];
     const shelfX = -activeIdx * vw;
     const bgX = -activeIdx * vw * 0.65; // background parallaxes at 65%
     if (!stripInitRef.current || prefersReducedMotion()) {
       // First mount: position instantly, no animation.
       stripInitRef.current = true;
       if (shelf) gsap.set(shelf, { x: shelfX });
-      if (bg) gsap.set(bg, { x: bgX });
+      gsap.set(floorRef.current, { rotationX: 58 });
+      gsap.set(bg, { x: bgX });
       return;
     }
     if (shelf) gsap.to(shelf, { x: shelfX, duration: SWOOP_DURATION, ease: SWOOP_GSAP_EASE, overwrite: 'auto' });
-    if (bg) gsap.to(bg, { x: bgX, duration: SWOOP_DURATION * 1.15, ease: SWOOP_GSAP_EASE, overwrite: 'auto' });
+    gsap.to(bg, { x: bgX, duration: SWOOP_DURATION * 1.15, ease: SWOOP_GSAP_EASE, overwrite: 'auto' });
   }, [activeIdx]);
 
   const selectedItemRef = useRef(null);
@@ -265,7 +263,7 @@ export default function GroceryStore3D({ onAisleChange }) {
     const onResize = () => {
       const vw = window.innerWidth;
       if (shelfStripRef.current) gsap.set(shelfStripRef.current, { x: -activeIdxRef.current * vw });
-      if (bgStripRef.current) gsap.set(bgStripRef.current, { x: -activeIdxRef.current * vw * 0.65 });
+      gsap.set([bgStripRef.current, floorRef.current], { x: -activeIdxRef.current * vw * 0.65 });
       // Keep an opened product in place too, unless it is already flying back.
       setPanelLayout(getPanelLayout());
       if (focusedItemRef.current && selectedItemRef.current && !isClosingRef.current) {
@@ -406,16 +404,13 @@ export default function GroceryStore3D({ onAisleChange }) {
         {/* Background layer — parallax (moves at 65% speed). Transform driven by GSAP (see effect). */}
         <div className="world-strip-bg" ref={bgStripRef}>
           <div className="world-strip-bg-inner" style={{ width: `${AISLES.length * 100}vw` }}>
-            {AISLES.map((aisle) => (
-              <div key={aisle.id} className="world-aisle-cell">
-                <ShelfBackground
-                  showLightCone={true}
-                  accentColor={aisle.color}
-                />
-              </div>
-            ))}
+            <ShelfBackground />
           </div>
         </div>
+        <div className="room-floor">
+          <div className="room-floor-tiles" ref={floorRef} />
+        </div>
+        <div className="room-light" />
 
         {/* Shelf layer — full speed. Transform driven by GSAP (see effect) to phase-lock with 3D. */}
         <div
@@ -452,16 +447,6 @@ export default function GroceryStore3D({ onAisleChange }) {
               : `opacity ${SWOOP_DURATION * 1.2}s ${SWOOP_EASE}`,
           }}
         />
-      </div>
-
-      {/* ── Fixed light strip — never parallaxes ── */}
-      <div
-        style={{
-          position: 'fixed', top: 0, left: 0, right: 0,
-          zIndex: 2, pointerEvents: 'none',
-        }}
-      >
-        <div className="room-light-strip" />
       </div>
 
       {/* ── Aisle sign nav — always on top ── */}

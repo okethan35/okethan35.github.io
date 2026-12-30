@@ -52,16 +52,17 @@
 }
 
 .magazine-rack-lip {
+  flex: none;
   width: 94%;
   max-width: 1000px;
   height: 26px;
   margin-top: -14px;
-  background: linear-gradient(to bottom, var(--wood-hi) 0%, var(--wood1) 35%, var(--wood-edge) 100%);
-  border-radius: 6px;
-  border-top: 2px solid var(--wood-hi);
+  background: var(--cream);
+  border-radius: 4px;
+  border: 3px solid var(--ink);
   box-shadow:
-    0 6px 0 rgba(30, 18, 14, 0.55),
-    0 8px 10px rgba(30, 18, 14, 0.30);
+    0 6px 0 var(--shade),
+    0 8px 10px var(--shade);
   position: relative;
   z-index: 1;
 }
@@ -75,7 +76,7 @@
   background: var(--color-cereal-deep, #C2352B);
   padding: 6px 16px;
   border-radius: 4px;
-  box-shadow: 4px 4px 0 rgba(30, 18, 14, 0.55);
+  box-shadow: 4px 4px 0 var(--shade);
   transform: rotate(-1.5deg);
 }
 
@@ -100,7 +101,7 @@
   padding: 10px 10px 12px;
   text-decoration: none;
   cursor: pointer;
-  box-shadow: 6px 6px 0 rgba(30, 18, 14, 0.55);
+  box-shadow: 6px 6px 0 var(--shade);
   transform: rotate(var(--mag-tilt, 0deg));
   transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.4s ease;
   position: relative;
@@ -110,14 +111,14 @@
 .magazine-card:hover,
 .magazine-card:focus-visible {
   transform: translateY(-8px) scale(1.03) rotate(0deg);
-  box-shadow: 8px 12px 0 rgba(30, 18, 14, 0.55);
+  box-shadow: 8px 12px 0 var(--shade);
   z-index: 5;
 }
 
 .magazine-card:focus-visible {
   outline: 3px solid var(--cream);
   outline-offset: 3px;
-  box-shadow: 8px 12px 0 rgba(30, 18, 14, 0.55), 0 0 0 5px color-mix(in srgb, var(--mag-color) 60%, black 10%);
+  box-shadow: 8px 12px 0 var(--shade), 0 0 0 5px color-mix(in srgb, var(--mag-color) 60%, black 10%);
 }
 
 .magazine-card--disabled {
@@ -126,7 +127,7 @@
 }
 .magazine-card--disabled:hover {
   transform: rotate(var(--mag-tilt, 0deg));
-  box-shadow: 6px 6px 0 rgba(30, 18, 14, 0.55);
+  box-shadow: 6px 6px 0 var(--shade);
 }
 
 /* Says why this cover has no link yet */
@@ -395,25 +396,19 @@
   right: 0;
   bottom: 0;
   top: 58px;
-  background: linear-gradient(to bottom, var(--cream) 0%, var(--wood-hi) 12%, var(--wood1) 60%, var(--wood-edge) 100%);
-  border-top: 4px solid var(--ink);
+  /* Cream top over red tile */
+  background:
+    linear-gradient(var(--cream) 0 0) 0 0 / 100% 20px no-repeat,
+    linear-gradient(var(--ink) 0 0) 0 20px / 100% 3px no-repeat,
+    linear-gradient(#e58f86 3px, transparent 3px) 0 23px / 46px 46px,
+    linear-gradient(90deg, #e58f86 3px, transparent 3px) 0 23px / 46px 46px,
+    var(--deep);
+  border: 3px solid var(--ink);
   border-radius: 4px 4px 0 0;
   box-shadow:
-    0 10px 0 rgba(30, 18, 14, 0.55),
-    0 14px 18px rgba(30, 18, 14, 0.30);
+    10px 8px 0 var(--shade-soft),
+    22px 18px 36px var(--shade);
 }
-.checkout-counter-front::before {
-  /* front-panel seam lines, echoing the shelf's plank styling */
-  content: '';
-  position: absolute;
-  left: 4%;
-  right: 4%;
-  top: 22px;
-  height: 2px;
-  background: var(--wood-shadow);
-  opacity: 0.5;
-}
-
 /* ── Register ────────────────────────────────────────────────── */
 
 .checkout-register {
@@ -434,7 +429,7 @@
   background: var(--color-cereal-blue, #2F6FED);
   border: 3px solid var(--ink);
   border-radius: 10px 10px 6px 6px;
-  box-shadow: 6px 6px 0 rgba(30, 18, 14, 0.55);
+  box-shadow: 6px 6px 0 var(--shade);
   padding: 12px 10px;
   display: flex;
   flex-direction: column;
@@ -504,7 +499,7 @@
 .receipt {
   background: var(--cream);
   border: 1px solid rgba(30, 18, 14, 0.25);
-  box-shadow: 3px 5px 0 rgba(30, 18, 14, 0.55);
+  box-shadow: 3px 5px 0 var(--shade);
   padding: 9px 9px 11px;
   font-family: 'Courier New', monospace;
   color: var(--ink);

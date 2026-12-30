@@ -113,7 +113,7 @@ async function enterStore({ stills = false, size = { width: 1600, height: 900 },
 const tests = {
   async 'open, turn, drag, close'(page, check) {
     check('no 3D canvases while browsing', await page.canvases(), 0);
-    for (const title of ['ETHAN TRAN', 'GROCERY STORE PORTFOLIO', 'Dayger', 'Kaylin Tran — Product']) {
+    for (const title of ['ETHAN TRAN', 'GROCERY STORE PORTFOLIO', 'Dayger', 'Kaylin Tran']) {
       const id = title.split(' ')[0];
       await page.open(title);
       check(`${title}: live model`, await page.isLive(), true);
@@ -214,7 +214,7 @@ const tests = {
   },
 
   async 'resizing while open'(page, check) {
-    await page.open('Kaylin Tran — Product');
+    await page.open('Kaylin Tran');
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.waitForTimeout(500);
     await page.shot('resized-open');

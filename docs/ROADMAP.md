@@ -5,9 +5,8 @@ before the speed work in Phase 1.
 
 ## Where it stands
 
-**The site is offline.** https://okethan35.github.io returns a 404. GitHub Pages
-serves the root of `main`, but the app is in `portfolio/` and has to be built
-first. Nothing builds it.
+**The site is live** at https://okethan35.github.io. Every push to `main` checks,
+builds and deploys it.
 
 | Finding | Measured |
 |---|---|
@@ -26,8 +25,8 @@ memory and constant redrawing matter. That hasn't been tested on one yet.
 ## Phase 0: Go live
 
 - [x] Add a GitHub Actions workflow that lints, builds `portfolio/` and deploys
-- [ ] Switch the Pages source from "branch" to "GitHub Actions"
-- [ ] Merge this branch into `main`
+- [x] Switch the Pages source from "branch" to "GitHub Actions"
+- [x] Merge this branch into `main`
 - [ ] Replace the Vite icon and missing description, and
       add a social preview image
 - [x] Update outdated copy from the latest resume
@@ -72,7 +71,7 @@ code. `npm run verify` now checks what they found.
       sixth is the orchestrator that runs them.
 - [ ] Dayger box: "no bullshit" on the front;
       5:31 AM on the front but 8:31 AM on the back.
-- [ ] Kaylin box: "Scan for case studies" sits beside what looks like a fake QR code.
+- [x] Kaylin box: new art, and its QR code opens her site.
 
 The 4.7-second entrance stays: Ethan likes it.
 
@@ -82,19 +81,18 @@ The 4.7-second entrance stays: Ethan likes it.
 2. [ ] **Phones and tablets.** Shelves are images now, so they can run anywhere. Scale the
        storefront to the screen, show one shelf column, and open products as a full
        page. This removes the "coming to mobile" panel.
-3. [ ] **Storefront.** It floats on a plain red page. Add a sidewalk, sky or
-       neighboring shops, something visible through the glass, and a cue to click.
+3. [x] **Storefront.** It now sits on a tiled street with a sidewalk, two window
+       displays and a "Come on in" cue. The store was redrawn to match, and the doors
+       open onto stocked shelves.
 4. [ ] **Empty shelves.** Experience has one box alone on its bottom shelf and
        Ingredients has two bare shelves. Fill
        them with decorative stock or use shorter cabinets.
 5. [ ] **Spice rack preview.** The shelf image is blurry, has visible background
        squares and doesn't match the real rack. Render it from the actual 3D rack.
-6. [ ] **Shelf labels.** Put a name tag under each product so visitors can scan the
-       shelf without opening every box.
+6. [x] **Shelf labels.** Each product has a name tag on the shelf edge.
 7. [ ] **Checkout.** Fill the empty counter and blank register keys, and make the
        magazine text readable.
-8. [ ] **Room seams.** The parallax background shows a dark band mid-wall in aisles 02
-       and 03.
+8. [x] **Room seams.** The wall is one piece now, and the light stays with the window.
 9. [ ] **Opened products.** "Back to Shelf" covers the navigation sign. Fade the sign
        out while a product is open.
 
@@ -105,8 +103,8 @@ do (see [3D_MODELS.md](3D_MODELS.md)). Every face needs art, since boxes turn.
 
 | # | Product | Shape | New shape? | Brief | Blocked by |
 |---|---|---|---|---|---|
-| 1 | Boardify | Cereal box | No | [Built](design_specs/boardify-box.md) | Ethan's approval |
-| 2 | Tunnl Vision | Cereal box | No | [Ready](design_specs/tunnl-vision-box.md) | |
+| 1 | Boardify | Cereal box | No | [Built](design_specs/boardify-box.md) | |
+| 2 | Tunnl Vision | Cereal box | No | [Built](design_specs/tunnl-vision-box.md) | Ethan's approval |
 | 3 | hubIQ | Carton | Yes | Not written | Duties, dates, branding |
 | 4 | Flute Technologies | Carton | No | [Ready](design_specs/experience-flute-carton.md) | |
 | 5 | UCLA Bionics Lab | Carton | No | [Ready](design_specs/experience-bionics-lab-carton.md) | |
@@ -128,8 +126,7 @@ this roadmap follows July.
    stays editable.
 2. Run `node scripts/build-box.mjs <name>` to build the model. No Blender needed (see
    [3D_MODELS.md](3D_MODELS.md#boxes-and-cartons)).
-3. **Make Boardify first and approve it** before the rest, so style changes happen once.
-4. Do the carton family next, then the diploma box.
+3. Do the carton family next, then the diploma box.
 
 **Done when** every clickable product has its own art on every side, and the Ethan box
 appears only as About the Maker and its decorative copy.
@@ -152,4 +149,4 @@ appears only as About the Maker and its decorative copy.
 | Keep Break Through Tech? | It isn't on the latest resume, and its duties overlap with UCLA Law |
 | Add gocache or Customer Churn? | Both are on the resume but not in the store |
 | Current résumé PDF, with or without a phone number | The Résumé magazine has nothing to link to |
-| Tunnl Vision repository or demo link | The product has no link |
+| OK to link Tunnl Vision's repository? | It's on a teammate's account |

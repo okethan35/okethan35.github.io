@@ -34,15 +34,13 @@ export const AISLES = [
         subtitle: 'About the Maker',
         color: '#1FA9A4',
         description:
-          'Hey, I\'m Ethan — a software engineer at hubIQ and a UCLA ' +
-          'Linguistics & Computer Science grad who likes mixing ' +
-          'software engineering with accessibility, ML, and a little ' +
-          'bit of food-nerd energy. I\'ve built dyslexia-friendly reading ' +
-          'tools, campus accessibility maps, and biomech data pipelines — I ' +
-          'love turning messy real-world problems into interfaces and systems ' +
-          'that feel delightful to use. When I\'m not coding, I\'m probably ' +
-          'figuring out how to make a better pastry, planning a snowboard ' +
-          'trip, or overthinking typography choices for projects like this one.',
+          'Hey, I\'m Ethan. I\'m a software engineer at hubIQ, and I studied ' +
+          'Linguistics and Computer Science at UCLA. I like working on ' +
+          'software, accessibility and ML, and I\'m a big food nerd. So far ' +
+          'I\'ve built reading tools for people with dyslexia, accessibility ' +
+          'maps for campus and data pipelines for a biomechanics lab. When ' +
+          'I\'m not coding I\'m probably trying to make a better pastry, ' +
+          'planning a snowboard trip or spending way too long picking a font.',
         tech: ['Full-Stack Web', 'Accessibility', 'ML & Data', 'React', 'Python', 'TypeScript'],
         shelfPosition: { row: 0, col: 0 },
         modelPath: '/models/ethan_cereal_box.glb',
@@ -64,12 +62,11 @@ export const AISLES = [
         subtitle: 'This Very Site',
         color: '#C2352B',
         description:
-          'The site you\'re standing in — a retro cereal-box portfolio ' +
-          'rendered as a 3D grocery store. React 19 + Vite with a React ' +
-          'Three Fiber shelf scene, GSAP-driven storefront and camera ' +
-          'transitions, Tailwind CSS v4 styling, device-capability detection ' +
-          'with a 2D fallback, and a Playwright sprite-capture pipeline for ' +
-          'smooth product zooms. Deployed on GitHub Pages.',
+          'You\'re standing in it. I wanted my portfolio to feel like walking ' +
+          'into a grocery store, so every project gets its own box on the ' +
+          'shelf. Pick one up and turn it around, the back is worth reading. ' +
+          'It\'s React and Three.js, with GSAP doing the animation. If your ' +
+          'device can\'t handle the 3D, you get pictures instead.',
         tech: ['React 19', 'Three.js', 'React Three Fiber', 'GSAP', 'Tailwind CSS v4', 'Vite', 'Playwright'],
         placement: 'hanging-left',
         modelPath: '/models/tote_bag_grocery_store.glb',
@@ -95,12 +92,14 @@ export const AISLES = [
         // Box art: art/boardify/box.html, built with scripts/build-box.mjs.
         id: 'boardify',
         title: 'Boardify',
-        subtitle: 'Spotify boarding-pass generator',
+        subtitle: 'Your Spotify as a boarding pass',
         color: '#803125',
         description:
-          'Turns your Spotify listening history into a shareable "boarding ' +
-          'pass" graphic — top tracks and artists laid out like an airline ' +
-          'ticket, complete with a scannable QR/barcode. Built Feb–Mar 2025.',
+          'Connect your Spotify and Boardify turns your taste into a boarding ' +
+          'pass. You fly from your top artist to your fifth, and your top ' +
+          'track comes along for the ride. Save it or post it to the feed for ' +
+          'friends. Four of us built it for a class at UCLA, and I did most ' +
+          'of the backend.',
         tech: ['React', 'MongoDB', 'Node.js', 'Express', 'Spotify API'],
         shelfPosition: { row: 0, col: 2 },
         modelPath: '/models/cereal_box_boardify.glb',
@@ -112,12 +111,13 @@ export const AISLES = [
         // Dayger — flagship project. This copy opens the full detail modal.
         id: 'project-3',
         title: 'Dayger',
-        subtitle: 'multi-agent morning planner',
+        subtitle: 'Six agents plan your morning',
         color: '#F0544F',
         description:
-          'Six AI agents decide your morning so you don\'t have to — weather, ' +
-          'outfit, music, energy, and meals, served before coffee. ' +
-          'Built at LA Hacks 2026.',
+          'Mornings have too many decisions, so we got six AI agents to make ' +
+          'them. Give Dayger one prompt and it sorts out your weather, ' +
+          'outfit, music, energy and meals. If one agent breaks, the rest ' +
+          'still show up. Built at LA Hacks 2026.',
         tech: ['Fetch.ai uAgents', 'React', 'Vite', 'Express', 'PostgreSQL', 'Spotify API', 'OpenWeatherMap', 'Mapbox'],
         shelfPosition: { row: 1, col: 0 },
         modelPath: '/models/cereal_box_dayger.glb',
@@ -126,26 +126,23 @@ export const AISLES = [
         githubUrl: 'https://github.com/jiangalan21/Los-Agentles-2026',
       },
       {
-        // Tunnl Vision — accessibility reading app, 2nd/30 at a Feb 2025 hackathon.
-        // Facts: CONTENT_FACTS.md "Projects". Repo not on okethan35's public
-        // GitHub list — TODO: add githubUrl if/when the repo is located or made public.
-        // TODO: no custom box art exists yet — reusing the generic
-        // ethan_cereal_box.glb placeholder. Design spec for real label art
-        // lives under portfolio/design_specs/ once written.
+        // Facts: CONTENT_FACTS.md "Projects", checked against the team's code.
+        // Box art: art/tunnl_vision/box.html, built with scripts/build-box.mjs.
+        // TODO: owner to confirm linking the team repo (it is on a teammate's account).
         id: 'tunnl-vision',
         title: 'Tunnl Vision',
-        subtitle: 'reading-accessibility app · 2nd/30',
-        color: '#F0544F',
+        subtitle: 'Reading app · 2nd of 30 teams',
+        color: '#1976D2',
         description:
-          'A mobile reading-accessibility app built at a Feb 2025 hackathon — ' +
-          'placed 2nd of 30 teams. OCR pulls text off uploaded images, then ' +
-          'reads it aloud with text-to-speech and re-renders it in ' +
-          'dyslexia-friendly fonts.',
-        tech: ['React', 'Firebase', 'Node.js', 'Gemini API'],
+          'Some pages are just hard to read. Take a photo of one and Tunnl ' +
+          'Vision finds the text, swaps it into a font made for dyslexia and ' +
+          'reads it out loud. We built it at a hackathon in February 2025 and ' +
+          'got 2nd out of 30 teams. The mole was not optional.',
+        tech: ['React', 'Node.js', 'Express', 'Firebase', 'Google Cloud Vision', 'Google Text-to-Speech'],
         shelfPosition: { row: 1, col: 1 },
-        modelPath: '/models/ethan_cereal_box.glb',
-        modelScale: 0.06,
-        modelRotation: [0, 180, 0],
+        modelPath: '/models/cereal_box_tunnl_vision.glb',
+        modelScale: 0.18,
+        modelRotation: [0, 0, 0],
       },
       // LuckyLi removed from the shelf per owner (2026-07-14). The project
       // stays documented in CONTENT_FACTS.md and design_specs/luckyli-box.md
@@ -156,22 +153,18 @@ export const AISLES = [
         // package.json, content/global/site.json, plan/PROGRESS.md) and via a
         // live fetch of the production URL — nothing here is invented.
         id: 'project-7',
-        title: 'Kaylin Tran — Product',
+        title: 'Kaylin Tran',
         subtitle: 'Client Portfolio & Blog',
         // Sage from her design system (design_specs/kaylin-portfolio-box.md §7)
         color: '#4A5C46',
         description:
-          'A client portfolio and blog built for Kaylin Tran, an aspiring ' +
-          'product manager in beauty, wellness, and lifestyle. Next.js 16 + ' +
-          'React 19 front end with TinaCMS wired in as a self-serve visual ' +
-          'CMS, so the client can edit case studies, blog posts, and site ' +
-          'copy without touching code — plus a Resend-backed contact form. ' +
-          'Deployed on Vercel, live at kaylin-portfolio.vercel.app.',
+          'Kaylin is going into product management in beauty and wellness and ' +
+          'needed a site for her case studies and blog. I built it so she ' +
+          'never has to ask me to change anything. She edits the page right ' +
+          'where she sees it and hits publish.',
         tech: ['Next.js', 'React', 'TypeScript', 'TinaCMS', 'Resend', 'Vercel'],
         shelfPosition: { row: 2, col: 0 },
-        // Custom box art per design_specs/kaylin-portfolio-box.md — same
-        // Blender box geometry as cereal_box_dayger.glb (8×12×2.5), so it
-        // shares Dayger's scale/rotation.
+        // Box art: art/kaylin/box.html, built with scripts/build-box.mjs.
         modelPath: '/models/cereal_box_kaylin.glb',
         modelScale: 0.18,
         modelRotation: [0, 0, 0],
@@ -187,7 +180,7 @@ export const AISLES = [
         id: 'project-4',
         decorative: true,
         title: 'Dayger',
-        subtitle: 'multi-agent morning planner',
+        subtitle: 'Six agents plan your morning',
         color: '#F0544F',
         shelfPosition: { row: 2, col: 1 },
         previewImage: '/models/sprites/decor_dayger.webp', // alpha-trimmed via scripts/trim-sprite.mjs
@@ -200,7 +193,7 @@ export const AISLES = [
         id: 'boardify-decor',
         decorative: true,
         title: 'Boardify',
-        subtitle: 'Spotify boarding-pass generator',
+        subtitle: 'Your Spotify as a boarding pass',
         color: '#803125',
         shelfPosition: { row: 1, col: 2 }, // fills the slot LuckyLi vacated
         previewImage: '/models/sprites/decor_boardify.webp',
@@ -238,7 +231,8 @@ export const AISLES = [
         title: 'hubIQ',
         subtitle: 'Software Engineer · Current role',
         color: '#1FA9A4',
-        description: 'Software engineer at hubIQ.',
+        description:
+          'This is where I work now, as a software engineer.',
         tech: [], // TODO: owner to list tools used in the role
         shelfPosition: { row: 0, col: 0 },
         modelPath: '/models/ethan_cereal_box.glb',
@@ -253,13 +247,13 @@ export const AISLES = [
         id: 'flute-tech',
         title: 'FLUTE TECHNOLOGIES',
         // End date extended per owner (2026-07-14): internship ran through Jan 2026.
-        subtitle: 'Full-Stack Intern · Jul 2025–Jan 2026 (remote)',
+        subtitle: 'Full-Stack Intern · Jul 2025 to Jan 2026 · Remote',
         color: '#1FA9A4',
         description:
-          'Worked across the frontend and backend, integrating features end ' +
-          'to end. Refactored and optimized the existing codebase and ' +
-          'partnered with product designers to keep the UI/UX consistent ' +
-          'while shipping features, bug fixes, and workflow polish.',
+          'I worked on both the frontend and the backend and got them talking ' +
+          'to each other. I also cleaned up and sped up older code, fixed ' +
+          'bugs and worked with the designers so everything looked like it ' +
+          'came from one place.',
         tech: ['Full-Stack', 'Frontend', 'Backend', 'UI/UX'],
         shelfPosition: { row: 0, col: 1 },
         modelPath: '/models/ethan_cereal_box.glb',
@@ -270,12 +264,12 @@ export const AISLES = [
         // Facts: CONTENT_FACTS.md "Professional experience" — UCLA Bionics Lab.
         id: 'bionics-lab',
         title: 'UCLA BIONICS LAB',
-        subtitle: 'Research Assistant · Mar 2025–Dec 2025',
+        subtitle: 'Research Assistant · Mar 2025 to Dec 2025',
         color: '#1FA9A4',
         description:
-          'Wrote Python scripts to preprocess data feeding machine-learning ' +
-          'models that analyze patient data, and assisted with experiments ' +
-          'collecting data from stroke patients.',
+          'I wrote the Python scripts that got patient data ready for the ' +
+          'lab\'s machine learning models. I also helped run experiments with ' +
+          'stroke patients to collect that data.',
         tech: ['Python', 'Data Preprocessing', 'Machine Learning'],
         shelfPosition: { row: 0, col: 2 },
         // TODO: no custom "milk carton" box art exists yet for roles (see
@@ -303,9 +297,9 @@ export const AISLES = [
         subtitle: 'Student Assistant · Started Sep 2025',
         color: '#1FA9A4',
         description:
-          'Built automations in Google Apps Script for repetitive office ' +
-          'work, used AI tools to streamline administrative workflows, and ' +
-          'handled data logging, data validation and payroll processing.',
+          'The office had a lot of repetitive work, so I automated it with ' +
+          'Google Apps Script and AI tools. I also logged and checked data ' +
+          'and helped with payroll.',
         tech: ['Google Apps Script', 'Automation', 'AI Tools', 'Data Validation'],
         shelfPosition: { row: 1, col: 0 },
         modelPath: '/models/ethan_cereal_box.glb',
@@ -318,12 +312,12 @@ export const AISLES = [
         // ethan_cereal_box.glb placeholder (see bionics-lab comment above).
         id: 'break-through-tech',
         title: 'BREAK THROUGH TECH',
-        subtitle: 'Student Assistant · Sep 2024–Jun 2025',
+        subtitle: 'Student Assistant · Sep 2024 to Jun 2025',
         color: '#1FA9A4',
         description:
-          'Supported a program for women and underserved groups entering ' +
-          'tech — handled data logging, validation, and payroll, and ' +
-          'automated recurring tasks with Google Apps Script.',
+          'Break Through Tech helps women and underserved groups get into ' +
+          'tech. I kept the data and payroll in order, and automated the ' +
+          'tasks that kept coming back with Google Apps Script.',
         tech: ['Google Apps Script', 'Data Validation', 'Automation'],
         shelfPosition: { row: 1, col: 1 },
         modelPath: '/models/ethan_cereal_box.glb',
@@ -342,8 +336,8 @@ export const AISLES = [
         // TODO: expand once the owner supplies the kitchen name + duties —
         // only confirmed facts are rendered; never ship TODO text to visitors.
         description:
-          'Worked as a sous chef — the kitchen half of the food-nerd energy ' +
-          'behind this grocery store.',
+          'Before software took over, I was a sous chef. It\'s a big part of ' +
+          'why my portfolio is a grocery store.',
         tech: [], // TODO: owner to list e.g. line management, prep systems
         shelfPosition: { row: 1, col: 2 },
         modelPath: '/models/ethan_cereal_box.glb',
@@ -359,12 +353,11 @@ export const AISLES = [
         subtitle: 'B.A. Linguistics & CS · A.S. Computer Science',
         color: '#1FA9A4',
         description:
-          'B.A. in Linguistics & Computer Science at UCLA (Sept 2024–June ' +
-          '2026), after an A.S. in Computer Science at Orange Coast College ' +
-          '(June 2022–Aug 2024, GPA 3.8). UCLA coursework: Natural Language ' +
-          'Processing, Theory of Computation, Database Management Systems, ' +
-          'Machine Learning, Data Structures & Algorithms, Computational ' +
-          'Linguistics, Software Construction.',
+          'I got my B.A. in Linguistics and Computer Science at UCLA (2024 to ' +
+          '2026). Before that I did an A.S. in Computer Science at Orange ' +
+          'Coast College (2022 to 2024, 3.8 GPA). At UCLA I took NLP, ' +
+          'computational linguistics, machine learning, databases, theory of ' +
+          'computation, algorithms and software construction.',
         tech: ['Linguistics', 'Computer Science', 'NLP', 'Machine Learning'],
         shelfPosition: { row: 2, col: 0 },
         modelPath: '/models/ethan_cereal_box.glb',
@@ -395,8 +388,8 @@ export const AISLES = [
         subtitle: 'Ingredients & Tools',
         color: '#F4C542',
         description:
-          'The stack, jar by jar. Hover a spice to see what it is; ' +
-          'click for where and how it gets used.',
+          'Everything I cook with. Hover a jar to see what it is, or click it ' +
+          'to see where I\'ve used it.',
         tech: [],
         shelfPosition: { row: 0, col: 2 }, // centered among the decorative duplicates
 
@@ -440,25 +433,25 @@ export const AISLES = [
         // the rack also reads as a row of real spices. Add a tech = add an entry.
         spices: [
           // Row 0 — Languages
-          { id: 'python', name: 'Python', type: 'LANGUAGE', contentsColor: '#D9A404', url: 'https://www.python.org', blurb: 'Primary language for ML, data work, and scripting.', usedIn: ['Bionics Lab', 'Dayger', 'Customer Churn'], rackSlot: { row: 0, col: 0 }, labelTexture: '/models/spices/label_python.webp', lidTexture: '/models/spices/lid_python.webp' },
-          { id: 'javascript', name: 'JavaScript', type: 'LANGUAGE', contentsColor: '#E3B505', url: 'https://developer.mozilla.org/docs/Web/JavaScript', blurb: 'The backbone of every web project I build.', usedIn: ['This portfolio', 'Boardify'], rackSlot: { row: 0, col: 1 }, labelTexture: '/models/spices/label_javascript.webp', lidTexture: '/models/spices/lid_javascript.webp' },
-          { id: 'typescript', name: 'TypeScript', type: 'LANGUAGE', contentsColor: '#8B4513', url: 'https://www.typescriptlang.org', blurb: 'Typed JS for safer, larger codebases.', usedIn: ['Dayger', 'Kaylin Tran portfolio'], rackSlot: { row: 0, col: 2 }, labelTexture: '/models/spices/label_typescript.webp', lidTexture: '/models/spices/lid_typescript.webp' },
-          { id: 'cpp', name: 'C++', type: 'LANGUAGE', contentsColor: '#6F4E37', url: 'https://isocpp.org', blurb: 'Systems work and data structures & algorithms.', usedIn: ['UCLA coursework'], rackSlot: { row: 0, col: 3 }, labelTexture: '/models/spices/label_cpp.webp', lidTexture: '/models/spices/lid_cpp.webp' },
-          { id: 'htmlcss', name: 'HTML / CSS', type: 'LANGUAGE', contentsColor: '#C1440E', url: 'https://developer.mozilla.org/docs/Web/HTML', blurb: 'Semantic markup and modern responsive CSS.', usedIn: ['This portfolio'], rackSlot: { row: 0, col: 4 }, labelTexture: '/models/spices/label_html-css.webp', lidTexture: '/models/spices/lid_html-css.webp' },
+          { id: 'python', name: 'Python', type: 'LANGUAGE', contentsColor: '#D9A404', url: 'https://www.python.org', blurb: 'What I reach for first, mostly for data and ML.', usedIn: ['Bionics Lab', 'Dayger', 'Customer Churn'], rackSlot: { row: 0, col: 0 }, labelTexture: '/models/spices/label_python.webp', lidTexture: '/models/spices/lid_python.webp' },
+          { id: 'javascript', name: 'JavaScript', type: 'LANGUAGE', contentsColor: '#E3B505', url: 'https://developer.mozilla.org/docs/Web/JavaScript', blurb: 'In every website I make.', usedIn: ['This portfolio', 'Boardify'], rackSlot: { row: 0, col: 1 }, labelTexture: '/models/spices/label_javascript.webp', lidTexture: '/models/spices/lid_javascript.webp' },
+          { id: 'typescript', name: 'TypeScript', type: 'LANGUAGE', contentsColor: '#8B4513', url: 'https://www.typescriptlang.org', blurb: 'JavaScript that catches my mistakes early.', usedIn: ['Dayger', 'Kaylin Tran portfolio'], rackSlot: { row: 0, col: 2 }, labelTexture: '/models/spices/label_typescript.webp', lidTexture: '/models/spices/lid_typescript.webp' },
+          { id: 'cpp', name: 'C++', type: 'LANGUAGE', contentsColor: '#6F4E37', url: 'https://isocpp.org', blurb: 'How I learned data structures and algorithms.', usedIn: ['UCLA coursework'], rackSlot: { row: 0, col: 3 }, labelTexture: '/models/spices/label_cpp.webp', lidTexture: '/models/spices/lid_cpp.webp' },
+          { id: 'htmlcss', name: 'HTML / CSS', type: 'LANGUAGE', contentsColor: '#C1440E', url: 'https://developer.mozilla.org/docs/Web/HTML', blurb: 'Still the most fun part of building a site.', usedIn: ['This portfolio'], rackSlot: { row: 0, col: 4 }, labelTexture: '/models/spices/label_html-css.webp', lidTexture: '/models/spices/lid_html-css.webp' },
 
           // Row 1 — Frontend / runtime
-          { id: 'react', name: 'React', type: 'FRAMEWORK', contentsColor: '#B0301E', url: 'https://react.dev', blurb: 'Component model + hooks for everything UI.', usedIn: ['This portfolio', 'Dayger', 'Kaylin Tran portfolio'], rackSlot: { row: 1, col: 0 }, labelTexture: '/models/spices/label_react.webp', lidTexture: '/models/spices/lid_react.webp' },
-          { id: 'vite', name: 'Vite', type: 'TOOL', contentsColor: '#7E2811', url: 'https://vite.dev', blurb: 'Lightning-fast dev server and build tooling.', usedIn: ['This portfolio', 'Dayger'], rackSlot: { row: 1, col: 1 }, labelTexture: '/models/spices/label_vite.webp', lidTexture: '/models/spices/lid_vite.webp' },
-          { id: 'tailwind', name: 'Tailwind', type: 'FRAMEWORK', contentsColor: '#3F7B8B', url: 'https://tailwindcss.com', blurb: 'Utility-first CSS for fast, consistent UI.', usedIn: ['This portfolio'], rackSlot: { row: 1, col: 2 }, labelTexture: '/models/spices/label_tailwind.webp', lidTexture: '/models/spices/lid_tailwind.webp' },
-          { id: 'node', name: 'Node.js', type: 'RUNTIME', contentsColor: '#5E6B2F', url: 'https://nodejs.org', blurb: 'Server runtime for APIs and tooling.', usedIn: ['Dayger', 'Boardify'], rackSlot: { row: 1, col: 3 }, labelTexture: '/models/spices/label_node.webp', lidTexture: '/models/spices/lid_node.webp' },
-          { id: 'express', name: 'Express', type: 'FRAMEWORK', contentsColor: '#3B342E', url: 'https://expressjs.com', blurb: 'Minimal HTTP APIs on Node.', usedIn: ['Dayger', 'Boardify'], rackSlot: { row: 1, col: 4 }, labelTexture: '/models/spices/label_express.webp', lidTexture: '/models/spices/lid_express.webp' },
+          { id: 'react', name: 'React', type: 'FRAMEWORK', contentsColor: '#B0301E', url: 'https://react.dev', blurb: 'How I build pretty much every interface.', usedIn: ['This portfolio', 'Dayger', 'Kaylin Tran portfolio'], rackSlot: { row: 1, col: 0 }, labelTexture: '/models/spices/label_react.webp', lidTexture: '/models/spices/lid_react.webp' },
+          { id: 'vite', name: 'Vite', type: 'TOOL', contentsColor: '#7E2811', url: 'https://vite.dev', blurb: 'Starts fast, so I stay focused.', usedIn: ['This portfolio', 'Dayger'], rackSlot: { row: 1, col: 1 }, labelTexture: '/models/spices/label_vite.webp', lidTexture: '/models/spices/lid_vite.webp' },
+          { id: 'tailwind', name: 'Tailwind', type: 'FRAMEWORK', contentsColor: '#3F7B8B', url: 'https://tailwindcss.com', blurb: 'Lets me style things without leaving the file.', usedIn: ['This portfolio'], rackSlot: { row: 1, col: 2 }, labelTexture: '/models/spices/label_tailwind.webp', lidTexture: '/models/spices/lid_tailwind.webp' },
+          { id: 'node', name: 'Node.js', type: 'RUNTIME', contentsColor: '#5E6B2F', url: 'https://nodejs.org', blurb: 'JavaScript, but on the server.', usedIn: ['Dayger', 'Boardify'], rackSlot: { row: 1, col: 3 }, labelTexture: '/models/spices/label_node.webp', lidTexture: '/models/spices/lid_node.webp' },
+          { id: 'express', name: 'Express', type: 'FRAMEWORK', contentsColor: '#3B342E', url: 'https://expressjs.com', blurb: 'Small, simple APIs on top of Node.', usedIn: ['Dayger', 'Boardify'], rackSlot: { row: 1, col: 4 }, labelTexture: '/models/spices/label_express.webp', lidTexture: '/models/spices/lid_express.webp' },
 
           // Row 2 — Data / cloud / tools
-          { id: 'sql', name: 'SQL', type: 'DATABASE', contentsColor: '#CC8E35', url: 'https://en.wikipedia.org/wiki/SQL', blurb: 'Relational data modeling and queries (MySQL, PostgreSQL).', usedIn: ['Dayger'], rackSlot: { row: 2, col: 0 }, labelTexture: '/models/spices/label_sql.webp', lidTexture: '/models/spices/lid_sql.webp' },
-          { id: 'supabase', name: 'Supabase', type: 'PLATFORM', contentsColor: '#3E7B4F', url: 'https://supabase.com', blurb: 'Postgres backend with auth and realtime.', usedIn: ['Side projects'], rackSlot: { row: 2, col: 1 }, labelTexture: '/models/spices/label_supabase.webp', lidTexture: '/models/spices/lid_supabase.webp' },
-          { id: 'cloud', name: 'Google Cloud', type: 'PLATFORM', contentsColor: '#B08C4F', url: 'https://cloud.google.com', blurb: 'Cloud compute, storage, and deploys.', usedIn: ['Side projects'], rackSlot: { row: 2, col: 2 }, labelTexture: '/models/spices/label_cloud.webp', lidTexture: '/models/spices/lid_cloud.webp' },
-          { id: 'firebase', name: 'Firebase', type: 'PLATFORM', contentsColor: '#E1A100', url: 'https://firebase.google.com', blurb: 'Auth, Firestore, and hosting.', usedIn: ['Tunnl Vision'], rackSlot: { row: 2, col: 3 }, labelTexture: '/models/spices/label_firebase.webp', lidTexture: '/models/spices/lid_firebase.webp' },
-          { id: 'git', name: 'Git', type: 'TOOL', contentsColor: '#A52A1E', url: 'https://git-scm.com', blurb: 'Version control for everything I ship.', usedIn: ['Everything'], rackSlot: { row: 2, col: 4 }, labelTexture: '/models/spices/label_git.webp', lidTexture: '/models/spices/lid_git.webp' },
+          { id: 'sql', name: 'SQL', type: 'DATABASE', contentsColor: '#CC8E35', url: 'https://en.wikipedia.org/wiki/SQL', blurb: 'For data that has to line up. MySQL and PostgreSQL.', usedIn: ['Dayger'], rackSlot: { row: 2, col: 0 }, labelTexture: '/models/spices/label_sql.webp', lidTexture: '/models/spices/lid_sql.webp' },
+          { id: 'supabase', name: 'Supabase', type: 'PLATFORM', contentsColor: '#3E7B4F', url: 'https://supabase.com', blurb: 'Postgres with logins already figured out.', usedIn: ['Side projects'], rackSlot: { row: 2, col: 1 }, labelTexture: '/models/spices/label_supabase.webp', lidTexture: '/models/spices/lid_supabase.webp' },
+          { id: 'cloud', name: 'Google Cloud', type: 'PLATFORM', contentsColor: '#B08C4F', url: 'https://cloud.google.com', blurb: 'Where I run things too big for my laptop.', usedIn: ['Side projects'], rackSlot: { row: 2, col: 2 }, labelTexture: '/models/spices/label_cloud.webp', lidTexture: '/models/spices/lid_cloud.webp' },
+          { id: 'firebase', name: 'Firebase', type: 'PLATFORM', contentsColor: '#E1A100', url: 'https://firebase.google.com', blurb: 'Logins and file storage without much setup.', usedIn: ['Tunnl Vision'], rackSlot: { row: 2, col: 3 }, labelTexture: '/models/spices/label_firebase.webp', lidTexture: '/models/spices/lid_firebase.webp' },
+          { id: 'git', name: 'Git', type: 'TOOL', contentsColor: '#A52A1E', url: 'https://git-scm.com', blurb: 'The undo button for everything I make.', usedIn: ['Everything'], rackSlot: { row: 2, col: 4 }, labelTexture: '/models/spices/label_git.webp', lidTexture: '/models/spices/lid_git.webp' },
         ],
       },
       // Decorative duplicates (right of the real rack) — see the two on the left above.
@@ -509,7 +502,7 @@ export const AISLES = [
           coverLines: ['INSIDE: HOW TO REACH ME', 'SPECIAL ISSUE: INBOX ZERO'],
           featureLine: 'ethanmtran35@gmail.com',
           tagline: 'This issue: just email me.',
-          priceTag: '$0.00 — REPLIES INCLUDED',
+          priceTag: '$0.00, REPLIES INCLUDED',
         },
         {
           id: 'magazine-networker',
@@ -524,7 +517,7 @@ export const AISLES = [
           coverLines: ['INSIDE: CONNECT WITH ETHAN', 'TOP STORY: RESUME HIGHLIGHTS'],
           featureLine: 'linkedin.com/in/ethan-tran',
           tagline: "This issue: let's connect.",
-          priceTag: '$0.00 — ENDORSEMENTS FREE',
+          priceTag: '$0.00, ENDORSEMENTS FREE',
         },
         {
           id: 'magazine-digest',
@@ -542,7 +535,7 @@ export const AISLES = [
           ],
           featureLine: 'github.com/okethan35',
           tagline: 'This issue: every repo, unfiltered.',
-          priceTag: '$0.00 — OPEN SOURCE PRICING',
+          priceTag: '$0.00, OPEN SOURCE PRICING',
         },
         {
           id: 'magazine-resume',
@@ -557,7 +550,7 @@ export const AISLES = [
           external: true,
           color: '#F4C542',
           onColor: '#2B1B17',
-          coverLines: ['INSIDE: THE FULL STORY', 'EDUCATION, EXPERIENCE, PROJECTS — ALL IN ONE ISSUE'],
+          coverLines: ['INSIDE: THE FULL STORY', 'EDUCATION, EXPERIENCE, PROJECTS, ALL IN ONE ISSUE'],
           featureLine: 'the whole résumé, no paywall',
           tagline: 'This issue: the whole résumé, no paywall.',
           priceTag: 'COMING SOON',

@@ -34,7 +34,7 @@ const HANGING_FRAME = {
 };
 
 // Bump after re-capturing, so browsers don't reuse cached images.
-const SPRITE_VERSION = 4;
+const SPRITE_VERSION = 5;
 
 export function getShelfFrame(product) {
   return product.placement === 'hanging-left' ? HANGING_FRAME : ROW_FRAME;

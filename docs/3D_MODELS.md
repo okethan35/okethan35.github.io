@@ -6,8 +6,9 @@
 |---|---|---:|---|---|
 | `ethan_cereal_box.glb` | About the Maker, **and 8 products with no art of their own** | 488 KB | 2048² | Final for About only |
 | `cereal_box_dayger.glb` | Dayger | 553 KB | 4096² | Final, texture too large |
-| `cereal_box_boardify.glb` | Boardify | 218 KB | 2048² | Waiting for approval |
-| `cereal_box_kaylin.glb` | Kaylin Tran | 875 KB | 2048² | Final |
+| `cereal_box_boardify.glb` | Boardify | 218 KB | 2048² | Final |
+| `cereal_box_kaylin.glb` | Kaylin Tran | 178 KB | 2048² | New art, waiting for approval |
+| `cereal_box_tunnl_vision.glb` | Tunnl Vision | 216 KB | 2048² | Waiting for approval |
 | `tote_bag_grocery_store.glb` | This site | 2.8 MB | 4096² and 2048² | Final, needs optimizing |
 | `spice_jar.glb` | 15 jars | 70 KB | Swapped per jar | Final |
 
@@ -68,7 +69,7 @@ and rotation don't carry over.
 These are only on Ethan's computer, in `Downloads/`, and aren't backed up by this
 repository:
 
-- `portfolio/*.blend`: Dayger, Kaylin, jar and tote
+- `portfolio/*.blend`: Dayger, the old Kaylin box, jar and tote
 - `ethan_cereal_box.blend`
 - `build_cereal_box.py`: the old Blender version, replaced by the script above
 - `PRODUCT_DESIGN_DOC.md`: front and back panel anatomy, eight colorways

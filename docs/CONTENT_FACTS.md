@@ -78,15 +78,18 @@ come from here. Do not invent anything; missing data = `TODO:` comment.**
   Repo private/local (TODO: public link if it ships).
 - **Boardify** — Feb–Mar 2025. Spotify-based "boarding pass" summary
   graphics; React, MongoDB, Node/Express APIs, Spotify API, QR/barcodes. Team of
-  five for UCLA CS 35L, Winter 2025. A pass flies from the listener's top artist to
+  four for UCLA CS 35L, Winter 2025. A pass flies from the listener's top artist to
   their fifth and shows their top track, from recent listening (Spotify's
   `short_term`), not a full year. Ethan: most of the backend (database, user auth
   requests), most front-to-back-end calls, browser routing.
   Repo: https://github.com/okethan35/Boardify (public).
 - **Tunnl Vision** — Feb 2025 hackathon, **2nd of 30 teams**
-  (accessibility-focused). Mobile reading-accessibility app: OCR on
-  uploaded images, text-to-speech, dyslexia-friendly fonts; React,
-  Firebase, Node, Gemini API. Repo: TODO (not on okethan35's public list).
+  (accessibility-focused). Reading app: upload a photo, it finds the text with
+  Google Cloud Vision, redraws it on the page in OpenDyslexic and reads it aloud with
+  Google Text-to-Speech. React, Node, Express, Firebase (login and storage). The
+  resume says Gemini API: the package is installed but the code never uses it.
+  Repo: https://github.com/EdmundYau/Dyslexia (public, a teammate's account; not
+  linked on the site until Ethan says so).
 - **Fitness Tracker** — 2024. Python fitness logger; resume says SQLite,
   repo description says PostgreSQL — use "Python + SQL" unless owner
   clarifies. Repo: https://github.com/okethan35/Fitness-Tracker.

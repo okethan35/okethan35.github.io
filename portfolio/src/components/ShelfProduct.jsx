@@ -1,6 +1,7 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
 import { getShelfFrame, getStillUrl } from '../data/shelfFrames';
+import { textOn } from '../utils/textColor';
 import { preloadProduct } from '../utils/live3D';
 
 /**
@@ -96,16 +97,30 @@ const ShelfProduct = memo(function ShelfProduct({ product, index, isOpen, isBrow
           <ProductBox product={product} index={index} isActive={isActive} />
         )}
       </div>
+      {!isDecor && product.placement !== 'hanging-left' && (
+        <span
+          className="shelf-tag"
+          aria-hidden="true"
+          style={{ '--tag-color': product.color, '--tag-ink': textOn(product.color) }}
+        >
+          {product.title}
+        </span>
+      )}
     </div>
   );
 });
 
 export default ShelfProduct;
 
+// Falls on the back panel, away from the light at the upper left.
+const CAST_SHADOW = 'drop-shadow(9px 4px 6px rgba(92, 38, 14, 0.42))';
+
 /** Photograph of the 3D model in its slot, captured by `npm run sprites`. */
 function ShelfStill({ product, isActive }) {
   const frame = getShelfFrame(product);
   return (
+    <>
+    {product.placement !== 'hanging-left' && <div className="shelf-contact" />}
     <img
       src={getStillUrl(product, 'shelf')}
       alt=""
@@ -115,11 +130,14 @@ function ShelfStill({ product, isActive }) {
       style={{
         display: 'block',
         maxWidth: 'none',
+        position: 'relative',
+        filter: CAST_SHADOW,
         transform: isActive ? frame.hover : 'none',
         transformOrigin: frame.pivot,
         transition: 'transform 0.3s cubic-bezier(0.215, 0.61, 0.355, 1)',
       }}
     />
+    </>
   );
 }
 
@@ -143,7 +161,7 @@ function ShelfPreviewImage({ product, isActive, dim }) {
         height: '270px',
         cursor: dim ? 'default' : 'pointer',
         // Darken decorative copies so the clickable product stands out.
-        filter: dim ? 'brightness(0.75)' : undefined,
+        filter: dim ? 'saturate(0.75) brightness(0.88)' : undefined,
       }}
     >
       <img
@@ -158,7 +176,7 @@ function ShelfPreviewImage({ product, isActive, dim }) {
           // low it sits on the plank.
           transform: `translateY(${product.previewOffsetY ?? 57}px) scale(${product.previewScale || 1})`,
           transformOrigin: 'center bottom',
-          filter: 'drop-shadow(4px 5px 2px rgba(43,27,23,0.35))',
+          filter: CAST_SHADOW,
         }}
       />
     </div>

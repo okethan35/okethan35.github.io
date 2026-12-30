@@ -1,0 +1,111 @@
+<!doctype html>
+<!-- Tunnl Vision cereal box, one section per side. Build: node scripts/build-box.mjs tunnl_vision
+     logo.png is the team's logo from the app. Colors follow the app's sky, grass and dirt. -->
+<meta charset="utf-8">
+<style>
+@font-face { font-family: Dys; font-weight: 400; src: url(../fonts/opendyslexic-400.woff2); }
+@font-face { font-family: Dys; font-weight: 700; src: url(../fonts/opendyslexic-700.woff2); }
+:root { --sky: #7CCBEE; --blue: #1976D2; --soil: #4F2A0C; --sun: #FFD23F; --paper: #FFFDF5; --ink: #241a12; }
+* { box-sizing: border-box; margin: 0; }
+body { background: #777; }
+section { position: relative; overflow: hidden; margin-bottom: 20px; font: 400 21px/1.5 Dys; letter-spacing: -.045em; word-spacing: -.16em; color: var(--ink); }
+section > svg { position: absolute; inset: 0; }
+.big { width: 755px; height: 1133px; }
+.side { width: 236px; height: 1133px; }
+.cap { width: 755px; height: 236px; }
+b, h1, h2 { font-weight: 700; }
+.spread { display: flex; justify-content: space-between; }
+
+#front { background: var(--sky); }
+#front .logo { position: absolute; left: 52px; top: 72px; width: 651px; }
+#front .top { position: absolute; left: 40px; right: 40px; top: 24px; font: 700 21px/1.4 Dys; }
+#front footer { position: absolute; left: 0; right: 0; bottom: 0; height: 176px; background: var(--sun); padding: 22px 40px; font-weight: 700; }
+#front footer h1 { font-size: 41px; line-height: 1.45; margin-bottom: 12px; }
+#front footer div { font-size: 21px; }
+
+#back { background: var(--paper); }
+#back header { height: 404px; background: var(--sun); padding: 34px 44px; }
+#back h1 { font-size: 47px; line-height: 1.25; margin-bottom: 14px; }
+#back header p { font-size: 24px; line-height: 1.55; }
+#back .facts { position: absolute; left: 44px; right: 44px; top: 436px; }
+#back h2 { font-size: 42px; line-height: 1.3; padding-bottom: 8px; border-bottom: 12px solid var(--ink); }
+#back .facts p { display: flex; justify-content: space-between; border-bottom: 2px solid var(--ink); font-size: 23px; line-height: 52px; }
+#back footer { position: absolute; left: 0; right: 0; bottom: 0; height: 176px; padding: 58px 44px 0; color: #fff; font-weight: 700; font-size: 22px; background: var(--soil); }
+#back footer svg { position: absolute; left: 0; top: 0; }
+
+#left { background: var(--sky); }
+#left > div { position: absolute; left: 50%; top: 50%; width: 1133px; height: 236px; transform: translate(-50%, -50%) rotate(-90deg); display: flex; align-items: center; justify-content: space-between; padding: 0 44px; font-weight: 700; font-size: 34px; line-height: 1.35; }
+#left img { width: 500px; }
+
+#right { background: var(--blue); color: #fff; padding: 40px 22px; }
+#right h2 { font-size: 24px; white-space: nowrap; margin-bottom: 20px; }
+#right li { list-style: none; margin-bottom: 22px; font-size: 22px; line-height: 1.42; }
+#right li b { display: block; width: 52px; height: 52px; border-radius: 50%; background: var(--sun); color: var(--ink); text-align: center; line-height: 52px; margin-bottom: 8px; font-size: 25px; letter-spacing: 0; }
+#right ul { padding: 0; }
+#right .end { position: absolute; left: 22px; right: 18px; bottom: 40px; font-size: 21px; line-height: 1.45; }
+
+.cap { display: flex; align-items: center; justify-content: center; }
+#top { background: var(--sky); }
+#top img { width: 470px; }
+#bottom { background: var(--soil); color: #fff; font-size: 29px; }
+</style>
+
+<section id="front" class="big">
+  <svg width="755" height="1133">
+    <g transform="translate(-46 96) scale(1.1)"><path d="M0 40 a22 22 0 0 1 14 -40 a34 34 0 0 1 62 -12 a28 28 0 0 1 46 16 a20 20 0 0 1 4 36Z" fill="#fff"/><path d="M0 40 a22 22 0 0 1 -8 -14 q60 18 142 0 a20 20 0 0 1 -8 14Z" fill="#BFE6F7"/></g><g transform="translate(618 66) scale(1.05)"><path d="M0 40 a22 22 0 0 1 14 -40 a34 34 0 0 1 62 -12 a28 28 0 0 1 46 16 a20 20 0 0 1 4 36Z" fill="#fff"/><path d="M0 40 a22 22 0 0 1 -8 -14 q60 18 142 0 a20 20 0 0 1 -8 14Z" fill="#BFE6F7"/></g><g transform="translate(24 372) scale(0.9)"><path d="M0 40 a22 22 0 0 1 14 -40 a34 34 0 0 1 62 -12 a28 28 0 0 1 46 16 a20 20 0 0 1 4 36Z" fill="#fff"/><path d="M0 40 a22 22 0 0 1 -8 -14 q60 18 142 0 a20 20 0 0 1 -8 14Z" fill="#BFE6F7"/></g>
+    <rect y="446" width="755" height="700" fill="#4F2A0C"/>
+    <g transform="translate(0 446)"><g transform="translate(55 297) rotate(14)"><rect x="-22" y="-14" width="45" height="29" rx="13" fill="#94551F"/><rect x="-18" y="-12" width="27" height="14" rx="7" fill="#A9682C"/></g><g transform="translate(687 143) rotate(107)"><rect x="-16" y="-10" width="32" height="20" rx="9" fill="#94551F"/><rect x="-13" y="-8" width="19" height="10" rx="5" fill="#A9682C"/></g><g transform="translate(53 84) rotate(144)"><rect x="-24" y="-15" width="48" height="31" rx="13" fill="#94551F"/><rect x="-19" y="-12" width="29" height="15" rx="8" fill="#A9682C"/></g><g transform="translate(93 147) rotate(15)"><rect x="-29" y="-18" width="57" height="37" rx="16" fill="#94551F"/><rect x="-23" y="-15" width="34" height="18" rx="9" fill="#A9682C"/></g><g transform="translate(35 452) rotate(36)"><rect x="-21" y="-13" width="41" height="26" rx="12" fill="#94551F"/><rect x="-17" y="-11" width="25" height="13" rx="7" fill="#A9682C"/></g><g transform="translate(142 87) rotate(144)"><rect x="-31" y="-20" width="61" height="39" rx="17" fill="#94551F"/><rect x="-25" y="-16" width="37" height="20" rx="10" fill="#A9682C"/></g><g transform="translate(217 510) rotate(107)"><rect x="-17" y="-11" width="33" height="21" rx="9" fill="#94551F"/><rect x="-13" y="-9" width="20" height="11" rx="5" fill="#A9682C"/></g><g transform="translate(602 73) rotate(69)"><rect x="-16" y="-10" width="32" height="20" rx="9" fill="#94551F"/><rect x="-13" y="-8" width="19" height="10" rx="5" fill="#A9682C"/></g><g transform="translate(619 455) rotate(106)"><rect x="-20" y="-13" width="41" height="26" rx="11" fill="#94551F"/><rect x="-16" y="-11" width="24" height="13" rx="7" fill="#A9682C"/></g><g transform="translate(745 368) rotate(59)"><rect x="-23" y="-15" width="46" height="29" rx="13" fill="#94551F"/><rect x="-18" y="-12" width="27" height="15" rx="7" fill="#A9682C"/></g><g transform="translate(198 42) rotate(94)"><rect x="-24" y="-15" width="47" height="30" rx="13" fill="#94551F"/><rect x="-19" y="-12" width="28" height="15" rx="8" fill="#A9682C"/></g><g transform="translate(649 496) rotate(13)"><rect x="-29" y="-19" width="59" height="38" rx="16" fill="#94551F"/><rect x="-23" y="-15" width="35" height="19" rx="9" fill="#A9682C"/></g><g transform="translate(144 513) rotate(28)"><rect x="-24" y="-15" width="48" height="31" rx="14" fill="#94551F"/><rect x="-19" y="-13" width="29" height="15" rx="8" fill="#A9682C"/></g><g transform="translate(750 264) rotate(21)"><rect x="-25" y="-16" width="50" height="32" rx="14" fill="#94551F"/><rect x="-20" y="-13" width="30" height="16" rx="8" fill="#A9682C"/></g><g transform="translate(109 400) rotate(122)"><rect x="-31" y="-20" width="63" height="40" rx="18" fill="#94551F"/><rect x="-25" y="-16" width="38" height="20" rx="10" fill="#A9682C"/></g><g transform="translate(626 117) rotate(135)"><rect x="-14" y="-9" width="29" height="18" rx="8" fill="#94551F"/><rect x="-11" y="-7" width="17" height="9" rx="5" fill="#A9682C"/></g><g transform="translate(686 211) rotate(138)"><rect x="-19" y="-12" width="38" height="24" rx="11" fill="#94551F"/><rect x="-15" y="-10" width="23" height="12" rx="6" fill="#A9682C"/></g><g transform="translate(683 427) rotate(152)"><rect x="-17" y="-11" width="34" height="22" rx="10" fill="#94551F"/><rect x="-14" y="-9" width="21" height="11" rx="6" fill="#A9682C"/></g><g transform="translate(693 281) rotate(134)"><rect x="-26" y="-17" width="53" height="34" rx="15" fill="#94551F"/><rect x="-21" y="-14" width="32" height="17" rx="8" fill="#A9682C"/></g><g transform="translate(107 337) rotate(15)"><rect x="-17" y="-11" width="33" height="21" rx="9" fill="#94551F"/><rect x="-13" y="-9" width="20" height="11" rx="5" fill="#A9682C"/></g><g transform="translate(92 252) rotate(61)"><rect x="-15" y="-10" width="31" height="20" rx="9" fill="#94551F"/><rect x="-12" y="-8" width="19" height="10" rx="5" fill="#A9682C"/></g><g transform="translate(725 94) rotate(58)"><rect x="-36" y="-23" width="71" height="46" rx="20" fill="#94551F"/><rect x="-28" y="-18" width="43" height="23" rx="11" fill="#A9682C"/></g><g transform="translate(12 392) rotate(48)"><rect x="-27" y="-17" width="54" height="34" rx="15" fill="#94551F"/><rect x="-21" y="-14" width="32" height="17" rx="9" fill="#A9682C"/></g><g transform="translate(664 247) rotate(170)"><rect x="-15" y="-10" width="30" height="19" rx="8" fill="#94551F"/><rect x="-12" y="-8" width="18" height="10" rx="5" fill="#A9682C"/></g><g transform="translate(673 341) rotate(129)"><rect x="-31" y="-20" width="62" height="40" rx="17" fill="#94551F"/><rect x="-25" y="-16" width="37" height="20" rx="10" fill="#A9682C"/></g><g transform="translate(100 213) rotate(115)"><rect x="-16" y="-10" width="32" height="21" rx="9" fill="#94551F"/><rect x="-13" y="-8" width="19" height="10" rx="5" fill="#A9682C"/></g><g transform="translate(559 508) rotate(97)"><rect x="-25" y="-16" width="51" height="33" rx="14" fill="#94551F"/><rect x="-20" y="-13" width="31" height="16" rx="8" fill="#A9682C"/></g><g transform="translate(35 344) rotate(153)"><rect x="-18" y="-12" width="37" height="24" rx="10" fill="#94551F"/><rect x="-15" y="-10" width="22" height="12" rx="6" fill="#A9682C"/></g><g transform="translate(89 469) rotate(21)"><rect x="-18" y="-12" width="37" height="24" rx="10" fill="#94551F"/><rect x="-15" y="-10" width="22" height="12" rx="6" fill="#A9682C"/></g><g transform="translate(8 185) rotate(80)"><rect x="-25" y="-16" width="49" height="32" rx="14" fill="#94551F"/><rect x="-20" y="-13" width="30" height="16" rx="8" fill="#A9682C"/></g><g transform="translate(45 229) rotate(80)"><rect x="-35" y="-22" width="70" height="45" rx="20" fill="#94551F"/><rect x="-28" y="-18" width="42" height="22" rx="11" fill="#A9682C"/></g><g transform="translate(677 55) rotate(160)"><rect x="-24" y="-15" width="47" height="30" rx="13" fill="#94551F"/><rect x="-19" y="-12" width="28" height="15" rx="8" fill="#A9682C"/></g><g transform="translate(722 498) rotate(64)"><rect x="-23" y="-15" width="46" height="29" rx="13" fill="#94551F"/><rect x="-18" y="-12" width="28" height="15" rx="7" fill="#A9682C"/></g><g transform="translate(33 520) rotate(166)"><rect x="-15" y="-9" width="29" height="19" rx="8" fill="#94551F"/><rect x="-12" y="-8" width="18" height="9" rx="5" fill="#A9682C"/></g><g transform="translate(98 65) rotate(101)"><rect x="-17" y="-11" width="34" height="22" rx="10" fill="#94551F"/><rect x="-14" y="-9" width="21" height="11" rx="5" fill="#A9682C"/></g><g transform="translate(595 487) rotate(89)"><rect x="-15" y="-10" width="31" height="20" rx="9" fill="#94551F"/><rect x="-12" y="-8" width="18" height="10" rx="5" fill="#A9682C"/></g><g transform="translate(0 70) rotate(47)"><rect x="-14" y="-9" width="29" height="18" rx="8" fill="#94551F"/><rect x="-11" y="-7" width="17" height="9" rx="5" fill="#A9682C"/></g><g transform="translate(164 462) rotate(66)"><rect x="-14" y="-9" width="28" height="18" rx="8" fill="#94551F"/><rect x="-11" y="-7" width="17" height="9" rx="5" fill="#A9682C"/></g><g transform="translate(96 507) rotate(10)"><rect x="-16" y="-10" width="32" height="20" rx="9" fill="#94551F"/><rect x="-13" y="-8" width="19" height="10" rx="5" fill="#A9682C"/></g><g transform="translate(648 145) rotate(120)"><rect x="-17" y="-11" width="33" height="21" rx="9" fill="#94551F"/><rect x="-13" y="-9" width="20" height="11" rx="5" fill="#A9682C"/></g><g transform="translate(738 439) rotate(79)"><rect x="-28" y="-18" width="56" height="36" rx="16" fill="#94551F"/><rect x="-22" y="-15" width="34" height="18" rx="9" fill="#A9682C"/></g><g transform="translate(734 195) rotate(29)"><rect x="-19" y="-12" width="39" height="25" rx="11" fill="#94551F"/><rect x="-15" y="-10" width="23" height="12" rx="6" fill="#A9682C"/></g><g transform="translate(730 147) rotate(26)"><rect x="-18" y="-12" width="36" height="23" rx="10" fill="#94551F"/><rect x="-14" y="-9" width="22" height="12" rx="6" fill="#A9682C"/></g><g transform="translate(564 52) rotate(37)"><rect x="-23" y="-15" width="46" height="30" rx="13" fill="#94551F"/><rect x="-19" y="-12" width="28" height="15" rx="7" fill="#A9682C"/></g><g transform="translate(21 131) rotate(114)"><rect x="-30" y="-19" width="60" height="38" rx="17" fill="#94551F"/><rect x="-24" y="-16" width="36" height="19" rx="10" fill="#A9682C"/></g><g transform="translate(741 316) rotate(158)"><rect x="-19" y="-12" width="38" height="25" rx="11" fill="#94551F"/><rect x="-15" y="-10" width="23" height="12" rx="6" fill="#A9682C"/></g></g>
+    <g><circle cx="378" cy="722" r="262" fill="#6E3D14"/><circle cx="378" cy="730" r="226" fill="#3A1D08"/><circle cx="378" cy="740" r="190" fill="#1E0E04"/></g>
+    <g transform="translate(378 690) scale(1)"><g>
+ <path d="M-150 210 C-158 40 -96 -96 0 -96 C96 -96 158 40 150 210Z" fill="#BF651B"/>
+ <path d="M0 -112 C30 -60 74 12 62 62 C52 100 -52 100 -62 62 C-74 12 -30 -60 0 -112Z" fill="#F6B36B"/>
+ <ellipse cx="0" cy="-110" rx="17" ry="22" fill="#3E2413"/><ellipse cx="-5" cy="-117" rx="5" ry="7" fill="#fff" opacity=".7"/>
+ <g fill="#fff" stroke="#1976D2" stroke-width="13"><circle cx="-61" cy="-6" r="45"/><circle cx="61" cy="-6" r="45"/></g>
+ <path d="M-17 -8 Q0 -22 17 -8 M-106 -8 L-128 -22 M106 -8 L128 -22" fill="none" stroke="#1976D2" stroke-width="13" stroke-linecap="round"/>
+ <g fill="#3E2413"><circle cx="-52" cy="8" r="19"/><circle cx="52" cy="8" r="19"/></g><g fill="#fff"><circle cx="-58" cy="1" r="6"/><circle cx="46" cy="1" r="6"/></g>
+ <path d="M-20 62 Q0 82 20 62" fill="none" stroke="#3E2413" stroke-width="8" stroke-linecap="round"/>
+</g><g transform="translate(0 168) rotate(-3)"><rect x="-122" y="0" width="244" height="150" rx="6" fill="#FFFDF5"/>
+<g font-family="Dys" font-weight="700" fill="#241a12" text-anchor="middle"><text y="60" font-size="32">Aa Bb Cc</text></g>
+<g fill="#241a12" opacity=".8"><rect x="-92" y="88" width="184" height="9" rx="4"/><rect x="-92" y="108" width="140" height="9" rx="4"/></g></g><g transform="translate(-124 178) scale(1 1)"><path d="M-46 14 C-52 -26 -22 -48 8 -44 C40 -40 52 -14 44 12 L34 30 L26 14 L14 36 L6 16 L-8 36 L-14 15 L-30 32Z" fill="#F6B36B"/></g><g transform="translate(124 178) scale(-1 1)"><path d="M-46 14 C-52 -26 -22 -48 8 -44 C40 -40 52 -14 44 12 L34 30 L26 14 L14 36 L6 16 L-8 36 L-14 15 L-30 32Z" fill="#F6B36B"/></g></g>
+    <g transform="translate(0 446)"><path d="M0 0 q6 -14 12 0 q6 -17 12 0 q6 -10 12 0 q6 -20 12 0 q6 -14 12 0 q6 -20 12 0 q6 -18 12 0 q6 -17 12 0 q6 -18 12 0 q6 -14 12 0 q6 -15 12 0 q6 -18 12 0 q6 -18 12 0 q6 -14 12 0 q6 -12 12 0 q6 -14 12 0 q6 -10 12 0 q6 -18 12 0 q6 -17 12 0 q6 -11 12 0 q6 -20 12 0 q6 -15 12 0 q6 -12 12 0 q6 -20 12 0 q6 -13 12 0 q6 -16 12 0 q6 -11 12 0 q6 -10 12 0 q6 -19 12 0 q6 -12 12 0 q6 -11 12 0 q6 -10 12 0 q6 -18 12 0 q6 -18 12 0 q6 -13 12 0 q6 -18 12 0 q6 -12 12 0 q6 -14 12 0 q6 -19 12 0 q6 -15 12 0 q6 -12 12 0 q6 -12 12 0 q6 -12 12 0 q6 -18 12 0 q6 -10 12 0 q6 -15 12 0 q6 -13 12 0 q6 -17 12 0 q6 -17 12 0 q6 -13 12 0 q6 -20 12 0 q6 -15 12 0 q6 -16 12 0 q6 -17 12 0 q6 -13 12 0 q6 -15 12 0 q6 -10 12 0 q6 -11 12 0 q6 -20 12 0 q6 -10 12 0 q6 -11 12 0 q6 -20 12 0 q6 -16 12 0 q6 -20 12 0 q6 -15 12 0 V26 q-17 10 -34 0 q-17 10 -34 0 q-17 20 -34 0 q-17 16 -34 0 q-17 16 -34 0 q-17 16 -34 0 q-17 20 -34 0 q-17 20 -34 0 q-17 10 -34 0 q-17 10 -34 0 q-17 16 -34 0 q-17 10 -34 0 q-17 16 -34 0 q-17 20 -34 0 q-17 16 -34 0 q-17 10 -34 0 q-17 10 -34 0 q-17 16 -34 0 q-17 10 -34 0 q-17 16 -34 0 q-17 16 -34 0 q-17 20 -34 0 q-17 16 -34 0 L0 26Z" fill="#8DB010"/><path d="M0 2 H770 V9 H0Z" fill="#A8CB2B"/></g>
+    <g transform="translate(646 478) rotate(9)"><circle r="83" cx="4" cy="6" fill="#241a12" opacity=".35"/><circle r="83" fill="#FFD23F"/><circle r="72" fill="none" stroke="#241a12" stroke-width="4"/>
+      <text text-anchor="middle" font-family="Dys" font-weight="700" fill="#241a12" letter-spacing="-1"><tspan x="0" y="12" font-size="50">2nd</tspan><tspan x="0" y="37" font-size="15">of 30 teams</tspan></text></g>
+  </svg>
+  <img class="logo" src="logo.png">
+  <footer><h1 class="spread"><span>Unjumble</span><span>your</span><span>text!</span></h1>
+  <div class="spread"><span>Net weight: 1 page</span><span>February 2025</span></div></footer>
+</section>
+
+<section id="back" class="big">
+  <header>
+    <h1>Dig out the words</h1>
+    <p>Some pages are hard to get through. Take a photo of one and Tunnl Vision finds the text, swaps it into OpenDyslexic right on the page, then reads it out loud. We built it at a hackathon and took 2nd out of 30 teams.</p>
+  </header>
+  <div class="facts">
+    <h2>Digging facts</h2>
+    <p><b>Serving size</b><span>1 photo</span></p>
+    <p><b>Finds the words</b><span>Google Cloud Vision</span></p>
+    <p><b>Reads them out</b><span>Google Text-to-Speech</span></p>
+    <p><b>New typeface</b><span>OpenDyslexic</span></p>
+    <p><b>Frontend</b><span>React</span></p>
+    <p><b>Backend</b><span>Node, Express</span></p>
+    <p><b>Storage, login</b><span>Firebase</span></p>
+  </div>
+  <footer><svg width="755" height="50"><path d="M0 0 q6 -14 12 0 q6 -17 12 0 q6 -13 12 0 q6 -19 12 0 q6 -12 12 0 q6 -17 12 0 q6 -14 12 0 q6 -12 12 0 q6 -14 12 0 q6 -14 12 0 q6 -11 12 0 q6 -15 12 0 q6 -10 12 0 q6 -17 12 0 q6 -13 12 0 q6 -12 12 0 q6 -15 12 0 q6 -20 12 0 q6 -19 12 0 q6 -19 12 0 q6 -17 12 0 q6 -13 12 0 q6 -19 12 0 q6 -10 12 0 q6 -13 12 0 q6 -15 12 0 q6 -10 12 0 q6 -17 12 0 q6 -12 12 0 q6 -16 12 0 q6 -12 12 0 q6 -14 12 0 q6 -20 12 0 q6 -10 12 0 q6 -11 12 0 q6 -12 12 0 q6 -10 12 0 q6 -12 12 0 q6 -14 12 0 q6 -12 12 0 q6 -18 12 0 q6 -15 12 0 q6 -11 12 0 q6 -12 12 0 q6 -17 12 0 q6 -20 12 0 q6 -16 12 0 q6 -11 12 0 q6 -16 12 0 q6 -15 12 0 q6 -20 12 0 q6 -20 12 0 q6 -16 12 0 q6 -15 12 0 q6 -10 12 0 q6 -19 12 0 q6 -13 12 0 q6 -13 12 0 q6 -20 12 0 q6 -10 12 0 q6 -10 12 0 q6 -12 12 0 q6 -18 12 0 q6 -19 12 0 q6 -13 12 0 V26 q-17 20 -34 0 q-17 16 -34 0 q-17 20 -34 0 q-17 10 -34 0 q-17 20 -34 0 q-17 10 -34 0 q-17 10 -34 0 q-17 16 -34 0 q-17 10 -34 0 q-17 10 -34 0 q-17 10 -34 0 q-17 16 -34 0 q-17 10 -34 0 q-17 20 -34 0 q-17 16 -34 0 q-17 10 -34 0 q-17 10 -34 0 q-17 10 -34 0 q-17 20 -34 0 q-17 20 -34 0 q-17 10 -34 0 q-17 20 -34 0 q-17 20 -34 0 L0 26Z" fill="#8DB010"/><path d="M0 2 H770 V9 H0Z" fill="#A8CB2B"/></svg>This box is set in OpenDyslexic too, the free font the app uses for its pages.</footer>
+</section>
+
+<section id="left" class="side"><div><img src="logo.png"><span>See it clearer.<br>Hear it out loud.</span></div></section>
+
+<section id="right" class="side">
+  <h2>How to dig</h2>
+  <ul>
+    <li><b>1</b>Upload a photo of a page.</li>
+    <li><b>2</b>The app finds every word.</li>
+    <li><b>3</b>The page comes back in clearer type.</li>
+    <li><b>4</b>Press play to hear it.</li>
+  </ul>
+  <p class="end"><b>Contains:</b> React, Node, Firebase and one mole.</p>
+</section>
+
+<section id="top" class="cap"><img src="logo.png"></section>
+<section id="bottom" class="cap"><b>Moles don&rsquo;t need this side.</b></section>

@@ -1,11 +1,16 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { gsap } from "gsap";
 import StorefrontSvg from "../assets/Storefront.svg?react";
-import { FigmaNoiseOverlay } from "./FigmaNoiseOverlay";
+import { getStillUrl } from "../data/shelfFrames";
+import "./StorefrontHero.css";
+
+// Boxes on show in the windows on either side of the doors.
+const WINDOWS = [["dayger", "kaylin"], ["tunnl_vision", "boardify"]];
 
 export default function StorefrontHero({ onEnterStore }) {
   const rootRef = useRef(null);
   const cardRef = useRef(null);
+  const sceneRef = useRef(null);
   const shadowRef = useRef(null);
 	const hoverTlRef = useRef(null);
   const tlRef = useRef(null);
@@ -21,41 +26,15 @@ export default function StorefrontHero({ onEnterStore }) {
     // gsap.context keeps selectors scoped to this component
     const ctx = gsap.context(() => {  
 			gsap.set(cardRef.current, { transformOrigin: "50% 50%" });
-			gsap.set(shadowRef.current, { transformOrigin: "50% 50%" });
+			gsap.set([cardRef.current, shadowRef.current, sceneRef.current], { willChange: "transform" });
 
-			gsap.set(shadowRef.current, {
-				opacity: 0.55,
-				filter: "blur(0px)",
-				scaleX: 1,
-				scaleY: 1,
-				x: 14,
-				y: 14,
+			// Grows from the ground up: y cancels the half that would grow downward.
+			hoverTlRef.current = gsap.timeline({ paused: true }).to(cardRef.current, {
+				yPercent: -0.75,
+				scale: 1.015,
+				duration: 0.4,
+				ease: "power1.out",
 			});
-
-			gsap.set([cardRef.current, shadowRef.current], { willChange: "transform, filter" });
-
-			hoverTlRef.current = gsap.timeline({ paused: true }).to(
-				cardRef.current,
-				{
-					y: -8,
-					scale: 1.02,
-					duration: 0.4,
-					ease: "power1.out", // Smoother, more natural easing
-				},
-				0
-			).to(
-				shadowRef.current,
-				{
-					// slightly more spread + softer + lighter
-					opacity: 0.35,
-					filter: "blur(1px)",
-					scaleX: 1.03,
-					scaleY: 1.02,
-					duration: 0.4,
-					ease: "power1.out", // Match card timing
-				},
-				0
-			);
 
 			const tl = gsap.timeline({
         paused: true,
@@ -113,21 +92,9 @@ export default function StorefrontHero({ onEnterStore }) {
         1.0 // Start earlier for better flow
       );
 
-			// Shadow fade with coordinated timing
-			tl.to(
-        shadowRef.current,
-        {
-          opacity: 0,
-          filter: "blur(20px)", // Slightly more blur for smoother fade
-          scale: 3.0, // Match card's scale
-          x: 42, // Scale the offset: 14 * 3.0 = 42
-          y: 42, // Scale the offset: 14 * 3.0 = 42
-          yPercent: -4, // Match card's upward movement
-          duration: 2.8, // Match card duration for synchronized movement
-          ease: "power2.in",
-        },
-        1.0 // Start at same time as card zoom
-      );
+			// The street comes closer behind the doors
+			tl.to(sceneRef.current, { scale: 1.5, duration: 2.8, ease: "power2.in" }, 1.0);
+			tl.to(shadowRef.current, { opacity: 0, duration: 0.6 }, 1.0);
 
 			tl.call(() => onEnterStoreRef.current?.(), [], 1.0); // Start transition when zoom begins
 
@@ -145,41 +112,40 @@ export default function StorefrontHero({ onEnterStore }) {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#C2352B] overflow-hidden" style={{ overflow: 'hidden', scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
-			<button
+    <div className="street">
+      <div className="street-scene" ref={sceneRef} aria-hidden="true">
+        <div className="street-wall" />
+        <div className="street-ground">
+          <div className="street-words">
+            <span>Los Angeles</span>
+            <span>Open</span>
+          </div>
+        </div>
+        {WINDOWS.map((boxes, i) => (
+          <div key={i} className={`street-window street-window-${i ? "right" : "left"}`}>
+            <div className="street-awning" />
+            <div className="street-glass">
+              {boxes.map((name) => (
+                <img key={name} src={getStillUrl({ modelPath: `cereal_box_${name}.glb` }, "shelf")} alt="" draggable={false} />
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+      <button
         ref={rootRef}
         type="button"
         aria-label="Enter the store"
         onClick={handleClick}
-				onMouseEnter={() => !isPlaying && hoverTlRef.current?.play()}
-				onMouseLeave={() => !isPlaying && hoverTlRef.current?.reverse()}
-        className="
-          relative
-          cursor-pointer
-          outline-none
-          duration-300
-          focus-visible:ring-4
-          focus-visible:ring-[#FFF5E0]
-        "
+        onMouseEnter={() => !isPlaying && hoverTlRef.current?.play()}
+        onMouseLeave={() => !isPlaying && hoverTlRef.current?.reverse()}
+        className="street-store"
       >
-				<div
-					ref={shadowRef}
-					className="
-						pointer-events-none
-						absolute inset-0
-						rounded-sm
-						z-0
-						bg-[rgba(30,18,14,0.55)]
-					"
-				/>
-				<div
-          ref={cardRef}
-          className="
-            relative z-10
-          "
-        >
-					<StorefrontSvg className="w-[625px] h-auto rounded-sm" />
-				</div>
+        <div ref={shadowRef} className="street-store-shadow" />
+        <div ref={cardRef} className="relative">
+          <StorefrontSvg className="w-full h-auto" />
+        </div>
+        <span className={`street-cue${isPlaying ? " street-cue-gone" : ""}`}>Come on in</span>
       </button>
     </div>
   );

@@ -72,7 +72,7 @@ function MagazineCover({ magazine, tilt }) {
   const inner = hasCoverImage ? (
     <img
       src={magazine.coverImage}
-      alt={`${magazine.title} magazine cover — ${magazine.tagline}`}
+      alt={`${magazine.title} magazine cover. ${magazine.tagline}`}
       className="mag-cover-image"
       draggable={false}
       // Off-screen until the last aisle, so everything else downloads first
@@ -103,7 +103,7 @@ function MagazineCover({ magazine, tilt }) {
         rel={isMailto ? undefined : 'noopener noreferrer'}
         className={className}
         style={style}
-        aria-label={`${magazine.title} — ${magazine.tagline}`}
+        aria-label={`${magazine.title}. ${magazine.tagline}`}
       >
         {inner}
       </a>
@@ -137,7 +137,7 @@ export default function CheckoutContact({ checkout }) {
               <MagazineCover key={mag.id} magazine={mag} tilt={MAG_TILTS[i % MAG_TILTS.length]} />
             ))}
           </div>
-          <div className="magazine-rack-sign">TAKE ONE — IT&apos;S FREE</div>
+          <div className="magazine-rack-sign">TAKE ONE, IT&apos;S FREE</div>
         </div>
 
         <div className="checkout-counter">

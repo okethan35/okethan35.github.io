@@ -47,7 +47,7 @@ function listShots() {
     shots.push({ file: `${name}_shelf`, width: frame.width, height: frame.height, density: 3, params: shelf });
     for (const [view, angle] of [['front', 0], ['back', 180]]) {
       shots.push({
-        file: `${name}_${view}`, width: 800, height: 1000, density: 2,
+        file: `${name}_${view}`, width: 800, height: 1000, density: 3,
         params: { capture: '1', productId: name, modelPath, modelScale, modelRotY: modelRotation[1], angle },
       });
     }
