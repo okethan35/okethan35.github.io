@@ -1,25 +1,29 @@
 import { lazy, Suspense, useLayoutEffect, useMemo, useRef, useState, useEffect } from "react";
 import { gsap } from "gsap";
-import { useGLTF } from "@react-three/drei";
 import StorefrontHero from "./components/StorefrontHero";
 import { FigmaNoiseOverlay } from "./components/FigmaNoiseOverlay";
 import { get3DSupportInfo } from "./utils/deviceDetection";
-import { createPerfTimer, logDeviceRouting, logPerfEvent, logPerfProfile } from "./utils/performanceMonitor";
-import { preloadModelAssets } from "./utils/modelPreload";
+import { createPerfTimer, logDeviceRouting } from "./utils/performanceMonitor";
 import { setForced3D } from "./utils/forced3D";
+import { retryImport } from "./utils/retryImport";
+import LoadBoundary from "./components/LoadBoundary";
 
-// Update this list when adding new GLB assets to the portfolio.
-const MODEL_PATHS = ['/models/ethan_cereal_box.glb', '/models/cereal_box_dayger.glb'];
-// Kick off browser + drei cache warm as early as possible (before any component renders).
-MODEL_PATHS.forEach((p) => useGLTF.preload(p));
-
-const ShelfScreen = lazy(() => import("./components/ShelfScreen"));
-const ENABLE_PRE_ANIMATION_LOADING_GATE =
-  import.meta.env.VITE_ENABLE_PRE_ANIMATION_LOADING_GATE === "true";
-const SHARED_CANVAS_STAGE = import.meta.env.VITE_SHARED_CANVAS_STAGE || "off";
+const loadShelfScreen = retryImport(() => import("./components/ShelfScreen"));
+const ShelfScreen = lazy(loadShelfScreen);
 const FORCE_3D_FOR_PERF_MATRIX =
   import.meta.env.VITE_PERF_MATRIX_FORCE_3D === "true";
-const LOADING_GATE_TARGET_MS = 700;
+
+// Until the visitor enters, the store lies over the storefront, too faint to notice (at
+// most 1 brightness level of 255). Hiding it would delay the browser's first drawing of
+// it to the reveal, which froze the animation for a third of a second.
+const PRE_PAINT_OPACITY = 0.002;
+
+function setShelfInteractive(el, isInteractive) {
+  if (!el) return;
+  el.inert = !isInteractive;
+  gsap.set(el, { pointerEvents: isInteractive ? "auto" : "none" });
+  if (isInteractive) el.focus({ preventScroll: true });
+}
 
 export default function App() {
   const heroWrapRef = useRef(null);
@@ -33,8 +37,6 @@ export default function App() {
   const [showHero, setShowHero] = useState(true);
   const [showShelf, setShowShelf] = useState(false);
   const [showUnsupported, setShowUnsupported] = useState(false);
-  const [showLoadingGate, setShowLoadingGate] = useState(false);
-  const [loadingProgress, setLoadingProgress] = useState(0);
   const [isInitialLoading, setIsInitialLoading] = useState(true);
   const [initialProgress, setInitialProgress] = useState(0);
   const initialLoadingRef = useRef(null);
@@ -66,24 +68,7 @@ export default function App() {
     });
   }, [supportInfo]);
 
-  useEffect(() => {
-    logPerfProfile({
-      sharedCanvasStage: SHARED_CANVAS_STAGE,
-      loadingGateEnabled: ENABLE_PRE_ANIMATION_LOADING_GATE,
-      deviceType: supportInfo.deviceType,
-      supportReason: supportInfo.reason,
-    });
-  }, [supportInfo.deviceType, supportInfo.reason]);
-
   useLayoutEffect(() => {
-    // Shelf starts hidden
-    gsap.set(shelfWrapRef.current, {
-      autoAlpha: 0,
-      scale: 1.03,
-      filter: "blur(10px)",
-      pointerEvents: "none",
-    });
-
     // Overlay starts hidden
     gsap.set(overlayRef.current, { autoAlpha: 0 });
   }, []);
@@ -128,12 +113,15 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    // Warm ShelfScreen JS bundle so the lazy import is instant when user clicks
-    import('./components/ShelfScreen').catch(() => {});
+    // Fetch the store's code and its first shelf of images before opening the door.
     let cancelled = false;
-    preloadModelAssets(MODEL_PATHS, (p) => {
+    const showProgress = (p) => {
       if (!cancelled) setInitialProgress(p);
-    }).then(() => {
+    };
+    Promise.allSettled([
+      loadShelfScreen(),
+      import("./utils/preloadStills").then((m) => m.preloadShelfStills(showProgress)),
+    ]).then(() => {
       if (cancelled) return;
       const el = initialLoadingRef.current;
       if (el) {
@@ -144,7 +132,7 @@ export default function App() {
           onComplete: () => {
             if (!cancelled) {
               setIsInitialLoading(false);
-              // Pre-mount shelf (hidden) so WebGL context + textures are ready before user clicks
+              // Mount the shelf hidden, so it is ready before the visitor clicks
               setShowShelf(true);
             }
           },
@@ -157,49 +145,13 @@ export default function App() {
     return () => { cancelled = true; };
   }, []);
 
-  // Hide shelf immediately whenever it mounts. Use scale:1 (no transform) so that
-  // drei View measurements via getBoundingClientRect() are accurate during pre-mount.
-  // continueTransition's RAF re-applies scale:1.03 + blur just before the animation plays.
+  // The store mounts before the visitor enters: drawn, but not visible or reachable.
   useLayoutEffect(() => {
     if (showShelf && shelfWrapRef.current) {
-      gsap.set(shelfWrapRef.current, {
-        autoAlpha: 0,
-        scale: 1,
-        filter: 'none',
-        pointerEvents: 'none',
-      });
+      gsap.set(shelfWrapRef.current, { opacity: PRE_PAINT_OPACITY });
+      setShelfInteractive(shelfWrapRef.current, false);
     }
   }, [showShelf]);
-
-  const shouldRunLoadingGate = () => {
-    if (!ENABLE_PRE_ANIMATION_LOADING_GATE) return false;
-    const connection = navigator.connection;
-    const slowNetwork =
-      connection?.saveData ||
-      connection?.effectiveType === "2g" ||
-      connection?.effectiveType === "slow-2g";
-    const firstVisit = sessionStorage.getItem("portfolio_visited_once") !== "1";
-    return slowNetwork || firstVisit;
-  };
-
-  const runLoadingGate = async () => {
-    setShowLoadingGate(true);
-    const start = performance.now();
-    setLoadingProgress(0.25);
-    await new Promise((resolve) => setTimeout(resolve, 150));
-    setLoadingProgress(0.6);
-    await new Promise((resolve) => setTimeout(resolve, 150));
-    setLoadingProgress(0.85);
-    const elapsed = performance.now() - start;
-    const remaining = Math.max(0, LOADING_GATE_TARGET_MS - elapsed);
-    if (remaining > 0) {
-      await new Promise((resolve) => setTimeout(resolve, remaining));
-    }
-    setLoadingProgress(1);
-    logPerfEvent("pre-animation-loading-gate", { elapsedMs: Math.round(performance.now() - start) });
-    await new Promise((resolve) => setTimeout(resolve, 120));
-    setShowLoadingGate(false);
-  };
 
   const runUnsupportedTransition = () => {
     setShowShelf(true);
@@ -212,7 +164,7 @@ export default function App() {
       // Safety: force clear after max expected time
       const safetyTimer = setTimeout(() => {
         if (overlayEl) { gsap.killTweensOf(overlayEl); gsap.set(overlayEl, { autoAlpha: 0 }); }
-        if (shelfEl) gsap.set(shelfEl, { pointerEvents: "auto" });
+        setShelfInteractive(shelfEl, true);
         transitioningRef.current = false;
       }, 2000);
 
@@ -232,7 +184,7 @@ export default function App() {
           overwrite: "auto",
           onComplete: () => {
             clearTimeout(safetyTimer);
-            if (shelfEl) gsap.set(shelfEl, { pointerEvents: "auto" });
+            setShelfInteractive(shelfEl, true);
             transitioningRef.current = false;
             enterStoreTimerRef.current?.end({ supported: false, reason: supportInfo.reason });
           },
@@ -246,9 +198,10 @@ export default function App() {
     transitioningRef.current = true;
     enterStoreTimerRef.current = createPerfTimer("time-to-enter-store");
     heroVisibleTimerRef.current?.end();
-    sessionStorage.setItem("portfolio_visited_once", "1");
 
-    if (!supportInfo.supported && !FORCE_3D_FOR_PERF_MATRIX) {
+    // Laptops and desktops always get the store; without good 3D they see stills.
+    // Phones and tablets need their own layout first.
+    if (supportInfo.deviceType !== "desktop" && !FORCE_3D_FOR_PERF_MATRIX) {
       runUnsupportedTransition();
       return;
     }
@@ -266,15 +219,6 @@ export default function App() {
         const overlayEl = overlayRef.current;
         const shelfEl = shelfWrapRef.current;
 
-        if (shelfEl) {
-          gsap.set(shelfEl, {
-            autoAlpha: 0,
-            scale: 1.03,
-            filter: "blur(10px)",
-            pointerEvents: "none",
-          });
-        }
-
         // Safety timeout: if GSAP animation fails for any reason, force the
         // overlay hidden after the max expected transition time.
         const maxMs = (COVER_IN + REVEAL_DELAY + REVEAL_OUT + 1.5) * 1000;
@@ -283,7 +227,8 @@ export default function App() {
             gsap.killTweensOf(overlayEl);
             gsap.set(overlayEl, { autoAlpha: 0 });
           }
-          if (shelfEl) gsap.set(shelfEl, { pointerEvents: "auto", filter: "none", clearProps: "transform" });
+          if (shelfEl) gsap.set(shelfEl, { opacity: 1, filter: "none", clearProps: "transform" });
+          setShelfInteractive(shelfEl, true);
           transitioningRef.current = false;
         }, maxMs);
 
@@ -298,7 +243,7 @@ export default function App() {
         // 2) Swap screens once fully cream (setTimeout mirrors GSAP timing exactly)
         setTimeout(() => {
           setShowHero(false);
-          if (shelfEl) gsap.set(shelfEl, { autoAlpha: 1 });
+          if (shelfEl) gsap.set(shelfEl, { autoAlpha: 1, scale: 1.03, filter: "blur(10px)" });
 
           // 3) Shelf settle (starts slightly before full cream for seamless feel)
           if (shelfEl) {
@@ -320,7 +265,8 @@ export default function App() {
             overwrite: "auto",
             onComplete: () => {
               clearTimeout(safetyTimer);
-              if (shelfEl) gsap.set(shelfEl, { pointerEvents: "auto", filter: "none", clearProps: "transform" });
+              if (shelfEl) gsap.set(shelfEl, { filter: "none", clearProps: "transform" });
+              setShelfInteractive(shelfEl, true);
               transitioningRef.current = false;
               enterStoreTimerRef.current?.end({ supported: true });
             },
@@ -329,11 +275,6 @@ export default function App() {
 
       });
     };
-
-    if (shouldRunLoadingGate()) {
-      runLoadingGate().then(continueTransition);
-      return;
-    }
 
     continueTransition();
   };
@@ -353,7 +294,8 @@ export default function App() {
     setForced3D(true);
     setShowUnsupported(false);
     if (shelfWrapRef.current) {
-      gsap.set(shelfWrapRef.current, { autoAlpha: 1, pointerEvents: "auto", clearProps: "transform,filter" });
+      gsap.set(shelfWrapRef.current, { autoAlpha: 1, clearProps: "transform,filter" });
+      setShelfInteractive(shelfWrapRef.current, true);
     }
   };
 
@@ -362,7 +304,6 @@ export default function App() {
       return (
         <UnsupportedDevicePanel
           deviceType={supportInfo.deviceType}
-          reason={supportInfo.reason}
           onBack={backToHero}
           onViewAnyway={handleViewAnyway}
         />
@@ -370,9 +311,11 @@ export default function App() {
     }
 
     return (
-      <Suspense fallback={<ShelfLoadingPanel />}>
-        <ShelfScreen />
-      </Suspense>
+      <LoadBoundary fallback={<ShelfErrorPanel />}>
+        <Suspense fallback={<ShelfLoadingPanel />}>
+          <ShelfScreen />
+        </Suspense>
+      </LoadBoundary>
     );
   };
 
@@ -388,7 +331,7 @@ export default function App() {
       )}
 
       {showShelf && (
-        <div ref={shelfWrapRef} className="relative">
+        <div ref={shelfWrapRef} className="relative outline-none" tabIndex={-1}>
           {renderShelfContent()}
         </div>
       )}
@@ -398,29 +341,7 @@ export default function App() {
         ref={overlayRef}
         className="pointer-events-none fixed inset-0 bg-[#FFF5E0] z-50"
       />
-      {showLoadingGate && <PreAnimationLoadingGate progress={loadingProgress} />}
       {isInitialLoading && <InitialLoadingScreen loadingRef={initialLoadingRef} progress={initialProgress} />}
-    </div>
-  );
-}
-
-function PreAnimationLoadingGate({ progress }) {
-  return (
-    <div className="fixed inset-0 z-[60] bg-[#FFF5E0] flex items-center justify-center">
-      <div className="w-[min(460px,85vw)] p-6 rounded-xl border-2 border-cereal-brown bg-cereal-cream shadow-[8px_8px_0_rgba(43,27,23,0.28)]">
-        <h2 className="text-lg font-bold text-cereal-brown mb-2" style={{ fontFamily: "var(--font-display)" }}>
-          Preparing 3D Experience
-        </h2>
-        <p className="text-sm text-cereal-brown/80 mb-4">
-          Loading optimized assets before entering the store...
-        </p>
-        <div className="h-3 w-full rounded bg-cereal-brown/15 overflow-hidden">
-          <div
-            className="h-full bg-[#F0544F] transition-all duration-200"
-            style={{ width: `${Math.round(progress * 100)}%` }}
-          />
-        </div>
-      </div>
     </div>
   );
 }
@@ -429,6 +350,21 @@ function ShelfLoadingPanel() {
   return (
     <div className="min-h-screen bg-[#C2352B] flex items-center justify-center">
       <p className="text-cereal-cream font-semibold">Loading shelf...</p>
+    </div>
+  );
+}
+
+function ShelfErrorPanel() {
+  return (
+    <div className="min-h-screen bg-[#C2352B] flex flex-col items-center justify-center gap-4">
+      <p className="text-cereal-cream font-semibold">The store didn&apos;t load.</p>
+      <button
+        type="button"
+        onClick={() => window.location.reload()}
+        className="px-4 py-2 bg-cereal-cream text-cereal-brown font-bold text-sm border-2 border-cereal-brown rounded-lg shadow-[3px_3px_0_#2B1B17] cursor-pointer"
+      >
+        Try again
+      </button>
     </div>
   );
 }
@@ -483,53 +419,21 @@ function InitialLoadingScreen({ loadingRef, progress }) {
   );
 }
 
-function UnsupportedDevicePanel({ deviceType, reason, onBack, onViewAnyway }) {
-  const isMobileOrTablet = deviceType === "mobile" || deviceType === "tablet";
-  // A desktop that lands here failed the GPU check — almost always because the
-  // browser is falling back to a software renderer (hardware acceleration off /
-  // outdated GPU driver / remote-desktop session) rather than a phone/tablet.
-  const isGpuIssue = !isMobileOrTablet;
-
-  const eyebrow = isGpuIssue ? "Graphics Acceleration Needed" : "Best Viewed on Desktop";
-  const heading = isGpuIssue
-    ? "Enable GPU Acceleration"
-    : `3D Experience Coming to ${deviceType === "tablet" ? "Tablets" : "Mobile"}`;
-
+function UnsupportedDevicePanel({ deviceType, onBack, onViewAnyway }) {
   return (
     <main className="min-h-screen bg-[#C2352B] text-cereal-brown flex items-center justify-center p-6">
       <section className="w-[min(640px,92vw)] rounded-xl border-4 border-cereal-brown bg-cereal-cream p-6 shadow-[12px_12px_0_rgba(43,27,23,0.32)]">
         <p className="inline-block px-3 py-1 rounded-full bg-[#F0544F] text-cereal-cream text-xs font-bold mb-4">
-          {eyebrow}
+          Best Viewed on Desktop
         </p>
         <h1 className="text-2xl font-bold mb-3" style={{ fontFamily: "var(--font-display)" }}>
-          {heading}
+          3D Experience Coming to {deviceType === "tablet" ? "Tablets" : "Mobile"}
         </h1>
 
-        {isGpuIssue ? (
-          <div className="text-sm text-cereal-brown/85 mb-6 leading-relaxed space-y-3">
-            <p>
-              Your browser is rendering 3D in software instead of using your graphics card,
-              so the full grocery experience is disabled to avoid a slow, choppy view.
-            </p>
-            <p>To fix it, try one of these:</p>
-            <ul className="list-disc pl-5 space-y-1">
-              <li>
-                In Chrome, open <span className="font-mono font-semibold">chrome://settings/system</span> and
-                turn on <span className="font-semibold">&ldquo;Use graphics acceleration when available&rdquo;</span>, then relaunch.
-              </li>
-              <li>Update your GPU driver (NVIDIA / AMD / Intel).</li>
-              <li>If you&apos;re on Remote Desktop, view locally instead — RDP forces software rendering.</li>
-            </ul>
-            <p className="text-xs text-cereal-brown/60">
-              Detected renderer issue: <span className="font-mono">{reason || "software_renderer"}</span>
-            </p>
-          </div>
-        ) : (
-          <p className="text-sm text-cereal-brown/85 mb-6 leading-relaxed">
-            This portfolio&apos;s full 3D grocery experience is currently tuned for desktop/laptop
-            performance. Mobile and tablet support is on the roadmap.
-          </p>
-        )}
+        <p className="text-sm text-cereal-brown/85 mb-6 leading-relaxed">
+          This portfolio&apos;s full 3D grocery experience is currently tuned for desktop/laptop
+          performance. Mobile and tablet support is on the roadmap.
+        </p>
 
         <div className="flex flex-wrap gap-3">
           {onViewAnyway && (
@@ -538,7 +442,7 @@ function UnsupportedDevicePanel({ deviceType, reason, onBack, onViewAnyway }) {
               onClick={onViewAnyway}
               className="px-4 py-2 bg-[#F0544F] text-cereal-cream border-2 border-cereal-brown rounded-md font-bold shadow-[3px_3px_0_#2B1B17] hover:-translate-y-[1px] transition-transform"
             >
-              View 3D anyway{isGpuIssue ? " (may run slowly)" : ""}
+              View 3D anyway
             </button>
           )}
           <button

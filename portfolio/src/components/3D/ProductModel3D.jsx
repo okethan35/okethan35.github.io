@@ -1,8 +1,9 @@
 import { useRef, useEffect, useLayoutEffect, useMemo, Suspense, memo } from 'react';
 import { useGLTF, Clone } from '@react-three/drei';
-import { useThree } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { gsap } from 'gsap';
 import * as THREE from 'three';
+import { disposeUploads } from '../../utils/disposeUploads';
 
 /**
  * Hook to improve texture quality with anisotropic filtering
@@ -49,13 +50,18 @@ function useImproveTextures(scene, anisotropyLevel = 16) {
 /**
  * 3D Product Model Component
  */
-const ModelContent = memo(function ModelContent({ modelPath, position, scale, rotationAngle = 0, immediate = false, modelRotation = [0, 0, 0], anisotropy = 16, onCenterReady }) {
+const ModelContent = memo(function ModelContent({ modelPath, position, scale, rotationAngle = 0, immediate = false, modelRotation = [0, 0, 0], anisotropy = 16, turnRef, onReady }) {
   const { scene } = useGLTF(modelPath);
-  const { invalidate, camera } = useThree();
+  const { invalidate } = useThree();
   const groupRef = useRef();
+  const isReadyRef = useRef(false);
 
   // Apply anisotropic filtering to improve texture quality
   useImproveTextures(scene, anisotropy);
+
+  // The model stays cached, so free what this canvas uploaded to the graphics card.
+  // Otherwise the cache keeps every closed canvas in memory.
+  useEffect(() => () => disposeUploads(scene), [scene]);
 
   // Calculate center offset once when scene loads
   const centerOffset = useMemo(() => {
@@ -106,24 +112,40 @@ const ModelContent = memo(function ModelContent({ modelPath, position, scale, ro
     if (scene) invalidate();
   }, [scene, invalidate]);
 
-  // Report the projected canvas position of the model's geometric center to the parent.
-  // Because ModelContent offsets Clone by -centerOffset, the bbox center is always at
-  // world origin (0,0,0), which projects to canvas center (400,500). This effect runs
-  // anyway so callers get a verified value rather than assuming.
+  // Let the parent turn the model directly while dragging, without React renders.
   useEffect(() => {
-    if (!groupRef.current || !scene || !onCenterReady) return;
-    groupRef.current.updateWorldMatrix(true, true);
-    const box = new THREE.Box3().setFromObject(groupRef.current);
-    const worldCenter = box.getCenter(new THREE.Vector3()).project(camera);
-    // FocusedProduct3D always creates an 800×1000 canvas. Use those constants
-    // directly: R3F's ResizeObserver fires during GSAP parent scaling and
-    // overwrites canvas.style.width via gl.setSize(), so any DOM measurement
-    // (clientWidth, getBoundingClientRect) returns the mid-animation size.
-    const cx = (worldCenter.x + 1) / 2 * 800;
-    const cy = (1 - worldCenter.y) / 2 * 1000;
-    console.warn('[ProductModel3D] onCenterReady CSS pos:', cx.toFixed(1), cy.toFixed(1));
-    onCenterReady(cx, cy);
-  }, [scene, modelRotation, camera, onCenterReady]);
+    if (!turnRef) return undefined;
+    const base = modelRotation[1];
+    turnRef.current = {
+      get: () => THREE.MathUtils.radToDeg(groupRef.current.rotation.y) - base,
+      set: (degrees) => {
+        gsap.killTweensOf(groupRef.current.rotation);
+        groupRef.current.rotation.y = THREE.MathUtils.degToRad(degrees + base);
+        invalidate();
+      },
+      // Turn the short way round to an angle, whatever is in progress.
+      face: (degrees) => {
+        const { rotation } = groupRef.current;
+        const target = THREE.MathUtils.degToRad(degrees + base);
+        const fullTurn = 2 * Math.PI;
+        gsap.to(rotation, {
+          y: target + Math.round((rotation.y - target) / fullTurn) * fullTurn,
+          duration: 0.6,
+          ease: 'power2.inOut',
+          overwrite: true,
+          onUpdate: invalidate,
+        });
+      },
+    };
+    return () => { turnRef.current = null; };
+  }, [turnRef, modelRotation, invalidate]);
+
+  // Tell the parent once the first frame has reached the screen.
+  useFrame(() => {
+    if (isReadyRef.current) return;
+    isReadyRef.current = true;
+    requestAnimationFrame(() => onReady?.());
+  });
 
   if (!scene) {
     return null;
@@ -147,7 +169,8 @@ export default function ProductModel3D({
   immediate = false,
   modelRotation = [0, 0, 0],
   anisotropy = 16,
-  onCenterReady,
+  turnRef,
+  onReady,
 }) {
   return (
     <Suspense fallback={null}>
@@ -159,7 +182,8 @@ export default function ProductModel3D({
         immediate={immediate}
         modelRotation={modelRotation}
         anisotropy={anisotropy}
-        onCenterReady={onCenterReady}
+        turnRef={turnRef}
+        onReady={onReady}
       />
     </Suspense>
   );

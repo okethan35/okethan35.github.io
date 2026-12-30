@@ -1,113 +1,89 @@
 /**
- * Sprite capture script — run with: npm run sprites
+ * Captures every product still: npm run sprites
  *
- * Requires the Vite dev server to be running on localhost:5173.
- * Output: portfolio/public/models/sprites/{productId}_{front|back}.png
+ * Needs the dev server on localhost:5173. Reads products from src/data/aisles.js and
+ * writes three images per model to public/models/sprites/:
+ *   <model>_shelf.webp   the product on its shelf
+ *   <model>_front.webp   shown while an opened product zooms in, and without live 3D
+ *   <model>_back.webp    the back, for devices without live 3D
  *
- * Add new products to PRODUCTS below when you add them to GroceryStore3D.
+ * Afterwards, bump SPRITE_VERSION in src/data/shelfFrames.js.
  */
 import { chromium } from 'playwright';
-import { mkdir } from 'fs/promises';
-import path from 'path';
-import { fileURLToPath } from 'url';
+import { mkdir, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { AISLES } from '../src/data/aisles.js';
+import { getModelName, getShelfFrame } from '../src/data/shelfFrames.js';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const OUT_DIR = path.join(__dirname, '..', 'public', 'models', 'sprites');
+const OUT_DIR = fileURLToPath(new URL('../public/models/sprites/', import.meta.url));
 const BASE_URL = 'http://localhost:5173';
 
-// Keep in sync with AISLES in GroceryStore3D.jsx
-const PRODUCTS = [
-  {
-    id: 'project-1',
-    modelPath: '/models/ethan_cereal_box.glb',
-    modelScale: 0.06,
-    modelRotY: 180,
-  },
-  {
-    id: 'project-2',
-    modelPath: '/models/ethan_cereal_box.glb',
-    modelScale: 0.06,
-    modelRotY: 180,
-  },
-  {
-    id: 'project-3',
-    modelPath: '/models/cereal_box_dayger.glb',
-    modelScale: 0.18,
-    modelRotY: 0,
-  },
-  {
-    id: 'project-4',
-    modelPath: '/models/cereal_box_dayger.glb',
-    modelScale: 0.18,
-    modelRotY: 0,
-  },
-  {
-    id: 'project-5',
-    modelPath: '/models/ethan_cereal_box.glb',
-    modelScale: 0.06,
-    modelRotY: 180,
-  },
-  {
-    id: 'project-6',
-    modelPath: '/models/ethan_cereal_box.glb',
-    modelScale: 0.06,
-    modelRotY: 180,
-  },
-];
+function listShots() {
+  const seen = new Map();
+  const shots = [];
+  for (const product of AISLES.flatMap((aisle) => aisle.products ?? [])) {
+    if (!product.modelPath) continue;
+    const { modelPath, modelScale = 1.5, modelRotation = [0, 0, 0] } = product;
+    if (modelRotation[0] || modelRotation[2]) {
+      throw new Error(`${product.id}: stills only support turning around Y, so modelRotation must be [0, y, 0].`);
+    }
+    const frame = getShelfFrame(product);
+    const setup = JSON.stringify([modelScale, modelRotation, frame]);
+    const name = getModelName(modelPath);
+    if (seen.has(name)) {
+      if (seen.get(name) !== setup) {
+        throw new Error(`${product.id} uses ${name} with a different scale, rotation or placement. Stills are shared per model, so these must match.`);
+      }
+      continue;
+    }
+    seen.set(name, setup);
 
-const ANGLES = [
-  { name: 'front', degrees: 0 },
-  { name: 'back', degrees: 180 },
-];
-
-async function capture() {
-  await mkdir(OUT_DIR, { recursive: true });
-
-  const browser = await chromium.launch();
-  const context = await browser.newContext({
-    viewport: { width: 800, height: 1000 },
-    deviceScaleFactor: 2, // 2× for crisp sprites (1600×2000 actual pixels)
-  });
-  const page = await context.newPage();
-
-  for (const product of PRODUCTS) {
-    for (const { name, degrees } of ANGLES) {
-      const params = new URLSearchParams({
-        capture: '1',
-        productId: product.id,
-        modelPath: product.modelPath,
-        modelScale: String(product.modelScale),
-        modelRotY: String(product.modelRotY),
-        angle: String(degrees),
+    const shelf = {
+      capture: 'shelf', modelPath, rotY: modelRotation[1],
+      scale: modelScale * frame.scaleMultiplier, width: frame.width, height: frame.height,
+    };
+    if (frame.anchorTopY != null) shelf.anchorTopY = frame.anchorTopY;
+    shots.push({ file: `${name}_shelf`, width: frame.width, height: frame.height, density: 3, params: shelf });
+    for (const [view, angle] of [['front', 0], ['back', 180]]) {
+      shots.push({
+        file: `${name}_${view}`, width: 800, height: 1000, density: 2,
+        params: { capture: '1', productId: name, modelPath, modelScale, modelRotY: modelRotation[1], angle },
       });
-
-      const url = `${BASE_URL}/?${params}`;
-      console.log(`Capturing ${product.id} ${name}...`);
-
-      await page.goto(url);
-      await page.waitForFunction(() => window.__captureReady === true, {
-        timeout: 10000,
-      });
-      // One extra frame for GPU to flush to the canvas bitmap
-      await page.waitForTimeout(150);
-
-      const outPath = path.join(OUT_DIR, `${product.id}_${name}.png`);
-      await page.screenshot({
-        path: outPath,
-        type: 'png',
-        omitBackground: true,
-        clip: { x: 0, y: 0, width: 800, height: 1000 },
-      });
-
-      console.log(`  → saved ${outPath}`);
     }
   }
-
-  await browser.close();
-  console.log('\nDone. All sprites saved to public/models/sprites/');
+  return shots;
 }
 
-capture().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+// Chromium doubles as the WebP encoder, so no image library is needed.
+async function toWebp(page, png) {
+  const base64 = await page.evaluate(async (data) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${data}`;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = image.width;
+    canvas.height = image.height;
+    canvas.getContext('2d').drawImage(image, 0, 0);
+    return canvas.toDataURL('image/webp', 0.92).split(',')[1];
+  }, png.toString('base64'));
+  return Buffer.from(base64, 'base64');
+}
+
+await mkdir(OUT_DIR, { recursive: true });
+const browser = await chromium.launch();
+try {
+  for (const { file, width, height, density, params } of listShots()) {
+    const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: density });
+    await page.goto(`${BASE_URL}/?${new URLSearchParams(params)}`);
+    await page.waitForFunction(() => window.__captureReady === true, null, { timeout: 15000 });
+    await page.waitForTimeout(200); // let the last frame reach the canvas
+    const png = await page.screenshot({ type: 'png', omitBackground: true });
+    const webp = await toWebp(page, png);
+    await writeFile(path.join(OUT_DIR, `${file}.webp`), webp);
+    console.log(`${file}.webp  ${Math.round(webp.length / 1024)} KB`);
+    await page.close();
+  }
+} finally {
+  await browser.close();
+}

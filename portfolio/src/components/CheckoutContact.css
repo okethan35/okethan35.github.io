@@ -1,0 +1,571 @@
+/* ============================================================
+   CheckoutContact.css — CHECKOUT aisle scene (magazine rack +
+   counter + register + receipt). Replaces the shelf cabinet for
+   aisle.id === 'contact'. Same retro cartoon language as the shelf
+   (ShelfBackground.css): flat color blocks, hard offset shadows,
+   wood tokens shared via the global --wood1/--wood2/--ink/--cream
+   vars defined in ShelfBackground.css (:root scope, always mounted).
+   ============================================================ */
+
+.checkout-contact {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(1120px, 92vw);
+  top: 140px;
+  bottom: calc(16.5% - 40px);
+  z-index: 4;
+}
+
+.checkout-stage {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 40px;
+  /* Same shrink-on-short-viewport pattern the shelf items use
+     (GroceryStore3D.css --shelf-item-scale), applied once to the
+     whole composition so nothing overlaps the nav on short screens. */
+  transform-origin: bottom center;
+  transform: scale(var(--shelf-item-scale, 1));
+}
+
+/* ── Magazine rack ───────────────────────────────────────────── */
+
+.magazine-rack {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.magazine-rack-cards {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 16px;
+  padding: 0 16px;
+  z-index: 2;
+}
+
+.magazine-rack-lip {
+  width: 94%;
+  max-width: 1000px;
+  height: 26px;
+  margin-top: -14px;
+  background: linear-gradient(to bottom, var(--wood-hi) 0%, var(--wood1) 35%, var(--wood-edge) 100%);
+  border-radius: 6px;
+  border-top: 2px solid var(--wood-hi);
+  box-shadow:
+    0 6px 0 rgba(30, 18, 14, 0.55),
+    0 8px 10px rgba(30, 18, 14, 0.30);
+  position: relative;
+  z-index: 1;
+}
+
+.magazine-rack-sign {
+  margin-top: 14px;
+  font-family: var(--font-display, 'Bungee', sans-serif);
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  color: var(--cream);
+  background: var(--color-cereal-deep, #C2352B);
+  padding: 6px 16px;
+  border-radius: 4px;
+  box-shadow: 4px 4px 0 rgba(30, 18, 14, 0.55);
+  transform: rotate(-1.5deg);
+}
+
+/* ── Magazine cover ──────────────────────────────────────────── */
+
+.magazine-card {
+  --mag-color: #F0544F;
+  --mag-on-color: #FFF5E0;
+  /* Sized up from the original 200x260 CSS placeholder box: the real
+     800x1040 cover art (design_specs/checkout-magazines.md) packs in a
+     lot of fine print, and at 200px wide it read as "low-res" even
+     though the source PNGs are 1600x2080 — the fix is display size,
+     not source resolution. Keep the 800:1040 (≈0.769) aspect ratio. */
+  width: 240px;
+  height: 312px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  background: var(--mag-color);
+  border-radius: 6px;
+  border: 3px solid var(--ink);
+  padding: 10px 10px 12px;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: 6px 6px 0 rgba(30, 18, 14, 0.55);
+  transform: rotate(var(--mag-tilt, 0deg));
+  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.4s ease;
+  position: relative;
+  outline: none;
+}
+
+.magazine-card:hover,
+.magazine-card:focus-visible {
+  transform: translateY(-8px) scale(1.03) rotate(0deg);
+  box-shadow: 8px 12px 0 rgba(30, 18, 14, 0.55);
+  z-index: 5;
+}
+
+.magazine-card:focus-visible {
+  outline: 3px solid var(--cream);
+  outline-offset: 3px;
+  box-shadow: 8px 12px 0 rgba(30, 18, 14, 0.55), 0 0 0 5px color-mix(in srgb, var(--mag-color) 60%, black 10%);
+}
+
+.magazine-card--disabled {
+  cursor: default;
+  opacity: 0.92;
+}
+.magazine-card--disabled:hover {
+  transform: rotate(var(--mag-tilt, 0deg));
+  box-shadow: 6px 6px 0 rgba(30, 18, 14, 0.55);
+}
+
+/* Says why this cover has no link yet */
+.mag-sticker {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-10deg);
+  padding: 8px 14px;
+  background: var(--cream);
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  font-family: var(--font-display, 'Bungee', sans-serif);
+  font-size: 17px;
+  white-space: nowrap;
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+/* Real cover art (design_specs/checkout-magazines.md) — full-bleed image,
+   no inner padding; the PNG already bakes in masthead/coverlines/price tag. */
+.magazine-card--image {
+  padding: 0;
+  overflow: hidden;
+  background: var(--ink);
+}
+
+.mag-cover-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  border-radius: 3px;
+  pointer-events: none;
+}
+
+.mag-masthead {
+  font-family: var(--font-display, 'Bungee', sans-serif);
+  font-size: 19px;
+  line-height: 1.05;
+  color: var(--mag-on-color);
+  text-shadow: 1px 1px 0 rgba(30, 18, 14, 0.35);
+  text-align: center;
+}
+
+.mag-kicker {
+  font-family: var(--font-body, 'Work Sans', sans-serif);
+  font-size: 8px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--mag-on-color);
+  opacity: 0.85;
+  text-align: center;
+  margin-top: 1px;
+}
+
+.mag-coverlines {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: auto;
+}
+
+.mag-coverline-chip {
+  font-family: var(--font-body, 'Work Sans', sans-serif);
+  font-size: 8px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--ink);
+  background: var(--cream);
+  border-radius: 2px;
+  padding: 2px 5px;
+  text-align: center;
+}
+
+.mag-feature {
+  font-family: var(--font-body, 'Work Sans', sans-serif);
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--cream);
+  text-align: center;
+  word-break: break-word;
+  margin-top: 2px;
+}
+
+.mag-pricetag {
+  align-self: flex-end;
+  margin-top: 6px;
+  font-family: var(--font-body, 'Work Sans', sans-serif);
+  font-size: 8px;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--cream);
+  border: 1px solid var(--ink);
+  border-radius: 3px;
+  padding: 2px 5px;
+  transform: rotate(-3deg);
+}
+
+/* ── Magazine hero icons (flat placeholder cover art) ───────────
+   Real 800x1040 cover PNGs per design_specs/checkout-magazines.md
+   can replace these later without changing the card shape. */
+
+.mag-icon {
+  width: 92px;
+  height: 68px;
+  margin: 6px auto 4px;
+  position: relative;
+}
+
+.mag-icon-envelope {
+  background: var(--mag-on-color);
+  border-radius: 4px;
+  border: 2px solid var(--ink);
+}
+.mag-icon-envelope-flap {
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(0 0, 50% 55%, 100% 0);
+  background: color-mix(in srgb, var(--mag-on-color) 80%, black 8%);
+  border-bottom: 2px solid var(--ink);
+}
+.mag-icon-envelope-at {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 4px;
+  font-family: var(--font-display, 'Bungee', sans-serif);
+  font-size: 22px;
+  color: var(--mag-color);
+}
+
+.mag-icon-network {
+  background: transparent;
+}
+.mag-node {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--mag-on-color);
+  border: 2px solid var(--ink);
+}
+.mag-node-a { top: 2px; left: 8px; }
+.mag-node-b { bottom: 2px; left: 2px; }
+.mag-node-c { top: 20px; right: 6px; }
+.mag-link {
+  position: absolute;
+  height: 3px;
+  background: var(--mag-on-color);
+  transform-origin: left center;
+}
+.mag-link-ab { top: 14px; left: 15px; width: 26px; transform: rotate(70deg); }
+.mag-link-bc { bottom: 16px; left: 18px; width: 50px; transform: rotate(-18deg); }
+
+.mag-icon-terminal {
+  background: var(--ink);
+  border-radius: 4px;
+  border: 2px solid var(--mag-on-color);
+  overflow: hidden;
+}
+.mag-icon-terminal-bar {
+  height: 14px;
+  background: color-mix(in srgb, var(--ink) 70%, white 12%);
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0 5px;
+}
+.mag-icon-terminal-bar span {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--mag-on-color);
+  opacity: 0.85;
+}
+.mag-icon-terminal-prompt {
+  font-family: 'Courier New', monospace;
+  font-weight: 700;
+  font-size: 20px;
+  color: var(--mag-on-color);
+  text-align: left;
+  padding: 6px 8px;
+}
+
+.mag-icon-document {
+  background: transparent;
+}
+.mag-icon-document-page {
+  width: 56px;
+  height: 68px;
+  margin: 0 auto;
+  background: var(--mag-on-color);
+  border: 2px solid var(--ink);
+  border-radius: 3px;
+  padding: 10px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mag-icon-document-page span {
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--mag-on-color) 60%, black 20%);
+}
+.mag-icon-document-page span:nth-child(2) { width: 70%; }
+.mag-icon-document-page span:nth-child(3) { width: 85%; }
+.mag-icon-document-seal {
+  position: absolute;
+  right: -4px;
+  bottom: -2px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--mag-color);
+  border: 2px solid var(--ink);
+  color: var(--mag-on-color);
+  font-family: var(--font-display, 'Bungee', sans-serif);
+  font-size: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ── Checkout counter ────────────────────────────────────────── */
+
+.checkout-counter {
+  position: relative;
+  flex: 0 0 auto;
+  height: 230px;
+  width: 100%;
+}
+
+.checkout-belt {
+  position: absolute;
+  top: 12px;
+  left: 3%;
+  width: 60%;
+  height: 46px;
+  border-radius: 4px;
+  border: 3px solid var(--ink);
+  background: var(--ink);
+  overflow: hidden;
+  box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.4);
+  z-index: 1;
+}
+
+.checkout-belt-stripes {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--color-cereal-yellow, #F4C542) 0 16px,
+    var(--ink) 16px 32px
+  );
+  opacity: 0.9;
+}
+
+.checkout-counter-front {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  top: 58px;
+  background: linear-gradient(to bottom, var(--cream) 0%, var(--wood-hi) 12%, var(--wood1) 60%, var(--wood-edge) 100%);
+  border-top: 4px solid var(--ink);
+  border-radius: 4px 4px 0 0;
+  box-shadow:
+    0 10px 0 rgba(30, 18, 14, 0.55),
+    0 14px 18px rgba(30, 18, 14, 0.30);
+}
+.checkout-counter-front::before {
+  /* front-panel seam lines, echoing the shelf's plank styling */
+  content: '';
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  top: 22px;
+  height: 2px;
+  background: var(--wood-shadow);
+  opacity: 0.5;
+}
+
+/* ── Register ────────────────────────────────────────────────── */
+
+.checkout-register {
+  position: absolute;
+  right: 4%;
+  bottom: 0;
+  width: 190px;
+  height: 196px;
+  z-index: 2;
+}
+
+.register-body {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 150px;
+  background: var(--color-cereal-blue, #2F6FED);
+  border: 3px solid var(--ink);
+  border-radius: 10px 10px 6px 6px;
+  box-shadow: 6px 6px 0 rgba(30, 18, 14, 0.55);
+  padding: 12px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.register-screen {
+  background: var(--cream);
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  padding: 6px;
+  font-family: var(--font-body, 'Work Sans', sans-serif);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--ink);
+  text-align: center;
+}
+
+.register-keys {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+  flex: 1;
+}
+.register-keys span {
+  background: var(--cream);
+  border: 2px solid var(--ink);
+  border-radius: 3px;
+}
+
+.register-slot {
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 70px;
+  height: 12px;
+  background: var(--ink);
+  border-radius: 3px;
+}
+
+/* ── Receipt (taped near the register) ──────────────────────── */
+
+.receipt-wrap {
+  position: absolute;
+  top: -134px;
+  left: 14px;
+  width: 158px;
+  transform: rotate(-4deg);
+  z-index: 3;
+}
+
+.receipt-tape {
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  width: 54px;
+  height: 20px;
+  transform: translateX(-50%) rotate(-3deg);
+  background: color-mix(in srgb, var(--cream) 80%, var(--color-cereal-yellow, #F4C542) 40%);
+  opacity: 0.8;
+  border: 1px solid rgba(30, 18, 14, 0.25);
+  z-index: 4;
+}
+
+.receipt {
+  background: var(--cream);
+  border: 1px solid rgba(30, 18, 14, 0.25);
+  box-shadow: 3px 5px 0 rgba(30, 18, 14, 0.55);
+  padding: 9px 9px 11px;
+  font-family: 'Courier New', monospace;
+  color: var(--ink);
+  /* Torn-edge receipt bottom */
+  clip-path: polygon(
+    0% 0%, 100% 0%, 100% 96%,
+    92% 100%, 84% 96%, 76% 100%, 68% 96%, 60% 100%,
+    52% 96%, 44% 100%, 36% 96%, 28% 100%, 20% 96%,
+    12% 100%, 4% 96%, 0% 100%
+  );
+}
+
+.receipt-line {
+  font-size: 9px;
+  line-height: 1.5;
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.receipt-title {
+  font-size: 11px;
+  font-weight: 700;
+  justify-content: center;
+}
+
+.receipt-field {
+  margin-top: 3px;
+}
+.receipt-label {
+  display: block;
+  font-size: 7.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.receipt-value {
+  display: block;
+  font-size: 8px;
+  line-height: 1.2;
+  word-break: break-all;
+}
+.receipt-thanks {
+  justify-content: center;
+  letter-spacing: 0.04em;
+  font-size: 8px;
+  margin-top: 2px;
+}
+.receipt-divider {
+  border-top: 1px dashed rgba(43, 27, 23, 0.4);
+  margin: 5px 0;
+}
+
+/* ── Short-viewport safety (mirrors ShelfUnit's cabinet clamp) ── */
+@media (max-width: 640px) {
+  .magazine-rack-cards {
+    gap: 10px;
+  }
+  .magazine-card {
+    width: 165px;
+    height: 215px;
+  }
+}

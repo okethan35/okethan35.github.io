@@ -3,6 +3,9 @@ import { Canvas, useThree } from '@react-three/fiber';
 import { Outlines, PerspectiveCamera, useGLTF } from '@react-three/drei';
 import { gsap } from 'gsap';
 import * as THREE from 'three';
+import SpicePanel from '../SpicePanel';
+import { useEscape } from '../../utils/useEscape';
+import { disposeUploads } from '../../utils/disposeUploads';
 
 /**
  * SpiceRack3D — the Ingredients aisle "spice rack" focus view.
@@ -23,12 +26,13 @@ import * as THREE from 'three';
  * cloned (so per-jar hover-dim opacity is isolated), never restyled. Nothing is
  * generated procedurally here.
  *
- * Hard constraints honored (see project notes):
+ * Hard constraints honored (see docs/ARCHITECTURE.md):
  *  - No drei `Environment` preset (ANGLE/DirectX HLSL X4008 → context loss).
  *  - One shared canvas, frameloop="demand" + preserveDrawingBuffer.
  */
 
 const JAR_TARGET_HEIGHT = 1.2; // world units every jar is normalized to
+const START_TIMEOUT_MS = 4000;  // no canvas by then: show the flat rack
 
 // ── Layout / tilt tuning (model-independent so 15 varied GLBs slot in).
 // A TIERED rack: rows step up and back, and each jar leans toward the camera by
@@ -245,20 +249,18 @@ function Jar({
     invalidate();
   }, [object, spice.labelTexture, spice.lidTexture, invalidate]);
 
-  // Stationary hit-proxy box covering the jar's rest→lifted travel. Lives in the
-  // jar's tilt frame and owns pointer events, keeping hover stable as the visible
-  // jar lifts away from the cursor.
-  const lift = interaction.hoverRaiseY ?? 0.6;
-  const proxyW = Math.max(dims.width, 0.25) * 1.15;
-  const proxyD = Math.max(dims.depth, 0.25) * 1.15;
-  const proxyH = JAR_TARGET_HEIGHT + lift + 0.25;
+  // Stationary hit box around the jar at rest. It owns pointer events, so hover stays
+  // stable as the visible jar lifts away from the cursor. Keep it no taller than the
+  // jar: a taller box covers the jar behind and opens the wrong one.
+  const proxyW = Math.max(dims.width, 0.25);
+  const proxyD = Math.max(dims.depth, 0.25);
 
   return (
     <group position={position}>
       {/* lean toward the camera — pivots at the jar base (y=0 after normalize) */}
       <group rotation={[REST_TILT, 0, 0]}>
         <mesh
-          position={[0, proxyH / 2 - 0.1, 0]}
+          position={[0, JAR_TARGET_HEIGHT / 2, 0]}
           onPointerOver={(e) => {
             e.stopPropagation();
             onOver(spice.id);
@@ -276,7 +278,7 @@ function Jar({
             onSelect(spice);
           }}
         >
-          <boxGeometry args={[proxyW, proxyH, proxyD]} />
+          <boxGeometry args={[proxyW, JAR_TARGET_HEIGHT, proxyD]} />
           <meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false} />
         </mesh>
 
@@ -310,6 +312,12 @@ function JarGroup({
   onSelect,
 }) {
   const { scene } = useGLTF(modelPath);
+
+  // Models and textures stay cached; free this canvas's GPU copies when it closes.
+  useEffect(() => () => {
+    disposeUploads(scene);
+    _texCache.forEach(({ tex }) => tex.dispose());
+  }, [scene]);
 
   const { offset, normScale, dims } = useMemo(() => {
     const box = new THREE.Box3().setFromObject(scene);
@@ -529,121 +537,25 @@ function Scene({ spices, jarAssets, interaction, hoveredId, selectedId, onOver, 
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Detail panel — opens on jar click. NEVER navigates away; the official site is
-// a link INSIDE the panel.
-// ─────────────────────────────────────────────────────────────────────────────
-function SpicePanel({ spice, accent, side = 'right', onClose }) {
-  const ref = useRef(null);
-  const fromX = side === 'left' ? -60 : 60; // slide in from the panel's own side
-  useLayoutEffect(() => {
-    // yPercent keeps it vertically centered (the wrapper relies on GSAP transform,
-    // so the centering can't live in a CSS class GSAP would overwrite).
-    gsap.fromTo(
-      ref.current,
-      { x: fromX, yPercent: -50, opacity: 0, scale: 0.95 },
-      { x: 0, yPercent: -50, opacity: 1, scale: 1, duration: 0.45, ease: 'power2.out' }
-    );
-  }, [spice.id, fromX]);
-
-  return (
-    <div
-      ref={ref}
-      className={`fixed top-1/2 z-[70] pointer-events-auto ${side === 'left' ? 'left-[12vw]' : 'right-[12vw]'}`}
-      style={{ width: '500px', maxWidth: '44vw', maxHeight: '82vh' }}
-    >
-      <div className="bg-cereal-cream rounded-lg border-4 border-cereal-brown shadow-[12px_12px_0_rgba(43,27,23,0.3)] p-6 overflow-y-auto max-h-[80vh]">
-        <div className="mb-4 pb-4 border-b-2 border-cereal-brown/30">
-          <div
-            className="inline-block px-3 py-1 rounded-full text-xs font-bold text-cereal-cream mb-2"
-            style={{ backgroundColor: accent, fontFamily: 'var(--font-body)' }}
-          >
-            {spice.type}
-          </div>
-          <h2
-            className="text-3xl font-bold text-cereal-brown mb-2 leading-tight"
-            style={{ fontFamily: 'var(--font-display)' }}
-          >
-            {spice.name}
-          </h2>
-          <div className="flex items-center gap-2">
-            <span className="text-[0.65rem] uppercase tracking-wide font-bold text-cereal-brown/60">
-              Potency
-            </span>
-            <div className="flex gap-1">
-              {Array.from({ length: 5 }).map((_, i) => (
-                <span
-                  key={i}
-                  className="w-3 h-3 rounded-full border-2 border-cereal-brown"
-                  style={{ backgroundColor: i < spice.level ? accent : 'transparent' }}
-                />
-              ))}
-            </div>
-          </div>
-        </div>
-
-        <p className="text-sm text-cereal-brown/90 leading-relaxed mb-5">{spice.blurb}</p>
-
-        {spice.usedIn?.length > 0 && (
-          <div className="mb-5">
-            <h3 className="text-xs font-bold text-cereal-brown mb-2 uppercase tracking-wide">
-              Used In
-            </h3>
-            <div className="flex flex-wrap gap-2">
-              {spice.usedIn.map((u, i) => (
-                <span
-                  key={i}
-                  className="px-3 py-1.5 border-2 border-cereal-brown/40 rounded-md text-xs text-cereal-brown font-semibold bg-cereal-cream/50"
-                >
-                  {u}
-                </span>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {typeof spice.years === 'number' && (
-          <p className="text-xs text-cereal-brown/70 mb-5">
-            <span className="font-bold">~{spice.years} {spice.years === 1 ? 'year' : 'years'}</span>{' '}
-            of hands-on use.
-          </p>
-        )}
-
-        <div className="flex items-center gap-3 pt-4 border-t-2 border-cereal-brown/30">
-          {spice.url && (
-            <a
-              href={spice.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="px-4 py-2 rounded-md font-bold text-sm text-cereal-cream hover:opacity-90 transition-opacity"
-              style={{ backgroundColor: accent }}
-            >
-              Visit site ↗
-            </a>
-          )}
-          <button
-            onClick={onClose}
-            className="px-4 py-2 bg-cereal-brown text-cereal-cream rounded-md font-bold text-sm hover:bg-cereal-brown/90 transition-colors"
-          >
-            Close
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
 // SpiceRackFocus — the full-screen overlay (canvas + hover modal + panel).
 // ─────────────────────────────────────────────────────────────────────────────
-export default function SpiceRackFocus({ product, onClose }) {
+export default function SpiceRackFocus({ product, onClose, onFailure }) {
   const spices = product.spices || [];
   const jarAssets = product.jarAssets || {};
   const interaction = product.interaction || {};
 
   const [hoveredId, setHoveredId] = useState(null);
   const [selected, setSelected] = useState(null);
-  const [cursor, setCursor] = useState({ x: 0, y: 0 });
+  const [cursor, setCursor] = useState(null); // null while a jar is picked by keyboard
   const rootRef = useRef(null);
+  const isStartedRef = useRef(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (!isStartedRef.current) onFailure();
+    }, START_TIMEOUT_MS);
+    return () => clearTimeout(timer);
+  }, [onFailure]);
 
   // Put the panel on the OPPOSITE side of the clicked jar. The camera views from
   // -z, which mirrors x on screen — so a HIGH col appears on the screen LEFT and
@@ -658,6 +570,8 @@ export default function SpiceRackFocus({ product, onClose }) {
   }, []);
 
   const hovered = hoveredId ? spices.find((s) => s.id === hoveredId) : null;
+
+  useEscape(() => (selected ? setSelected(null) : onClose?.()));
 
   const handleOver = (id) => setHoveredId(id);
   const handleOut = (id) => setHoveredId((prev) => (prev === id ? null : prev));
@@ -678,6 +592,8 @@ export default function SpiceRackFocus({ product, onClose }) {
         }}
         resize={{ scroll: false, debounce: { scroll: 0, resize: 0 } }}
         onCreated={({ gl }) => {
+          isStartedRef.current = true;
+          gl.domElement.addEventListener('webglcontextlost', onFailure, { once: true });
           gl.setClearColor('#000000', 0);
           gl.toneMappingExposure = 1.8;
         }}
@@ -699,6 +615,23 @@ export default function SpiceRackFocus({ product, onClose }) {
         />
       </Canvas>
 
+      {/* The jars are drawn, not DOM, so these stand in for them for keyboards and
+          screen readers. Focusing one lifts its jar. */}
+      <ul className="sr-only" aria-label="Spices">
+        {spices.map((spice) => (
+          <li key={spice.id}>
+            <button
+              type="button"
+              onFocus={() => { setCursor(null); setHoveredId(spice.id); }}
+              onBlur={() => handleOut(spice.id)}
+              onClick={() => setSelected(spice)}
+            >
+              {spice.name}
+            </button>
+          </li>
+        ))}
+      </ul>
+
       <div className="fixed top-24 left-1/2 -translate-x-1/2 z-[65] text-center pointer-events-none">
         <h2 className="text-2xl text-cereal-cream font-bold" style={{ fontFamily: 'var(--font-display)' }}>
           THE SPICE RACK
@@ -711,10 +644,10 @@ export default function SpiceRackFocus({ product, onClose }) {
       {hovered && !selected && (
         <div
           className="fixed z-[68] pointer-events-none px-3 py-1.5 rounded-md border-2 border-cereal-brown bg-cereal-cream shadow-[3px_3px_0_#2B1B17]"
-          style={{
+          style={cursor ? {
             left: Math.min(cursor.x + 18, window.innerWidth - 180),
             top: cursor.y + 18,
-          }}
+          } : { left: '50%', bottom: 24, transform: 'translateX(-50%)' }}
         >
           <span className="text-sm font-bold text-cereal-brown" style={{ fontFamily: 'var(--font-display)' }}>
             {hovered.name}

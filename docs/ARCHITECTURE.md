@@ -1,0 +1,95 @@
+# Architecture
+
+## Flow
+
+```
+main.jsx
+└─ App.jsx                  loading screen, storefront, transition into the store
+   ├─ StorefrontHero.jsx    SVG storefront; the doors open with GSAP
+   └─ ShelfScreen.jsx       lazy-loaded
+      └─ GroceryStore3D.jsx aisles, selection, zoom, modal
+         ├─ ShelfUnit             wooden cabinet for aisles 01 to 03
+         │  └─ ShelfProduct.jsx   one image per product
+         ├─ CheckoutContact.jsx   aisle 04, plain HTML and CSS
+         ├─ OpenedProduct.jsx     still image, then the live 3D model
+         └─ SpiceRack3D.jsx       full-screen rack, 15 jars in one canvas
+                                  (SpiceRackFlat.jsx without 3D)
+```
+
+In development, `?capture=shelf` and `?capture=1` load `ShelfCaptureApp.jsx` and
+`SpriteCaptureApp.jsx` instead. `npm run sprites` photographs those pages.
+
+**Shelves are images. Live 3D exists only while something is open**, in one canvas.
+Three.js downloads in the background after the storefront appears, and each product's
+model is fetched when the pointer or keyboard focus reaches it.
+
+## Content
+
+Everything on the shelves comes from `portfolio/src/data/aisles.js`. The field
+list is in the comment at the top of that file. There is no CMS.
+
+A product renders in one of three ways:
+
+| Fields | Result |
+|---|---|
+| `modelPath` | Still image of the model; opens in 3D |
+| `previewImage` | Flat image, clickable |
+| `previewImage` and `decorative: true` | Flat image, dimmed, not clickable |
+
+## Opening a product
+
+1. The card starts at the product's shelf position and scales up over 0.8 s.
+2. A still image covers the zoom, so the browser isn't scaling a live canvas.
+3. After 900 ms, once the model has drawn a frame, it replaces the still instantly.
+   A turn requested earlier plays now, where it can be seen.
+4. Visitors turn it by clicking, dragging or pressing "Turn it around". The canvas
+   draws only while something moves.
+5. Closing stops any zoom in progress, turns the product to the front and flies it
+   back. The shelf image returns in the same tick the card disappears.
+
+If 3D is missing, slow or crashes, the front and back stills turn instead.
+
+`utils/openedLayout.js` sizes the product and its panel to the window so they never
+overlap. It needs `openedSize` from `shelfFrames.js`.
+
+Visitors who ask for reduced motion get short fades instead of the zoom and the aisle
+slide. The entrance animation is unchanged.
+
+Each product can set `returnScale` (default 0.7) and `focusYOffset` (default 50)
+if its landing position looks off.
+
+## Changing aisles
+
+All four aisles sit side by side in one strip. GSAP slides the strip on the main
+thread. The background moves at 65% of the speed for parallax.
+
+## Who gets 3D
+
+| Device | Gets |
+|---|---|
+| Laptop or desktop with a real GPU | The store, with live 3D products |
+| Laptop or desktop without one | The same store, with front and back images |
+| Phone or tablet | A notice with a "View 3D anyway" button, until there is a layout for them |
+
+`utils/deviceDetection.js` decides. A strong GPU overrides low CPU and memory
+readings, because privacy browsers under-report those.
+
+## Rules learned the hard way
+
+- **Don't hide the store before the entrance.** `App.jsx` keeps it at 0.2% opacity so
+  it is drawn early. Hidden, its first drawing froze the reveal for 350 ms.
+- **Keep spice jar hit boxes no taller than the jar.** Taller ones cover the row
+  behind and open the wrong spice.
+- **Keep images near their display size.** Spice labels are 512 px wide and magazine
+  covers 800 px.
+- **Never use a drei `Environment` preset.** It crashes the WebGL context on
+  Windows Chrome.
+- **Browsers allow about 16 WebGL contexts.** Don't put live canvases on the shelves.
+- **Keep `offsetSize: true` on the opened product's canvas.** Without it, the canvas
+  measures its zoomed size and vanishes when the window is resized.
+- **Keep the sprite swap instant.** Any crossfade shows both layers and flickers.
+- **Keep the lighting equal in `FocusedProduct3D`, `SpriteCaptureApp` and
+  `ShelfCaptureApp`**, then run `npm run sprites`. Otherwise the swap is visible.
+
+Failed approaches are described in full in
+[archive/PROJECT_NOTES_2026-08.md](archive/PROJECT_NOTES_2026-08.md).

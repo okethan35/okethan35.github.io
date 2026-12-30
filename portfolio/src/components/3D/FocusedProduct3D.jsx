@@ -2,7 +2,11 @@ import { Suspense, memo } from 'react';
 import { Canvas } from '@react-three/fiber';
 import ProductModel3D from './ProductModel3D';
 
-const FocusedProduct3D = memo(function FocusedProduct3D({ product, rotationAngle = 0, immediate = false, onFaceOffset }) {
+// The card is shown at 2x, so 2x density is 1:1 on a standard screen. Sharper screens
+// get more, up to 3x.
+const getDensity = () => Math.min(3, 2 * Math.max(1, window.devicePixelRatio || 1));
+
+const FocusedProduct3D = memo(function FocusedProduct3D({ product, rotationAngle = 0, immediate = false, turnRef, onReady, onContextLost }) {
   if (!product.modelPath) {
     return null;
   }
@@ -22,10 +26,12 @@ const FocusedProduct3D = memo(function FocusedProduct3D({ product, rotationAngle
     >
       <Canvas
         camera={{ position: [0, 0, 5], fov: 50 }}
-        frameloop="always"
-        // dpr=3: the card is CSS-scaled by 2.75× at item-focused. Without extra resolution
-        // the 800×1000 canvas appears blurry. 3× keeps pixel density ≈ 1:1 at scale 2.75.
-        dpr={3}
+        // Draw only when something changes. ProductModel3D asks for frames as it turns.
+        frameloop="demand"
+        dpr={getDensity()}
+        // Measure layout size, not on-screen size. The parent is scaled by GSAP, and the
+        // default would resize the canvas mid-zoom or when the window changes.
+        resize={{ scroll: false, offsetSize: true }}
         gl={{
           antialias: true,
           alpha: true,
@@ -39,10 +45,12 @@ const FocusedProduct3D = memo(function FocusedProduct3D({ product, rotationAngle
           width: '100%',
           height: '100%',
           overflow: 'visible',
+          pointerEvents: 'none', // OpenedProduct handles clicks and drags
         }}
         onCreated={({ gl }) => {
+          gl.domElement.addEventListener('webglcontextlost', () => onContextLost?.(), { once: true });
           gl.setClearColor('#000000', 0);
-          // Boosted to approach the warm IBL of ShelfProduct3D's Environment preset="sunset".
+          // Keep in step with ShelfCaptureApp and SpriteCaptureApp.
           // Cannot use Environment directly (GPU TDR context loss on Windows/Chrome ANGLE).
           gl.toneMappingExposure = 1.8;
           gl.sortObjects = true;
@@ -65,7 +73,8 @@ const FocusedProduct3D = memo(function FocusedProduct3D({ product, rotationAngle
             immediate={immediate}
             modelRotation={product.modelRotation || [0, 0, 0]}
             anisotropy={16}
-            onCenterReady={onFaceOffset}
+            turnRef={turnRef}
+            onReady={onReady}
           />
         </Suspense>
       </Canvas>

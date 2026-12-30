@@ -34,20 +34,8 @@ export function createPerfTimer(name) {
   };
 }
 
-export function logPerfEvent(name, payload = {}) {
-  if (!DEV) return;
-  console.info(`[perf] ${name}`, payload);
-  storePerfEvent(name, payload);
-}
-
 export function logDeviceRouting(payload = {}) {
   if (!DEV) return;
   console.info('[perf] device-routing', payload);
   storePerfEvent('device-routing', payload);
-}
-
-export function logPerfProfile(payload = {}) {
-  if (!DEV) return;
-  console.info('[perf] test-profile', payload);
-  storePerfEvent('test-profile', payload);
 }

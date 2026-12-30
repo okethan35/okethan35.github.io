@@ -1,0 +1,478 @@
+/**
+ * Clicks through the store and checks how it behaves: npm run verify
+ *
+ * Needs the dev server on localhost:5173, without VITE_PERF_MATRIX_FORCE_3D, so that
+ * both the live 3D and the no-3D paths are real. Runs in full Chromium on the GPU.
+ *
+ *   node scripts/verify-behavior.mjs [--out <dir for screenshots>] [--only <name>, or '!<name>' to skip] [--url <address>]
+ */
+import { chromium } from 'playwright';
+import { PerspectiveCamera, Vector3 } from 'three';
+import { AISLES } from '../src/data/aisles.js';
+
+const arg = (name) => {
+  const i = process.argv.indexOf(`--${name}`);
+  return i > -1 ? process.argv[i + 1] : null;
+};
+const OUT = arg('out');
+const ONLY = arg('only');
+const BASE_URL = arg('url') ?? 'http://localhost:5173';
+const TURN_MS = 750;
+const CLOSE_MS = 1300;
+const CENTER_X = 0.28; // where an opened product sits, as a fraction of the width
+
+const browser = await chromium.launch({ channel: 'chromium' });
+
+const FOCUSED = () => document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.textContent;
+const loseContext = () => document.querySelector('canvas').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext();
+
+async function enterStore({ stills = false, size = { width: 1600, height: 900 }, block, reducedMotion } = {}) {
+  const page = await browser.newPage({ viewport: size, reducedMotion });
+  if (block) await page.route(block, (route) => route.abort());
+  page.setDefaultTimeout(6000);
+  page.problems = [];
+  page.on('pageerror', (e) => page.problems.push(e.message));
+  page.on('console', (m) => m.type() === 'error' && page.problems.push(m.text()));
+  await page.addInitScript((forceStills) => {
+    window.draws = 0;
+    for (const name of ['drawElements', 'drawArrays']) {
+      const original = WebGL2RenderingContext.prototype[name];
+      WebGL2RenderingContext.prototype[name] = function draw(...args) {
+        window.draws += 1;
+        return original.apply(this, args);
+      };
+    }
+    if (forceStills) { // look like a laptop without graphics acceleration
+      const original = WebGLRenderingContext.prototype.getParameter;
+      WebGLRenderingContext.prototype.getParameter = function getParameter(key) {
+        return key === 0x9246 ? 'SwiftShader' : original.call(this, key);
+      };
+    }
+  }, stills);
+  await page.goto(BASE_URL, { waitUntil: 'networkidle' });
+  await page.locator('button').first().click();
+  // The entrance animation is over once the store takes input.
+  await page.waitForFunction(() => document.querySelector('.world-strip-shelf')?.closest('[tabindex="-1"]')?.inert === false, null, { timeout: 15000 });
+  await page.waitForTimeout(300);
+
+  const product = (title) => page.getByRole('button', { name: `View ${title}`, exact: true });
+  const back = page.getByRole('button', { name: /Back to Shelf/ });
+  return Object.assign(page, {
+    product,
+    back,
+    canvases: () => page.locator('canvas').count(),
+    isOpen: async () => (await back.count()) > 0,
+    // The shelf image is back: loaded and visible.
+    isOnShelf: (title) => product(title).evaluate((el) => {
+      const slot = el.parentElement.parentElement;
+      return getComputedStyle(slot).opacity === '1' && slot.querySelector('img').naturalWidth > 0;
+    }),
+    isLive: () => page.evaluate(() => {
+      const canvas = document.querySelector('canvas');
+      return Boolean(canvas) && getComputedStyle(canvas.closest('.absolute.inset-0')).opacity === '1';
+    }),
+    open: async (title, wait = 2000) => {
+      await product(title).click();
+      await page.waitForTimeout(wait);
+    },
+    aisle: async (name) => {
+      await page.getByRole('button', { name: new RegExp(`Go to ${name}`, 'i') }).click();
+      await page.waitForTimeout(900);
+    },
+    // A picture of the opened product only.
+    look: () => {
+      const { width, height } = page.viewportSize();
+      return page.screenshot({ clip: { x: width * CENTER_X - 90, y: height / 2 - 130, width: 180, height: 260 } });
+    },
+    // True when two looks differ by more than rendering noise.
+    differs: (a, b) => page.evaluate(async (sources) => {
+      const [one, two] = await Promise.all(sources.map(async (source) => {
+        const image = new Image();
+        image.src = `data:image/png;base64,${source}`;
+        await image.decode();
+        const canvas = new OffscreenCanvas(image.width, image.height);
+        const context = canvas.getContext('2d');
+        context.drawImage(image, 0, 0);
+        return context.getImageData(0, 0, image.width, image.height).data;
+      }));
+      const total = one.reduce((sum, value, i) => sum + Math.abs(value - two[i]), 0);
+      return total / one.length > 2;
+    }, [a.toString('base64'), b.toString('base64')]),
+    drag: async (dx) => {
+      const { width, height } = page.viewportSize();
+      await page.mouse.move(width * CENTER_X, height / 2);
+      await page.mouse.down();
+      await page.mouse.move(width * CENTER_X + dx, height / 2, { steps: 8 });
+      await page.mouse.up();
+      await page.waitForTimeout(200);
+    },
+    shot: (name) => (OUT ? page.screenshot({ path: `${OUT}/${name}.png` }) : null),
+  });
+}
+
+const tests = {
+  async 'open, turn, drag, close'(page, check) {
+    check('no 3D canvases while browsing', await page.canvases(), 0);
+    for (const title of ['ETHAN TRAN', 'GROCERY STORE PORTFOLIO', 'Dayger', 'Kaylin Tran — Product']) {
+      const id = title.split(' ')[0];
+      await page.open(title);
+      check(`${title}: live model`, await page.isLive(), true);
+      check(`${title}: one canvas`, await page.canvases(), 1);
+      const front = await page.look();
+      await page.shot(`${id}-open`);
+      await page.mouse.click(1600 * CENTER_X, 450);
+      await page.waitForTimeout(TURN_MS);
+      const rear = await page.look();
+      await page.shot(`${id}-back`);
+      check(`${title}: click shows the back`, await page.differs(front, rear), true);
+      await page.drag(150);
+      const side = await page.look();
+      await page.shot(`${id}-dragged`);
+      check(`${title}: drag turns it`, await page.differs(side, rear), true);
+      await page.back.click();
+      await page.waitForTimeout(CLOSE_MS);
+      check(`${title}: closed`, [await page.isOpen(), await page.canvases()], [false, 0]);
+      check(`${title}: back on the shelf`, await page.isOnShelf(title), true);
+    }
+  },
+
+  async 'idle, turn button, context loss'(page, check) {
+    await page.open('ETHAN TRAN', 2300);
+    const before = await page.evaluate(() => window.draws);
+    await page.waitForTimeout(1000);
+    check('no drawing while still', (await page.evaluate(() => window.draws)) - before, 0);
+    const front = await page.look();
+    const turn = page.getByRole('button', { name: /Turn it around/ });
+    await turn.click();
+    await page.waitForTimeout(TURN_MS);
+    check('button shows the back', await page.differs(front, await page.look()), true);
+    await turn.click();
+    await page.waitForTimeout(TURN_MS);
+    check('second press returns to the front', await page.differs(front, await page.look()), false);
+    check('no errors before losing 3D', page.problems, []);
+    await page.evaluate(loseContext);
+    await page.waitForTimeout(400);
+    await page.shot('context-lost');
+    check('falls back to stills if 3D dies', await page.canvases(), 0);
+    page.problems = page.problems.filter((text) => !/context/i.test(text)); // logged by design
+    await turn.click();
+    await page.waitForTimeout(TURN_MS);
+    await page.shot('context-lost-back');
+    check('stills still turn', await page.locator('img[alt="ETHAN TRAN, back"]').count(), 1);
+  },
+
+  async 'click during the zoom'(page, check) {
+    await page.open('ETHAN TRAN', 350);
+    await page.mouse.click(620, 440);
+    const looks = [];
+    const start = Date.now();
+    while (Date.now() - start < 2000) looks.push((await page.look()).toString('base64'));
+    const settled = looks.at(-1);
+    check('the turn is visible, not a jump', new Set(looks.slice(looks.length >> 2)).size > 4, true);
+    check('ends on one steady side', looks.at(-3) === settled, true);
+    await page.shot('early-click');
+  },
+
+  async 'closing at awkward times'(page, check) {
+    for (const wait of [80, 250, 450, 700, 950]) {
+      await page.open('Boardify', wait);
+      await page.back.click();
+      await page.back.click({ timeout: 100 }).catch(() => {}); // impatient second click
+      await page.waitForTimeout(CLOSE_MS);
+      check(`closes ${wait} ms after opening`, [await page.isOpen(), await page.canvases()], [false, 0]);
+    }
+    await page.shot('after-early-closes');
+    await page.open('ETHAN TRAN');
+    for (let i = 0; i < 5; i += 1) await page.mouse.click(1600 * CENTER_X, 450);
+    await page.waitForTimeout(TURN_MS);
+    await page.mouse.click(60, 860); // empty floor
+    await page.waitForTimeout(CLOSE_MS);
+    check('clicking outside closes', await page.isOpen(), false);
+  },
+
+  async 'keyboard'(page, check) {
+    await page.product('ETHAN TRAN').focus();
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(1800);
+    check('Enter opens', await page.isOpen(), true);
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(CLOSE_MS);
+    check('Escape closes', await page.isOpen(), false);
+    const focused = () => page.evaluate(FOCUSED);
+    check('focus returns to the product', await focused(), 'View ETHAN TRAN');
+    const seen = [];
+    for (let i = 0; i < 12; i += 1) {
+      await page.keyboard.press('Tab');
+      seen.push(await focused());
+    }
+    check('Tab skips hidden aisles', seen.includes('View hubIQ'), false);
+    await page.product('ETHAN TRAN').focus();
+    for (let i = 0; i < 12; i += 1) await page.keyboard.down('Enter'); // held down
+    await page.keyboard.up('Enter');
+    await page.waitForTimeout(1500);
+    check('holding Enter opens and stays open', await page.isOpen(), true);
+  },
+
+  async 'resizing while open'(page, check) {
+    await page.open('Kaylin Tran — Product');
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.waitForTimeout(500);
+    await page.shot('resized-open');
+    const front = await page.look();
+    await page.mouse.click(1280 * CENTER_X, 360);
+    await page.waitForTimeout(TURN_MS);
+    check('product stays in place and turns', await page.differs(front, await page.look()), true);
+    await page.back.click();
+    await page.waitForTimeout(CLOSE_MS);
+    await page.shot('resized-closed');
+    check('closes', await page.isOpen(), false);
+  },
+
+  async 'aisles and spice rack'(page, check) {
+    for (const name of ['experience', 'ingredients', 'checkout', 'featured']) {
+      await page.getByRole('button', { name: new RegExp(`Go to ${name}`, 'i') }).click();
+      await page.waitForTimeout(90);
+    }
+    await page.waitForTimeout(800);
+    await page.aisle('experience');
+    await page.open('hubIQ');
+    check('product in another aisle is live', await page.isLive(), true);
+    await page.back.click();
+    await page.waitForTimeout(CLOSE_MS);
+    await page.aisle('ingredients');
+    await page.getByRole('button', { name: /^View .*spice/i }).first().click();
+    await page.waitForTimeout(2200);
+    await page.shot('rack');
+    check('spice rack opens in 3D', await page.canvases(), 1);
+    await page.mouse.click(...jarPosition('python', page.viewportSize()));
+    await page.waitForTimeout(900);
+    await page.shot('rack-jar');
+    check('a jar shows details', await page.getByText('Used In').count(), 1);
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(300);
+    check('Escape closes the details first', [await page.getByText('Used In').count(), await page.isOpen()], [0, true]);
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(700);
+    check('then the rack', await page.isOpen(), false);
+  },
+
+  async 'without 3D'(page, check) {
+    await page.open('ETHAN TRAN', 1800);
+    const front = await page.look();
+    await page.shot('stills-open');
+    await page.mouse.click(1600 * CENTER_X, 450);
+    await page.waitForTimeout(TURN_MS);
+    const rear = await page.look();
+    check('click shows the back', await page.differs(front, rear), true);
+    await page.drag(120);
+    await page.waitForTimeout(TURN_MS);
+    check('drag flips to the front', await page.differs(front, await page.look()), false);
+    await page.back.click();
+    await page.waitForTimeout(CLOSE_MS);
+    await page.aisle('ingredients');
+    await page.getByRole('button', { name: /^View .*spice/i }).first().click();
+    await page.waitForTimeout(700);
+    await page.shot('stills-rack');
+    await page.getByRole('button', { name: 'Python' }).click();
+    await page.waitForTimeout(700);
+    await page.shot('stills-rack-jar');
+    check('a jar shows details', await page.getByText('Used In').count(), 1);
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(500);
+    check('Escape closes the rack', await page.isOpen(), false);
+    const three = await page.evaluate(() => performance.getEntriesByType('resource').filter((r) => /three|\.glb/.test(r.name)).length);
+    check('never downloads 3D code or models', three, 0);
+  },
+};
+
+const { spices } = AISLES.flatMap((aisle) => aisle.products ?? []).find((p) => p.kind === 'spice-rack');
+
+/** Where a jar's lid is on screen. Repeats the layout math in SpiceRack3D. */
+function jarPosition(id, { width, height }) {
+  const jar = 1.2;
+  const [column, tierDepth, tierRise, tilt] = [jar * 0.6, jar * 0.675, jar * 0.46, -0.46];
+  const slope = Math.tan((45 * Math.PI) / 360);
+  const clusterHeight = 2 * tierRise + jar + 0.4;
+  const distance = Math.max(clusterHeight / 2 / slope, (5 * column + 0.6) / 2 / (width / height) / slope)
+    * 1.12 + tierDepth + 1.5 + 1.1;
+  const camera = new PerspectiveCamera(45, width / height);
+  camera.position.set(0, clusterHeight * 0.2, -distance);
+  camera.lookAt(0, 0, 0);
+  camera.updateMatrixWorld();
+  const { row, col } = spices.find((s) => s.id === id).rackSlot;
+  const lid = new Vector3(
+    (col - 2) * column,
+    (row - 1) * tierRise - 0.85 + jar * 0.95 * Math.cos(tilt),
+    (row - 1) * tierDepth + jar * 0.95 * Math.sin(tilt),
+  ).project(camera);
+  return [((lid.x + 1) / 2) * width, ((1 - lid.y) / 2) * height];
+}
+
+const openRack = async (page) => {
+  await page.aisle('ingredients');
+  await page.product('SPICE RACK').click();
+  await page.waitForTimeout(1500);
+};
+const panelTitle = (page) => page.locator('[role=dialog] [role=dialog]').getAttribute('aria-label', { timeout: 1500 }).catch(() => null);
+
+Object.assign(tests, {
+  async 'every jar opens its own details'(page, check) {
+    await openRack(page);
+    for (const spice of spices) {
+      await page.mouse.click(...jarPosition(spice.id, page.viewportSize()));
+      check(spice.name, await panelTitle(page), spice.name);
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(120);
+    }
+    await page.shot('rack-all');
+  },
+
+  async 'spice rack by keyboard, then losing 3D'(page, check) {
+    await openRack(page);
+    await page.keyboard.press('Tab');
+    check('Tab reaches the first jar', await page.evaluate(FOCUSED), 'Python');
+    await page.waitForTimeout(500);
+    await page.shot('rack-keyboard');
+    await page.keyboard.press('Enter');
+    check('Enter opens it', await panelTitle(page), 'Python');
+    check('focus moves into the details', await page.evaluate(FOCUSED), 'Python');
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(200);
+    check('focus returns to the jar', await page.evaluate(() => document.activeElement.tagName), 'BUTTON');
+    check('no errors before losing 3D', page.problems, []);
+    await page.evaluate(loseContext);
+    await page.waitForTimeout(500);
+    page.problems = page.problems.filter((text) => !/context/i.test(text)); // logged by design
+    check('shows the flat rack', [await page.canvases(), await page.locator('button:has(img)').count()], [0, 15]);
+  },
+
+  async 'closing mid-drag'(page, check) {
+    await page.open('ETHAN TRAN');
+    await page.mouse.move(1600 * CENTER_X, 450);
+    await page.mouse.down();
+    await page.mouse.move(1600 * CENTER_X + 180, 450, { steps: 6 });
+    await page.keyboard.press('Escape');
+    await page.mouse.move(1600 * CENTER_X + 260, 450, { steps: 6 });
+    await page.waitForTimeout(500);
+    await page.shot('drag-close');
+    await page.mouse.up();
+    await page.waitForTimeout(CLOSE_MS);
+    check('closes', [await page.isOpen(), await page.isOnShelf('ETHAN TRAN')], [false, true]);
+  },
+
+  async 'changing aisle and clicking at once'(page, check) {
+    await page.evaluate(() => {
+      document.querySelector('[aria-label="Go to EXPERIENCE aisle"]').click();
+      document.querySelector('[aria-label="View ETHAN TRAN"]').click();
+    });
+    await page.waitForTimeout(900);
+    check('the old aisle\'s product stays shut', await page.isOpen(), false);
+  },
+
+  async 'models that fail to download'(page, check) {
+    await page.open('ETHAN TRAN', 2600);
+    check('stills take over', [await page.isLive(), await page.locator('img[alt="ETHAN TRAN, front"]').count()], [false, 1]);
+    await page.back.click();
+    await page.waitForTimeout(CLOSE_MS);
+    await page.unroute('**/*.glb');
+    page.problems.length = 0; // the blocked downloads log errors by design
+    await page.open('ETHAN TRAN', 2600);
+    check('3D returns once the network does', await page.isLive(), true);
+  },
+
+  async 'reduced motion'(page, check) {
+    await page.product('ETHAN TRAN').click();
+    const left = () => page.locator('.cursor-grab').evaluate((el) => Math.round(el.getBoundingClientRect().left));
+    const first = await left();
+    await page.waitForTimeout(400);
+    check('opens in place, without a zoom', await left(), first);
+    await page.back.click();
+    await page.waitForTimeout(500);
+    check('closes', await page.isOpen(), false);
+  },
+});
+
+// Every window size: products take clicks where they are drawn, and nothing overlaps.
+for (const [width, height] of [[960, 1080], [1024, 768], [1152, 864], [1280, 720], [1366, 768], [1440, 700], [1920, 1080]]) {
+  tests[`layout at ${width}x${height}`] = async (page, check) => {
+    const blocked = await page.evaluate(() => [...document.querySelectorAll('.world-aisle-cell:not([inert]) [role=button]')].filter((el) => {
+      const { left, top, width: w, height: h } = el.getBoundingClientRect();
+      return [[0.5, 0.2], [0.5, 0.5], [0.5, 0.9], [0.25, 0.6], [0.75, 0.6]].some(([x, y]) => document.elementFromPoint(left + w * x, top + h * y) !== el);
+    }).map((el) => el.ariaLabel));
+    check('every product takes clicks all over', blocked, []);
+    await page.shot(`${width}x${height}-shelf`);
+    for (const title of ['ETHAN TRAN', 'GROCERY STORE PORTFOLIO']) {
+      await page.open(title, 1700);
+      await page.shot(`${width}x${height}-${title.split(' ')[0]}`);
+      const overlaps = await page.evaluate(([w, h]) => {
+        const card = document.querySelector('.cursor-grab').parentElement.getBoundingClientRect();
+        const scale = card.width / 800;
+        const [x, y] = [card.left + card.width / 2, card.top + card.height / 2];
+        const panel = document.querySelector('h2').closest('.max-h-\\[80vh\\]').getBoundingClientRect();
+        const turn = [...document.querySelectorAll('button')].find((b) => /Turn/.test(b.textContent)).getBoundingClientRect();
+        const [halfW, halfH] = [(w * scale) / 2, (h * scale) / 2];
+        return { left: x - halfW < 0, top: y - halfH < 0, panel: x + halfW > panel.left, turn: y + halfH > turn.top, offscreen: panel.right > innerWidth };
+      }, title === 'ETHAN TRAN' ? [166, 244] : [263, 380]);
+      check(`${title}: fits`, Object.keys(overlaps).filter((k) => overlaps[k]), []);
+      const close = await page.getByRole('button', { name: 'Close', exact: true }).boundingBox();
+      check(`${title}: Close is on screen`, close.y + close.height < height, true);
+      await page.back.click();
+      await page.waitForTimeout(CLOSE_MS);
+    }
+  };
+}
+
+const setups = {
+  'without 3D': { stills: true },
+  'models that fail to download': { block: '**/*.glb' },
+  'reduced motion': { reducedMotion: 'reduce' },
+};
+
+let failures = 0;
+
+// The store must still open when a shelf image never arrives.
+async function checkStalledImage() {
+  const page = await browser.newPage();
+  await page.route('**/ethan_cereal_box_shelf.webp*', () => {}); // never answered
+  await page.goto(BASE_URL);
+  const opened = await page.getByText('Stocking Shelves').waitFor({ state: 'detached', timeout: 9000 }).then(() => true, () => false);
+  if (!opened) failures += 1;
+  console.log(`stalled image\n  ${opened ? 'ok  ' : 'FAIL'} the store still opens`);
+  await page.close();
+}
+
+async function run([name, test]) {
+  const lines = [];
+  const check = (label, actual, expected) => {
+    const ok = JSON.stringify(actual) === JSON.stringify(expected);
+    if (!ok) failures += 1;
+    lines.push(`  ${ok ? 'ok  ' : 'FAIL'} ${label}${ok ? '' : ` (got ${JSON.stringify(actual)}, expected ${JSON.stringify(expected)})`}`);
+  };
+  const size = name.match(/(\d+)x(\d+)/);
+  const page = await enterStore({ ...setups[name], ...(size && { size: { width: Number(size[1]), height: Number(size[2]) } }) });
+  try {
+    await test(page, check);
+    check('no page errors', page.problems, []);
+  } catch (error) {
+    failures += 1;
+    lines.push(`  FAIL stopped early: ${error.message.split('\n')[0]}`);
+    await page.shot(`stopped-${name.replace(/\W+/g, '-')}`);
+  }
+  await page.close();
+  console.log(`${name}\n${lines.join('\n')}`);
+}
+
+// Three at a time: faster, without starving the GPU and skewing the timing checks.
+const queue = Object.entries(tests).filter(([name]) => !ONLY || (ONLY.startsWith('!') ? !name.includes(ONLY.slice(1)) : name.includes(ONLY)));
+if (!queue.length) {
+  console.error(`No test matches "${ONLY}". Tests: ${Object.keys(tests).join(', ')}`);
+  process.exit(1);
+}
+if (!ONLY) await checkStalledImage();
+await Promise.all([1, 2, 3].map(async () => {
+  while (queue.length) await run(queue.shift());
+}));
+await browser.close();
+console.log(failures ? `\n${failures} failed` : '\nAll passed');
+process.exitCode = failures ? 1 : 0;

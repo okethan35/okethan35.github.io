@@ -5,13 +5,15 @@ import App from './App.jsx'
 
 const RootWrapper = import.meta.env.DEV ? Fragment : StrictMode
 
-const isCaptureMode =
-  import.meta.env.DEV &&
-  new URLSearchParams(location.search).get('capture') === '1';
+// Dev-only pages that scripts/capture-sprites.mjs photographs.
+const captureMode = new URLSearchParams(location.search).get('capture');
 
-if (isCaptureMode) {
-  import('./SpriteCaptureApp.jsx').then(({ default: SpriteCaptureApp }) => {
-    createRoot(document.getElementById('root')).render(<SpriteCaptureApp />);
+if (import.meta.env.DEV && (captureMode === '1' || captureMode === 'shelf')) {
+  const page = captureMode === 'shelf'
+    ? import('./ShelfCaptureApp.jsx')
+    : import('./SpriteCaptureApp.jsx');
+  page.then(({ default: CaptureApp }) => {
+    createRoot(document.getElementById('root')).render(<CaptureApp />);
   });
 } else {
   createRoot(document.getElementById('root')).render(

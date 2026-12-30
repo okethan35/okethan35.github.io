@@ -149,6 +149,7 @@ export default function StorefrontHero({ onEnterStore }) {
 			<button
         ref={rootRef}
         type="button"
+        aria-label="Enter the store"
         onClick={handleClick}
 				onMouseEnter={() => !isPlaying && hoverTlRef.current?.play()}
 				onMouseLeave={() => !isPlaying && hoverTlRef.current?.reverse()}
@@ -158,7 +159,7 @@ export default function StorefrontHero({ onEnterStore }) {
           outline-none
           duration-300
           focus-visible:ring-4
-          focus-visible:ring-[#F0544F]/40
+          focus-visible:ring-[#FFF5E0]
         "
       >
 				<div

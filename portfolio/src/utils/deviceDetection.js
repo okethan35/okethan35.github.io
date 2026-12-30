@@ -1,17 +1,12 @@
 /**
  * Device detection utility for 3D performance optimization
- * Desktop-first policy: mobile/tablet routes to non-3D fallback for now.
+ * Desktop-first policy: phones and tablets get a notice until they have a layout.
+ * Desktops always get the store; `supported` only decides whether products are live 3D.
  */
 
 const MOBILE_REGEX = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i;
 const WEAK_GPU_RENDERER_REGEX =
   /swiftshader|llvmpipe|softpipe|software|mesa offscreen|angle \(microsoft|basic render/i;
-
-function hasWebGLSupport() {
-  const canvas = document.createElement('canvas');
-  const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
-  return Boolean(gl);
-}
 
 function getWebGLContext() {
   const canvas = document.createElement('canvas');
@@ -58,6 +53,9 @@ function getGpuInfo() {
   if (maxTextureSize >= 16384 && maxVertexUniformVectors >= 1024) tier = 'high';
   else if (maxTextureSize > 0 && (maxTextureSize < 8192 || maxVertexUniformVectors < 512)) tier = 'low';
 
+  // Free this test context: browsers allow only a limited number at once.
+  gl.getExtension('WEBGL_lose_context')?.loseContext();
+
   const weak = softwareRenderer || weakByLimits;
   const reason = softwareRenderer
     ? 'software_renderer'
@@ -75,10 +73,6 @@ function getGpuInfo() {
   };
 }
 
-export function getGPUCapability() {
-  return getGpuInfo();
-}
-
 export function getDeviceType() {
   const userAgent = navigator.userAgent || '';
   const width = window.innerWidth || 0;
@@ -88,11 +82,18 @@ export function getDeviceType() {
   return 'desktop';
 }
 
+let cachedInfo = null;
+
 export function get3DSupportInfo() {
+  cachedInfo ??= detect3DSupport();
+  return cachedInfo;
+}
+
+function detect3DSupport() {
   const deviceType = getDeviceType();
-  const hasWebGL = hasWebGLSupport();
   const lowEnd = isLowEndHardware();
   const gpu = getGpuInfo();
+  const hasWebGL = gpu.reason !== 'no_webgl_context';
   const mobileOrTablet = deviceType === 'mobile' || deviceType === 'tablet';
   const weakGpu = gpu.weak;
 
