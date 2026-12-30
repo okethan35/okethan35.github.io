@@ -105,7 +105,7 @@ do (see [3D_MODELS.md](3D_MODELS.md)). Every face needs art, since boxes turn.
 
 | # | Product | Shape | New shape? | Brief | Blocked by |
 |---|---|---|---|---|---|
-| 1 | Boardify | Cereal box | Script exists | [Ready](design_specs/boardify-box.md) | |
+| 1 | Boardify | Cereal box | No | [Ready](design_specs/boardify-box.md) | |
 | 2 | Tunnl Vision | Cereal box | No | [Ready](design_specs/tunnl-vision-box.md) | |
 | 3 | hubIQ | Carton | Yes | Not written | Duties, dates, branding |
 | 4 | Flute Technologies | Carton | No | [Ready](design_specs/experience-flute-carton.md) | |
@@ -124,10 +124,10 @@ this roadmap follows July.
 
 **How they get made**
 
-1. Run Blender from scripts, starting from the existing `build_cereal_box.py`. Copy the
-   Blender sources into the repository first, since they exist in one place only.
-2. Lay out all six faces as HTML and SVG using the design tokens, then export one 2048²
-   atlas with Playwright. Text stays editable.
+1. Lay out all six faces as HTML and SVG, then export one image per face with
+   Playwright. Text stays editable.
+2. Build the model from those images with `scripts/build_cereal_box.py`. No Blender
+   needed (see [3D_MODELS.md](3D_MODELS.md#boxes-and-cartons)).
 3. **Make Boardify first and approve it** before the rest, so style changes happen once.
 4. Do the carton family next, then the diploma box.
 

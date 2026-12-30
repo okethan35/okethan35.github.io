@@ -16,7 +16,7 @@ Files live in `portfolio/public/models/`. The list of models still to make is in
 ## Requirements
 
 - glTF 2.0 binary (`.glb`), no Draco compression
-- Origin at bottom center, transforms applied
+- Transforms applied. The site centers the model itself
 - Matte lit materials. No transmission, no emission
 - Textures 2048² at most, and under 500 KB per file
 - **Every side designed.** Opening a product and clicking it turns it 180°, which
@@ -32,24 +32,25 @@ A copy change then means a new image, not a new export.
   (`Glass`, `Contents`, `Lid`, `Label`, `LidTop`).
 - **Boxes and cartons** need art on every face, so each product gets one full atlas.
 
-### Cereal box
+### Boxes and cartons
 
-12 × 8 × 2.5 inches. The script `build_cereal_box.py` maps it to a 2048² atlas
-(pixels from the top left):
+`portfolio/scripts/build_cereal_box.py` turns six flat images into a finished `.glb`. It
+needs Python and Pillow, not Blender. From `portfolio/`:
 
-| Face | x | y |
-|---|---|---|
-| Right side | 0–243 | 243–1267 |
-| Back | 243–1024 | 243–1267 |
-| Left side | 1024–1267 | 243–1267 |
-| Front | 1267–2048 | 243–1267 |
-| Top | 243–1024 | 0–243 |
-| Bottom | 1267–2048 | 1267–1510 |
+```bash
+python scripts/build_cereal_box.py --sizes
+python scripts/build_cereal_box.py <art folder> public/models/cereal_box_<name>.glb
+```
 
-Extend art 8 px past each edge so seams don't show.
+The first command prints the size to draw each image at. The second reads `front`,
+`back`, `left`, `right`, `top` and `bottom` from the folder. Draw each one upright, as
+seen facing that side. The script adds the 8 px bleed, and stops if a side is missing,
+stretched or see-through.
 
-The Dayger and Kaylin boxes were exported separately with their own scale and
-rotation. Check the face mapping before reusing their art on a shared box.
+The default is 8 × 12 × 2.5, the same as the Dayger and Kaylin boxes, so use
+`modelScale: 0.18` and `modelRotation: [0, 0, 0]`. For another shape, add
+`--size WIDTH HEIGHT DEPTH`. The Ethan box is larger and faces backwards, so its scale
+and rotation don't carry over.
 
 ## Source files
 
@@ -58,7 +59,7 @@ repository:
 
 - `portfolio/*.blend`: Dayger, Kaylin, jar and tote
 - `ethan_cereal_box.blend`
-- `build_cereal_box.py`
+- `build_cereal_box.py`: the old Blender version, replaced by the script above
 - `PRODUCT_DESIGN_DOC.md`: front and back panel anatomy, eight colorways
 
 Blender 5.0 is installed and can run scripts without opening its window.
