@@ -1,77 +1,23 @@
-# Design Spec — Boardify (new featured project)
+# Design Spec: Boardify
 
-> **Restyle before generating (owner rule, 2026-07-14):** project boxes now adopt the showcased project's own design language (see _TEMPLATE.md §3 and kaylin-portfolio-box.md). This spec's palette/type are still store-style — TODO: pull the project's real colors/typography (repo CSS or app screenshots) and update §3–§7 first.
+Built. The art is `portfolio/art/boardify/box.html`. Rebuild it with
+`node scripts/build-box.mjs boardify` from `portfolio/`, then run `npm run sprites`.
 
+**Idea:** the box is the boarding pass. Headphone cord from an iPod loops into the
+paper plane from the Boardify logo.
 
-## 1. Asset identity
+Everything comes from the app's own code and sketches:
 
-- **Product id:** `TODO:` (not yet added to `aisles.js` — proposed
-  `project-boardify`, featured aisle)
-- **Product type:** cereal box (front + back labels)
-- **What it represents:** a Spotify-based "boarding pass" summary
-  generator — turns a user's listening stats into a travel-boarding-pass
-  style graphic.
+| Element | Source |
+|---|---|
+| Cream `#f2e5c1`, gold `#dcc289`, near-black `#222` | App theme and logo |
+| Brown `#995f24` side with a white sound code | The pass's Spotify code strip |
+| Maroon `#803125` | "BOARDIFY" on the pass |
+| Teal iPod and cord | The team's first pass sketch |
+| Inter Bold and Courier Prime | Closest free match to the logo and to Courier New |
+| From, To, Passenger, Carrier | The pass's real fields |
 
-## 2. Deliverable
-
-- **Format:** front + back label PNGs, 1024x1280 each, for a box GLB
-  (retextured `ethan_cereal_box.glb` or a new box model sized to match).
-- **Export:** full-bleed (no transparency).
-
-## 3. Brand voice
-
-Per `_TEMPLATE.md`, with a travel/boarding-pass motif layered on top:
-perforated-ticket edges, gate/seat-style label fields, barcode gags (the
-template already calls for barcode gags — here they're load-bearing to the
-concept, not just decoration).
-
-## 4. Front face layout
-
-- **Masthead:** "BOARDIFY" in Bungee, cream on mustard, styled like an
-  airline boarding-pass header band.
-- **Hero visual:** a flat pop-art boarding pass laid diagonally across the
-  box — "PASSENGER: YOUR TOP ARTIST", "GATE: TOP GENRE", "SEAT: TOP TRACK"
-  fields, a barcode strip along the bottom edge, torn/perforated divider.
-- **Tagline:** "Your year in music, boarded."
-- **Badge:** starburst "SCAN YOUR SOUND!" (true: generates a QR/barcode
-  graphic from Spotify data).
-
-## 5. Back face layout
-
-Nutrition-facts panel:
-
-| Line | Value |
-|------|-------|
-| Serving | 1 boarding pass |
-| Data source | Spotify API |
-| Backend | Node / Express APIs |
-| Database | MongoDB |
-| Extras | QR / barcode generation |
-| Built | Feb–Mar 2025 |
-| Repo | github.com/okethan35/Boardify (public) |
-
-Story paragraph: pulls a listener's Spotify stats and repackages them as a
-boarding-pass graphic — genre as destination, top track as seat assignment.
-
-## 6. Copy table
-
-| Slot | Text |
-|------|------|
-| Name | BOARDIFY |
-| Sub-line | Spotify Boarding Pass Generator |
-| Tagline | Your year in music, boarded. |
-| Badge | SCAN YOUR SOUND! |
-| Micro | NET WEIGHT: 1 TRIP · Feb–Mar 2025 |
-
-## 7. Color assignment for THIS product
-
-Dominant mustard `#F4C542` (ticket-stock gold), cream `#FFF5E0` boarding-pass
-body, ink `#2B1B17` for the printed field labels/barcode, accent `#F0544F`
-sparingly on the badge/stamp. `TODO:` no `color` yet exists in `aisles.js`
-for this product — when added, set it to `#F4C542` to match this spec.
-
-## 8. Reference
-
-Rhyme with `ethan_cereal_box.glb` proportions so an existing `modelScale`
-works if reused; if a bespoke box shape is built instead, keep it the same
-approximate footprint as the other featured-aisle boxes.
+- The QR codes are real and open the GitHub repository.
+- The sound code is decoration. It isn't a scannable Spotify code.
+- An earlier draft said "Your year in music" and "Gate: top genre". Neither is true of
+  the app, so they were dropped.

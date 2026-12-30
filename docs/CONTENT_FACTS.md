@@ -77,7 +77,11 @@ come from here. Do not invent anything; missing data = `TODO:` comment.**
   user verification. React Native, Expo, Supabase, Tailwind, Node, Stripe.
   Repo private/local (TODO: public link if it ships).
 - **Boardify** — Feb–Mar 2025. Spotify-based "boarding pass" summary
-  graphics; MongoDB, Node/Express APIs, Spotify API, QR/barcodes.
+  graphics; React, MongoDB, Node/Express APIs, Spotify API, QR/barcodes. Team of
+  five for UCLA CS 35L, Winter 2025. A pass flies from the listener's top artist to
+  their fifth and shows their top track, from recent listening (Spotify's
+  `short_term`), not a full year. Ethan: most of the backend (database, user auth
+  requests), most front-to-back-end calls, browser routing.
   Repo: https://github.com/okethan35/Boardify (public).
 - **Tunnl Vision** — Feb 2025 hackathon, **2nd of 30 teams**
   (accessibility-focused). Mobile reading-accessibility app: OCR on

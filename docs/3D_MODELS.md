@@ -4,8 +4,9 @@
 
 | File | Used by | Size | Texture | Status |
 |---|---|---:|---|---|
-| `ethan_cereal_box.glb` | About the Maker, **and 9 products with no art of their own** | 488 KB | 2048² | Final for About only |
+| `ethan_cereal_box.glb` | About the Maker, **and 8 products with no art of their own** | 488 KB | 2048² | Final for About only |
 | `cereal_box_dayger.glb` | Dayger | 553 KB | 4096² | Final, texture too large |
+| `cereal_box_boardify.glb` | Boardify | 218 KB | 2048² | Waiting for approval |
 | `cereal_box_kaylin.glb` | Kaylin Tran | 875 KB | 2048² | Final |
 | `tote_bag_grocery_store.glb` | This site | 2.8 MB | 4096² and 2048² | Final, needs optimizing |
 | `spice_jar.glb` | 15 jars | 70 KB | Swapped per jar | Final |
@@ -33,6 +34,16 @@ A copy change then means a new image, not a new export.
 - **Boxes and cartons** need art on every face, so each product gets one full atlas.
 
 ### Boxes and cartons
+
+To design a box in HTML, copy `portfolio/art/boardify/` and edit `box.html`, which has
+one section per side. Then run this from `portfolio/`:
+
+```bash
+node scripts/build-box.mjs <name>
+```
+
+It writes `public/models/cereal_box_<name>.glb`. To start from finished images instead,
+use the script it calls:
 
 `portfolio/scripts/build_cereal_box.py` turns six flat images into a finished `.glb`. It
 needs Python and Pillow, not Blender. From `portfolio/`:

@@ -92,22 +92,20 @@ export const AISLES = [
       {
         // Boardify — Spotify-based "boarding pass" summary graphics.
         // Facts: CONTENT_FACTS.md "Projects" (Feb–Mar 2025; public repo).
-        // TODO: no custom box art exists yet — reusing the generic
-        // ethan_cereal_box.glb placeholder. Design spec for real label art
-        // lives under portfolio/design_specs/ once written.
+        // Box art: art/boardify/box.html, built with scripts/build-box.mjs.
         id: 'boardify',
         title: 'Boardify',
         subtitle: 'Spotify boarding-pass generator',
-        color: '#1FA9A4',
+        color: '#803125',
         description:
           'Turns your Spotify listening history into a shareable "boarding ' +
           'pass" graphic — top tracks and artists laid out like an airline ' +
           'ticket, complete with a scannable QR/barcode. Built Feb–Mar 2025.',
-        tech: ['MongoDB', 'Node.js', 'Express', 'Spotify API'],
+        tech: ['React', 'MongoDB', 'Node.js', 'Express', 'Spotify API'],
         shelfPosition: { row: 0, col: 2 },
-        modelPath: '/models/ethan_cereal_box.glb',
-        modelScale: 0.06,
-        modelRotation: [0, 180, 0],
+        modelPath: '/models/cereal_box_boardify.glb',
+        modelScale: 0.18,
+        modelRotation: [0, 0, 0],
         githubUrl: 'https://github.com/okethan35/Boardify',
       },
       {
@@ -203,9 +201,9 @@ export const AISLES = [
         decorative: true,
         title: 'Boardify',
         subtitle: 'Spotify boarding-pass generator',
-        color: '#1FA9A4',
+        color: '#803125',
         shelfPosition: { row: 1, col: 2 }, // fills the slot LuckyLi vacated
-        previewImage: '/models/sprites/decor_ethan.webp',
+        previewImage: '/models/sprites/decor_boardify.webp',
         previewScale: 0.6,
         previewOffsetY: 0, // sit on the plank like the live-3D neighbors
       },
