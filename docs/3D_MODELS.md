@@ -110,3 +110,4 @@ The groceries around Ethan's products are images only. Their art is
 `portfolio/art/stock/stock.html`, and `src/data/shelfStock.js` says which shelf gets what.
 After changing the art, run `npm run stock` with the dev server running, then bump
 `STOCK_VERSION`. Keep brand names and claims about Ethan off them.
+`ShelfUnit` only places whole items, and adds cabinets on both sides to fill the window.

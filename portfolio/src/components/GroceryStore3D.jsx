@@ -4,8 +4,7 @@ import ShelfBackground from './3D/ShelfBackground';
 import CheckoutContact from './CheckoutContact';
 import ItemModal from './ItemModal';
 import OpenedProduct from './OpenedProduct';
-import ShelfProduct from './ShelfProduct';
-import ShelfStock from './ShelfStock';
+import ShelfUnit from './ShelfUnit';
 import SpiceRackView from './SpiceRackView';
 import { getLanding, getShelfFrame } from '../data/shelfFrames';
 import { prefersReducedMotion } from '../utils/deviceDetection';
@@ -15,7 +14,6 @@ import { textOn } from '../utils/textColor';
 import { useEscape } from '../utils/useEscape';
 import './GroceryStore3D.css';
 import { AISLES } from '../data/aisles.js';
-import { SHELF_STOCK } from '../data/shelfStock';
 
 /**
  * GroceryStore3D — Illustrated grocery store shelf experience.
@@ -36,9 +34,6 @@ const SWOOP_EASE = 'cubic-bezier(0.16, 1, 0.3, 1)'; // expo out
 // GSAP equivalent of SWOOP_EASE.
 const SWOOP_GSAP_EASE = 'expo.out';
 const SWOOP_DURATION = 0.38; // seconds
-
-// Plank positions as % of shelf height (bottom edge of each plank)
-const PLANK_PCT = ['66.666%', '33.333%', '0%'];
 
 // ─────────────────────────────────────────────────────────────────────────────
 // AisleSign nav — hangs from ceiling, never moves
@@ -77,113 +72,6 @@ function AisleSignNav({ activeId, onSelect, disabled }) {
         </div>
       </div>
     </nav>
-  );
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// ShelfUnit — illustrated cabinet with 3D products
-// ─────────────────────────────────────────────────────────────────────────────
-function ShelfUnit({ aisle, openId, isBrowsing, onOpen, onRegisterItemRef }) {
-  const wrapRef = useRef(null);
-  const [rowBottoms, setRowBottoms] = useState(['66%', '33%', '0px']);
-
-  // Compute exact pixel row positions so products sit flush on planks
-  useEffect(() => {
-    const compute = () => {
-      if (!wrapRef.current) return;
-      const wrapH = wrapRef.current.offsetHeight;
-      const b0 = Math.round(0.66666 * wrapH);
-      const b1 = Math.round(0.33333 * wrapH);
-      setRowBottoms([`${b0}px`, `${b1}px`, '0px']);
-    };
-    compute();
-    const ro = new ResizeObserver(compute);
-    if (wrapRef.current) ro.observe(wrapRef.current);
-    return () => ro.disconnect();
-  }, []);
-
-  // The hanging item (store tote) is placed on a nail at the shelf's left edge,
-  // not in the product rows — pull it out before grouping so it doesn't also
-  // render in a row. It only exists in the featured aisle, so `find` scopes it.
-  const hangingItem = aisle.products.find(p => p.placement === 'hanging-left');
-
-  // Group products by row (excluding any hanging item)
-  const rows = [[], [], []];
-  aisle.products.forEach(p => {
-    if (p.placement === 'hanging-left') return;
-    const row = p.shelfPosition?.row ?? 0;
-    if (row < 3) rows[row].push(p);
-  });
-
-  return (
-    <div
-      className="shelf-unit"
-      ref={wrapRef}
-      style={{
-        top: '140px',
-        bottom: 'calc(16.5% - 40px)',
-      }}
-    >
-      <div className="shelf-cabinet">
-        <div className="shelf-outline" />
-        <div className="shelf-back" />
-        <div className="shelf-panel-left" />
-        <div className="shelf-panel-right" />
-        <div className="shelf-top-beam" />
-        {PLANK_PCT.map((b, i) => (
-          <div key={i} className={`shelf-plank${i === PLANK_PCT.length - 1 ? ' shelf-plank-bottom' : ''}`} style={{ bottom: b }} />
-        ))}
-        <div className="shelf-content">
-          {rows.map((row, ri) => (
-            <ShelfStock key={ri} stock={SHELF_STOCK[aisle.id]?.[ri]} productCount={row.length} bottom={rowBottoms[ri]} />
-          ))}
-          {rows.map((row, ri) => (
-            <div
-              key={ri}
-              className="shelf-product-row"
-              // The spice-rack preview fills its full 220px wrapper width, so the
-              // Ingredients row uses gap:0 to set the racks flush side by side,
-              // and scales down 5% so the whole flush row fits the cabinet.
-              style={{
-                bottom: rowBottoms[ri],
-                gap: aisle.id === 'ingredients' ? 0 : undefined,
-                transform: aisle.id === 'ingredients' ? 'scale(0.87)' : undefined,
-                transformOrigin: 'center bottom',
-              }}
-            >
-              {row.map((product) => (
-                <ShelfProduct
-                  key={product.id}
-                  product={product}
-                  index={aisle.products.indexOf(product)}
-                  isOpen={openId === product.id}
-                  isBrowsing={isBrowsing}
-                  onOpen={onOpen}
-                  onRegisterRef={onRegisterItemRef}
-                />
-              ))}
-            </div>
-          ))}
-        </div>
-        {hangingItem && (
-          // Store tote hung from a nail on the shelf's left edge. Anchored to
-          // .shelf-cabinet (see ShelfBackground.css), so it tracks the shelf's
-          // responsive left edge at every viewport width. The nail renders
-          // first so it shows behind the handles. Its framing is in shelfFrames.js.
-          <div className="shelf-hanging-item">
-            <div className="shelf-nail" />
-            <ShelfProduct
-              product={hangingItem}
-              index={aisle.products.indexOf(hangingItem)}
-              isOpen={openId === hangingItem.id}
-              isBrowsing={isBrowsing}
-              onOpen={onOpen}
-              onRegisterRef={onRegisterItemRef}
-            />
-          </div>
-        )}
-      </div>
-    </div>
   );
 }
 

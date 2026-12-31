@@ -324,10 +324,6 @@ export const AISLES = [
     num: '03',
     color: '#F4C542',
     products: [
-      // Decorative, non-clickable spice-rack duplicates spread across the top
-      // shelf for visual fluff (the real interactive rack sits in the middle).
-      { id: 'spice-rack-decor-1', decorative: true, title: 'Spice Rack', previewImage: '/models/spice_rack_preview.png', shelfPosition: { row: 0, col: 0 } },
-      { id: 'spice-rack-decor-2', decorative: true, title: 'Spice Rack', previewImage: '/models/spice_rack_preview.png', shelfPosition: { row: 0, col: 1 } },
       {
         // ── The Spice Rack ──────────────────────────────────────────────
         // One focusable product. On the shelf it shows a single jar (the rack
@@ -342,7 +338,8 @@ export const AISLES = [
           'Everything I cook with. Hover a jar to see what it is, or click it ' +
           'to see where I\'ve used it.',
         tech: [],
-        shelfPosition: { row: 0, col: 2 }, // centered among the decorative duplicates
+        shelfPosition: { row: 0, col: 0 },
+        fillsRow: true, // dimmed copies fill the rest of its shelf
 
         // Shelf icon — a 2D preview image of the rack. Clicking it opens the
         // interactive 3D spice rack (SpiceRackFocus). The jar GLB is used only
@@ -405,9 +402,6 @@ export const AISLES = [
           { id: 'git', name: 'Git', type: 'TOOL', contentsColor: '#A52A1E', url: 'https://git-scm.com', blurb: 'The undo button for everything I make.', usedIn: ['Everything'], rackSlot: { row: 2, col: 4 }, labelTexture: '/models/spices/label_git.webp', lidTexture: '/models/spices/lid_git.webp' },
         ],
       },
-      // Decorative duplicates (right of the real rack) — see the two on the left above.
-      { id: 'spice-rack-decor-3', decorative: true, title: 'Spice Rack', previewImage: '/models/spice_rack_preview.png', shelfPosition: { row: 0, col: 3 } },
-      { id: 'spice-rack-decor-4', decorative: true, title: 'Spice Rack', previewImage: '/models/spice_rack_preview.png', shelfPosition: { row: 0, col: 4 } },
     ],
   },
   {
