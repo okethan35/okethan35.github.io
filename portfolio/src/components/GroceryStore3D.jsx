@@ -5,6 +5,7 @@ import CheckoutContact from './CheckoutContact';
 import ItemModal from './ItemModal';
 import OpenedProduct from './OpenedProduct';
 import ShelfProduct from './ShelfProduct';
+import ShelfStock from './ShelfStock';
 import SpiceRackView from './SpiceRackView';
 import { getLanding, getShelfFrame } from '../data/shelfFrames';
 import { prefersReducedMotion } from '../utils/deviceDetection';
@@ -14,6 +15,7 @@ import { textOn } from '../utils/textColor';
 import { useEscape } from '../utils/useEscape';
 import './GroceryStore3D.css';
 import { AISLES } from '../data/aisles.js';
+import { SHELF_STOCK } from '../data/shelfStock';
 
 /**
  * GroceryStore3D — Illustrated grocery store shelf experience.
@@ -132,6 +134,9 @@ function ShelfUnit({ aisle, openId, isBrowsing, onOpen, onRegisterItemRef }) {
           <div key={i} className={`shelf-plank${i === PLANK_PCT.length - 1 ? ' shelf-plank-bottom' : ''}`} style={{ bottom: b }} />
         ))}
         <div className="shelf-content">
+          {rows.map((row, ri) => (
+            <ShelfStock key={ri} stock={SHELF_STOCK[aisle.id]?.[ri]} productCount={row.length} bottom={rowBottoms[ri]} />
+          ))}
           {rows.map((row, ri) => (
             <div
               key={ri}

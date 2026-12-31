@@ -9,8 +9,8 @@
 | `cereal_box_boardify.glb` | Boardify | 218 KB | 2048² | Final |
 | `cereal_box_kaylin.glb` | Kaylin Tran | 178 KB | 2048² | New art, waiting for approval |
 | `cereal_box_tunnl_vision.glb` | Tunnl Vision | 216 KB | 2048² | Waiting for approval |
-| `carton_flute.glb` | Flute Technologies | 130 KB | 2048² | Waiting for approval |
-| `carton_bionics_lab.glb` | UCLA Bionics Lab | 150 KB | 2048² | Waiting for approval |
+| `carton_flute.glb` | Flute Technologies | 130 KB | 2048² | Final |
+| `carton_bionics_lab.glb` | UCLA Bionics Lab | 150 KB | 2048² | Final |
 | `tote_bag_grocery_store.glb` | This site | 2.8 MB | 4096² and 2048² | Final, needs optimizing |
 | `spice_jar.glb` | 15 jars | 70 KB | Swapped per jar | Final |
 
@@ -103,3 +103,10 @@ For scale, placement and hanging items, copy the settings of a similar product i
 
 Keep textures at 2048² and in WebP. If a re-exported model still looks old,
 hard-reload with the browser cache disabled.
+
+## Shelf stock
+
+The groceries around Ethan's products are images only. Their art is
+`portfolio/art/stock/stock.html`, and `src/data/shelfStock.js` says which shelf gets what.
+After changing the art, run `npm run stock` with the dev server running, then bump
+`STOCK_VERSION`. Keep brand names and claims about Ethan off them.

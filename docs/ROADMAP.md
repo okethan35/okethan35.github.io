@@ -84,9 +84,9 @@ The 4.7-second entrance stays: Ethan likes it.
 3. [x] **Storefront.** It now sits on a tiled street with a sidewalk, two window
        displays and a "Come on in" cue. The store was redrawn to match, and the doors
        open onto stocked shelves.
-4. [ ] **Empty shelves.** Experience has one box alone on its bottom shelf and
-       Ingredients has two bare shelves. Fill
-       them with decorative stock or use shorter cabinets.
+4. [x] **Empty shelves.** Everyday groceries fill every shelf around Ethan's products, made
+       the same way so they blend in. Only the name tags show what opens. Each aisle sells one
+       kind of thing: cereal, milk and juice, pantry goods.
 5. [ ] **Spice rack preview.** The shelf image is blurry, has visible background
        squares and doesn't match the real rack. Render it from the actual 3D rack.
 6. [x] **Shelf labels.** Each product has a name tag on the shelf edge.
@@ -106,8 +106,8 @@ do (see [3D_MODELS.md](3D_MODELS.md)). Every face needs art, since boxes turn.
 | 1 | Boardify | Cereal box | No | [Built](design_specs/boardify-box.md) | |
 | 2 | Tunnl Vision | Cereal box | No | [Built](design_specs/tunnl-vision-box.md) | Ethan's approval |
 | 3 | hubIQ | Carton | No | Not written | Duties, dates, branding |
-| 4 | Flute Technologies | Carton | No | [Built](design_specs/experience-flute-carton.md) | Ethan's approval |
-| 5 | UCLA Bionics Lab | Carton | No | [Built](design_specs/experience-bionics-lab-carton.md) | Ethan's approval |
+| 4 | Flute Technologies | Carton | No | [Built](design_specs/experience-flute-carton.md) | |
+| 5 | UCLA Bionics Lab | Carton | No | [Built](design_specs/experience-bionics-lab-carton.md) | |
 | 6 | UCLA Law School | Carton | No | [Ready](design_specs/experience-ucla-law-carton.md) | End date |
 | 7 | Break Through Tech | Carton | No | [Ready](design_specs/experience-btt-carton.md) | Keep it? It's not on the latest resume |
 | 8 | UCLA + OCC | Diploma box | Yes | [Ready](design_specs/experience-ucla-diploma.md) | |
@@ -129,7 +129,7 @@ this roadmap follows July.
 3. Do the carton family next, then the diploma box.
 
 **Done when** every clickable product has its own art on every side, and the Ethan box
-appears only as About the Maker and its decorative copy.
+appears only as About the Maker.
 
 ## Phase 4: Polish
 

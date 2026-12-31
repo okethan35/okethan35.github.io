@@ -174,46 +174,6 @@ export const AISLES = [
         // omitted; the modal's CTA is the live production site instead.
         liveUrl: 'https://kaylin-portfolio.vercel.app',
       },
-      {
-        // Decorative — second Dayger facing (visual fluff only, not clickable).
-        // Was project-4; kept as the non-interactive duplicate of project-3.
-        // Decorative copy: trimmed art, dimmed and not clickable.
-        id: 'project-4',
-        decorative: true,
-        title: 'Dayger',
-        subtitle: 'Six agents plan your morning',
-        color: '#F0544F',
-        shelfPosition: { row: 2, col: 1 },
-        previewImage: '/models/sprites/decor_dayger.webp', // alpha-trimmed via scripts/trim-sprite.mjs
-        previewScale: 0.6,
-        previewOffsetY: 0, // sit on the plank like the live-3D neighbors // match apparent size of live-3D shelf mates
-      },
-      {
-        // Decorative — second Boardify facing (visual fluff only, not clickable),
-        // sprite PNG for the same context-count reason as project-4 above.
-        id: 'boardify-decor',
-        decorative: true,
-        title: 'Boardify',
-        subtitle: 'Your Spotify as a boarding pass',
-        color: '#803125',
-        shelfPosition: { row: 1, col: 2 }, // fills the slot LuckyLi vacated
-        previewImage: '/models/sprites/decor_boardify.webp',
-        previewScale: 0.6,
-        previewOffsetY: 0, // sit on the plank like the live-3D neighbors
-      },
-      {
-        // Decorative — extra Ethan Tran brand facing so the bottom row stays
-        // full after LuckyLi's removal (owner, 2026-07-14).
-        id: 'ethan-decor',
-        decorative: true,
-        title: 'Ethan Tran',
-        subtitle: 'Built to Ship',
-        color: '#1FA9A4',
-        shelfPosition: { row: 2, col: 2 },
-        previewImage: '/models/sprites/decor_ethan.webp',
-        previewScale: 0.6,
-        previewOffsetY: 0,
-      },
     ],
   },
   {
