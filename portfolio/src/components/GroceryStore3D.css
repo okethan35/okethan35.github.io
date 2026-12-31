@@ -10,12 +10,7 @@
 :root {
   --shelf-item-scale: 1;
 }
-/* Narrow windows shrink the shelf items, and the hanging tote (--tote-scale) so it
-   doesn't cover the products beside it. */
 @media (max-width: 1100px) { :root { --shelf-item-scale: 0.80; } }
-@media (max-width: 1279px) { :root { --tote-scale: 0.80; } }
-@media (max-width: 1200px) { :root { --tote-scale: 0.70; } }
-@media (max-width: 1100px) { :root { --tote-scale: 0.58; } }
 /* Stepwise ~h/900 (calc can't produce a unitless vh ratio cross-browser). */
 @media (max-height: 899px) and (min-width: 1101px) { :root { --shelf-item-scale: 0.95; } }
 @media (max-height: 854px) and (min-width: 1101px) { :root { --shelf-item-scale: 0.90; } }

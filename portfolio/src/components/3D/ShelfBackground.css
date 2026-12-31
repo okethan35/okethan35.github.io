@@ -356,25 +356,16 @@
   pointer-events: none;
 }
 
-/* ------------------------------------------------------------------
-   HANGING ITEM (store tote) — pinned to the shelf cabinet's LEFT edge.
-   Anchored to .shelf-cabinet (inset:0 inside .shelf-unit, whose width is
-   --shelf-width centered), so it tracks the shelf's true left edge at
-   every viewport width with no viewport math. Rendered in ShelfUnit
-   (GroceryStore3D.jsx). Offsets below are visual-tuning knobs.
-   ------------------------------------------------------------------ */
+/* The store tote, hanging from a nail in the top shelf's front edge. It shrinks with the
+   boxes, so it covers about as much of the shelf in any window. The numbers times
+   --shelf-item-scale are places in its picture: the nail is 190px across and 61px down,
+   and the leaves reach 112px to the left of it. */
 .shelf-hanging-item {
+  --nail-x: max(12px, 124px * var(--shelf-item-scale) - (100vw - var(--shelf-width)) / 2);
   position: absolute;
-  /* Hung on the shelf's left side, overhanging onto the side wall. Anchored to
-     .shelf-cabinet, so it tracks the responsive left edge. The overhang is
-     generous on wide screens (big centered margins) and pulled in below via
-     media queries once the cabinet reaches its full width / drops to 92vw and the side
-     margin shrinks — otherwise the bag would cross the 100vw viewport clip.
-     Verified clean down to ~800px wide. */
-  left: -180px;
-  /* top offset compensates for anchorTopY raising the bag ~43px within the canvas
-     (done to clear the bottom clip), so the nail/bag keep their visual position. */
-  top: 65px;
+  /* In the side post, or as close to it as keeps the bag 12px inside the window */
+  left: calc(var(--nail-x) - 190px * var(--shelf-item-scale));
+  top: calc((1 - var(--plank)) * 100% - 10px - 61px * var(--shelf-item-scale));
   z-index: 11; /* above .shelf-outline (10) so the frame border doesn't clip it */
   pointer-events: none; /* the wrapper's own hitbox re-enables clicks */
 }
@@ -386,7 +377,7 @@
   position: absolute;
   /* Under the top of the handle's loop, which hangs on it. The tote's picture is drawn
      over it, and is clear there. */
-  top: calc(55px * var(--tote-scale, 1));
+  top: calc(61px * var(--shelf-item-scale) - 6px);
   left: 50%;
   transform: translateX(-50%);
   width: 12px;
@@ -396,17 +387,4 @@
     #6b625d 0%, var(--ink) 55%, #1a1210 100%);
   box-shadow: 2px 3px 2px var(--shade);
   z-index: 0;
-}
-
-/* Pull the overhang in as the cabinet's side margin shrinks, so the bag never
-   crosses the viewport's left edge. (Below ~1239px the cabinet is 92vw with only
-   ~4vw of side margin.) Order matters — smallest matching max-width wins. */
-@media (max-width: 1460px) {
-  .shelf-hanging-item { left: -120px; }
-}
-/* Below that, keep the bag 12px from the window edge. It starts 68px into its slot. */
-@media (max-width: 1279px) {
-  .shelf-hanging-item {
-    left: calc(12px - (100vw - var(--shelf-width)) / 2 - 68px * var(--tote-scale, 1));
-  }
 }

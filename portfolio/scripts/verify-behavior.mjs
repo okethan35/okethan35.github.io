@@ -478,6 +478,30 @@ Object.assign(tests, {
     check('sound comes back', await mute.getAttribute('aria-pressed'), 'true');
   },
 
+  async 'tote layout in any window'(page, check) {
+    for (const [width, height] of [[800, 600], [900, 1100], [1000, 700], [1200, 800], [1280, 600], [1280, 720], [1440, 900], [1920, 1080], [2560, 1440]]) {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(400);
+      const problems = await page.product('GROCERY STORE PORTFOLIO').evaluate((hit) => {
+        const box = (el) => el.getBoundingClientRect();
+        const slot = hit.parentElement.parentElement;
+        const [tote, cabinet, nail] = [box(hit), box(slot.closest('.shelf-cabinet')), box(document.querySelector('.shelf-nail'))];
+        const plank = box(slot.closest('.shelf-cabinet').querySelector('.shelf-plank'));
+        const products = [...document.querySelectorAll('.shelf-product-row [aria-label^="View "]')].slice(0, 5).map(box);
+        const scale = box(slot).width / 380;
+        const boxScale = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--shelf-item-scale'));
+        return Object.entries({
+          'cut off by the window': tote.left < 0,
+          'past the bottom of the shelf': tote.bottom > cabinet.bottom,
+          'nail is not in the top shelf': nail.top < plank.top - 1 || nail.bottom > plank.bottom + 1 || nail.left < cabinet.left,
+          'covers a product': products.some((p) => p.left < tote.right && p.right > tote.left && p.top < tote.bottom && p.bottom > tote.top),
+          'not in scale with the boxes': Math.abs(scale - boxScale) > 0.01,
+        }).filter(([, bad]) => bad).map(([name]) => name);
+      });
+      check(`${width}x${height}`, problems, []);
+    }
+  },
+
   async 'models that fail to download'(page, check) {
     await page.open('ETHAN TRAN', 2600);
     check('stills take over', [await page.isLive(), await page.locator('img[alt="ETHAN TRAN, front"]').count()], [false, 1]);

@@ -151,9 +151,9 @@ export default function ShelfUnit({ aisle, openId, isBrowsing, onOpen, onRegiste
         <Cabinet>
           <div className="shelf-content">{rows.map((row, ri) => renderRow(row, ri, 0))}</div>
           {hangingItem && (
-            // The store tote, on a nail at the shelf's left edge. The nail comes first so it
-            // shows behind the handles. Its framing is in shelfFrames.js.
-            <div className="shelf-hanging-item">
+            // The store tote, on a nail in the top shelf. The nail comes first so it shows
+            // behind the handles. Its framing is in shelfFrames.js.
+            <div className="shelf-hanging-item" style={{ '--plank': PLANKS[0] }}>
               <div className="shelf-nail" />
               {renderProduct(hangingItem)}
             </div>

@@ -16,8 +16,7 @@ const ShelfProduct = memo(function ShelfProduct({ product, index, isOpen, isBrow
   const isDecor = Boolean(product.decorative);
   const isActive = isHovered && isBrowsing;
 
-  // Row items shrink on short screens, the hanging tote on narrow ones (GroceryStore3D.css).
-  const itemScale = product.placement === 'hanging-left' ? 'var(--tote-scale, 1)' : 'var(--shelf-item-scale, 1)';
+  const itemScale = 'var(--shelf-item-scale, 1)'; // smaller in small windows (GroceryStore3D.css)
 
   // Hide the shelf copy while the product is open. The spice rack stays visible, since
   // it opens an overlay instead of zooming off the shelf.
