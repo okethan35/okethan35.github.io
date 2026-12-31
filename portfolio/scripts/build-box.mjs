@@ -4,6 +4,8 @@
  *   node scripts/build-box.mjs <name> [--out <folder to keep the six images in>]
  *
  * box.html has one <section> per side: #front, #back, #left, #right, #top, #bottom.
+ * With a #roof section it builds a milk carton, public/models/carton_<name>.glb. Cartons
+ * have #roof, #gable and #fin instead of #top.
  * Needs Playwright's Chromium, and Python with Pillow for build_cereal_box.py.
  */
 import { spawnSync } from 'node:child_process';
@@ -29,12 +31,14 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PAT
 const tab = await browser.newPage({ viewport: { width: 800, height: 1200 }, deviceScaleFactor: 2 });
 await tab.goto(pathToFileURL(page).href);
 await tab.evaluate(() => document.fonts.ready);
-for (const side of ['front', 'back', 'left', 'right', 'top', 'bottom']) {
+const carton = await tab.locator('#roof').count() > 0;
+const sides = ['front', 'back', 'left', 'right', 'bottom', ...(carton ? ['roof', 'gable', 'fin'] : ['top'])];
+for (const side of sides) {
   await tab.locator(`#${side}`).screenshot({ path: path.join(out, `${side}.png`) });
 }
 await browser.close();
 
 const python = process.platform === 'win32' ? 'python' : 'python3';
-const model = path.join(root, 'public', 'models', `cereal_box_${name}.glb`);
-const { status } = spawnSync(python, [path.join(root, 'scripts', 'build_cereal_box.py'), out, model], { stdio: 'inherit' });
+const model = path.join(root, 'public', 'models', `${carton ? 'carton' : 'cereal_box'}_${name}.glb`);
+const { status } = spawnSync(python, [path.join(root, 'scripts', 'build_cereal_box.py'), out, model, '--shape', carton ? 'carton' : 'box'], { stdio: 'inherit' });
 process.exit(status ?? 1);

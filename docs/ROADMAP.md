@@ -105,9 +105,9 @@ do (see [3D_MODELS.md](3D_MODELS.md)). Every face needs art, since boxes turn.
 |---|---|---|---|---|---|
 | 1 | Boardify | Cereal box | No | [Built](design_specs/boardify-box.md) | |
 | 2 | Tunnl Vision | Cereal box | No | [Built](design_specs/tunnl-vision-box.md) | Ethan's approval |
-| 3 | hubIQ | Carton | Yes | Not written | Duties, dates, branding |
-| 4 | Flute Technologies | Carton | No | [Ready](design_specs/experience-flute-carton.md) | |
-| 5 | UCLA Bionics Lab | Carton | No | [Ready](design_specs/experience-bionics-lab-carton.md) | |
+| 3 | hubIQ | Carton | No | Not written | Duties, dates, branding |
+| 4 | Flute Technologies | Carton | No | [Built](design_specs/experience-flute-carton.md) | Ethan's approval |
+| 5 | UCLA Bionics Lab | Carton | No | [Built](design_specs/experience-bionics-lab-carton.md) | Ethan's approval |
 | 6 | UCLA Law School | Carton | No | [Ready](design_specs/experience-ucla-law-carton.md) | End date |
 | 7 | Break Through Tech | Carton | No | [Ready](design_specs/experience-btt-carton.md) | Keep it? It's not on the latest resume |
 | 8 | UCLA + OCC | Diploma box | Yes | [Ready](design_specs/experience-ucla-diploma.md) | |
@@ -116,7 +116,7 @@ do (see [3D_MODELS.md](3D_MODELS.md)). Every face needs art, since boxes turn.
 Optional additions from the latest resume: [Customer Churn](design_specs/customer-churn-can.md)
 as a can, and **gocache**, the Go key-value store, which has no brief yet.
 
-The nine products need two new shapes: a carton and a diploma box. The June design doc
+The nine products need two new shapes: a carton (done) and a diploma box. The June design doc
 proposed coffee bags for jobs. The July content plan replaced them with cartons, and
 this roadmap follows July.
 

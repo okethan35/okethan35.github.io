@@ -1,0 +1,30 @@
+/* Shared by the Experience cartons. Each one sets --main, --deep and --pop. */
+@font-face { font-family: Bungee; src: url(fonts/bungee-400.woff2); }
+@font-face { font-family: Work; font-weight: 500; src: url(fonts/work-sans-500.woff2); }
+@font-face { font-family: Work; font-weight: 700; src: url(fonts/work-sans-700.woff2); }
+:root { --cream: #fff5e0; --ink: #2b1b17; }
+* { box-sizing: border-box; margin: 0; }
+body { background: #777; }
+section { position: relative; overflow: hidden; margin-bottom: 20px; font: 500 25px/1.32 Work; color: var(--ink); background: var(--cream); }
+svg { display: block; position: absolute; left: 0; top: 0; }
+text { font-family: Bungee; }
+h2 { font: 400 46px/1 Bungee; }
+b { font-weight: 700; }
+#front, #back { width: 695px; height: 747px; }
+#left, #right { width: 608px; height: 747px; }
+#roof { width: 695px; height: 365px; }
+#gable { width: 608px; height: 225px; }
+#fin { width: 573px; height: 78px; }
+#bottom { width: 695px; height: 608px; }
+
+#back, #right { padding: 40px 42px; }
+#back p { margin: 14px 0 22px; }
+.facts { border: 5px solid var(--ink); padding: 16px 20px 4px; background: #fff; }
+.facts h2 { font-size: 41px; padding-bottom: 10px; border-bottom: 14px solid var(--ink); }
+.facts div { display: flex; justify-content: space-between; gap: 20px; line-height: 43px; border-bottom: 2px solid var(--ink); }
+.facts .thick { border-bottom-width: 8px; }
+.facts div:last-child { border: 0; }
+
+#roof, #gable, #fin { background: var(--main); }
+#fin { border: solid var(--ink); border-width: 5px 0; background: var(--cream); display: flex; align-items: center; justify-content: center; font: 400 29px/1 Bungee; }
+#bottom { background: var(--main); color: var(--cream); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 14px; }

@@ -164,12 +164,23 @@ const tests = {
   async 'click during the zoom'(page, check) {
     await page.open('ETHAN TRAN', 350);
     await page.mouse.click(620, 440);
-    const looks = [];
-    const start = Date.now();
-    while (Date.now() - start < 2000) looks.push((await page.look()).toString('base64'));
-    const settled = looks.at(-1);
-    check('the turn is visible, not a jump', new Set(looks.slice(looks.length >> 2)).size > 4, true);
-    check('ends on one steady side', looks.at(-3) === settled, true);
+    // A turn draws a new picture for many frames. A jump draws one or two.
+    const framesDrawn = await page.evaluate(() => new Promise((resolve) => {
+      const start = performance.now();
+      let frames = 0;
+      let drawn = window.draws;
+      const tick = () => {
+        if (window.draws !== drawn) frames += 1;
+        drawn = window.draws;
+        if (performance.now() - start < 2000) requestAnimationFrame(tick);
+        else resolve(frames);
+      };
+      tick();
+    }));
+    check('the turn is visible, not a jump', framesDrawn > 4, true);
+    const settled = await page.look();
+    await page.waitForTimeout(300);
+    check('ends on one steady side', settled.equals(await page.look()), true);
     await page.shot('early-click');
   },
 

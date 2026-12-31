@@ -11,12 +11,17 @@ viewer's, facing the front. Top and bottom read from the front.
 Run with --sizes to print the size to draw each image at. For another shape, such as a
 carton, pass --size WIDTH HEIGHT DEPTH. The default matches the Dayger and Kaylin boxes,
 so the same modelScale (0.18) and modelRotation ([0, 0, 0]) work in aisles.js.
+
+--shape carton builds a milk carton of the same total height instead. It has no top, and
+needs three more images: roof (the front and back slopes), gable (the two ends) and fin
+(the strip along the top). Roof and gable are drawn as full rectangles, then cut to shape.
 """
 import argparse
 import io
 import json
 import struct
 import sys
+from math import hypot
 from pathlib import Path
 
 from PIL import Image
@@ -43,6 +48,86 @@ def layout(w, h, d):
         'top': (back, BLEED, pw, pd),
         'bottom': (front, middle + ph + pad, pw, pd),
     }
+
+
+def rectangles(size, rects):
+    """A plain box: (image, normal, corners, uv corners) for each face."""
+    return [(name, normal, points, rect_uvs(rects[name]))
+            for name, (normal, points) in corners(*size).items()]
+
+
+def rect_uvs(rect, top=1):
+    """The image's corners, in the same order as corners(). top narrows the upper edge."""
+    x, y, w, h = rect
+    inset = w * (1 - top) / 2
+    return [(x + inset, y), (x, y + h), (x + w, y + h), (x + w - inset, y)]
+
+
+# Milk carton, in the same units as the box: 8 wide and 12 tall.
+CARTON_W, CARTON_D, CARTON_BODY, CARTON_RISE, CARTON_FIN = 8, 7, 8.6, 2.5, 0.9
+CARTON_RIDGE, CARTON_FOLD = 6.6, 0.24  # the fin's width and thickness
+
+
+def carton_layout():
+    slope = hypot((CARTON_D - CARTON_FOLD) / 2, CARTON_RISE)
+    end = hypot((CARTON_W - CARTON_RIDGE) / 2, CARTON_RISE)
+    pad = 2 * BLEED
+    scale = (ATLAS - 3 * pad) / (2 * CARTON_W + CARTON_D)
+    w, d, h, slope, end, ridge, fin = (
+        int(side * scale) for side in (CARTON_W, CARTON_D, CARTON_BODY, slope, end, CARTON_RIDGE, CARTON_FIN))
+    second, third, low = BLEED + d + pad, BLEED + d + pad + w + pad, BLEED + h + pad
+    return {
+        'left': (BLEED, BLEED, d, h),
+        'front': (second, BLEED, w, h),
+        'back': (third, BLEED, w, h),
+        'right': (BLEED, low, d, h),
+        'roof': (second, low, w, slope),
+        'gable': (second, low + slope + pad, d, end),
+        'fin': (second, low + slope + pad + end + pad, ridge, fin),
+        'bottom': (third, low, w, d),
+    }
+
+
+def carton_faces(rects):
+    x, z = CARTON_W / 2, CARTON_D / 2
+    ridge, fold = CARTON_RIDGE / 2, CARTON_FOLD / 2
+    top = (CARTON_BODY + CARTON_RISE + CARTON_FIN) / 2
+    bottom, eave, seam = -top, -top + CARTON_BODY, top - CARTON_FIN
+    body = corners(CARTON_W, CARTON_BODY, CARTON_D)
+    drop = (bottom + eave) / 2
+    faces = []
+    for name in ('front', 'back', 'left', 'right', 'bottom'):
+        normal, points = body[name]
+        faces.append((name, normal, [(a, b + drop, c) for a, b, c in points], rect_uvs(rects[name])))
+    run = z - fold
+    slope = hypot(run, CARTON_RISE)
+    side = x - ridge
+    end = hypot(side, CARTON_RISE)
+    for sign in (1, -1):  # front and right, then back and left
+        faces += [
+            ('roof', (0, run / slope, sign * CARTON_RISE / slope),
+             [(-sign * ridge, seam, sign * fold), (-sign * x, eave, sign * z),
+              (sign * x, eave, sign * z), (sign * ridge, seam, sign * fold)],
+             rect_uvs(rects['roof'], ridge / x)),
+            ('gable', (sign * CARTON_RISE / end, side / end, 0),
+             [(sign * ridge, seam, sign * fold), (sign * x, eave, sign * z),
+              (sign * x, eave, -sign * z), (sign * ridge, seam, -sign * fold)],
+             rect_uvs(rects['gable'], fold / z)),
+            ('fin', (0, 0, sign),
+             [(-sign * ridge, top, sign * fold), (-sign * ridge, seam, sign * fold),
+              (sign * ridge, seam, sign * fold), (sign * ridge, top, sign * fold)],
+             rect_uvs(rects['fin'])),
+            # The fin's thin ends take the color at the edge of its image.
+            ('fin', (sign, 0, 0),
+             [(sign * ridge, top, sign * fold), (sign * ridge, seam, sign * fold),
+              (sign * ridge, seam, -sign * fold), (sign * ridge, top, -sign * fold)],
+             rect_uvs((*rects['fin'][:2], 2, rects['fin'][3]))),
+        ]
+    x0, y0, width, _ = rects['fin']
+    faces.append(('fin', (0, 1, 0),
+                  [(-ridge, top, -fold), (-ridge, top, fold), (ridge, top, fold), (ridge, top, -fold)],
+                  rect_uvs((x0, y0, width, 2))))
+    return faces
 
 
 def corners(w, h, d):
@@ -92,14 +177,13 @@ def build_atlas(folder, rects):
     return data.getvalue()
 
 
-def build_glb(size, rects, texture):
+def build_glb(faces, texture):
     positions, normals, uvs, indices = [], [], [], []
-    for name, (normal, points) in corners(*size).items():
-        x, y, w, h = rects[name]
+    for _, normal, points, spots in faces:
         start = len(positions)
         positions += points
         normals += [normal] * 4
-        uvs += [(u / ATLAS, v / ATLAS) for u, v in ((x, y), (x, y + h), (x + w, y + h), (x + w, y))]
+        uvs += [(u / ATLAS, v / ATLAS) for u, v in spots]
         indices += [start + i for i in (0, 1, 2, 0, 2, 3)]
 
     def floats(rows):
@@ -113,7 +197,7 @@ def build_glb(size, rects, texture):
         views.append(view | {'target': target} if target else view)
         binary += chunk + b'\0' * (-len(chunk) % 4)
 
-    half = [side / 2 for side in size]
+    axes = list(zip(*positions))
     count = len(positions)
     gltf = {
         'asset': {'version': '2.0', 'generator': 'build_cereal_box.py'},
@@ -131,7 +215,7 @@ def build_glb(size, rects, texture):
         'images': [{'name': 'atlas', 'mimeType': 'image/webp', 'bufferView': 4}],
         'accessors': [
             {'bufferView': 0, 'componentType': 5126, 'count': count, 'type': 'VEC3',
-             'min': [-side for side in half], 'max': half},
+             'min': [min(axis) for axis in axes], 'max': [max(axis) for axis in axes]},
             {'bufferView': 1, 'componentType': 5126, 'count': count, 'type': 'VEC3'},
             {'bufferView': 2, 'componentType': 5126, 'count': count, 'type': 'VEC2'},
             {'bufferView': 3, 'componentType': 5123, 'count': len(indices), 'type': 'SCALAR'},
@@ -148,15 +232,17 @@ def build_glb(size, rects, texture):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('art', nargs='?', type=Path, help='folder with the six images')
+    parser.add_argument('art', nargs='?', type=Path, help='folder with the images')
     parser.add_argument('output', nargs='?', type=Path, help='the .glb to write')
     parser.add_argument('--size', nargs=3, type=float, default=(8, 12, 2.5), metavar=('W', 'H', 'D'))
+    parser.add_argument('--shape', choices=('box', 'carton'), default='box')
     parser.add_argument('--sizes', action='store_true', help='print the size of each image and stop')
     args = parser.parse_args()
     if min(args.size) <= 0:
         parser.error('--size needs three positive numbers')
 
-    rects = layout(*args.size)
+    carton = args.shape == 'carton'
+    rects = carton_layout() if carton else layout(*args.size)
     if args.sizes:
         for name, (_, _, w, h) in rects.items():
             print(f'{name:<7}{w} x {h}')
@@ -164,7 +250,8 @@ def main():
     if not args.art or not args.output:
         parser.error('give the art folder and the output file, or --sizes')
 
-    glb = build_glb(args.size, rects, build_atlas(args.art, rects))
+    faces = carton_faces(rects) if carton else rectangles(args.size, rects)
+    glb = build_glb(faces, build_atlas(args.art, rects))
     args.output.write_bytes(glb)
     print(f'Wrote {args.output} ({len(glb) / 1024:.0f} KB)')
     if len(glb) > MAX_KB * 1024:

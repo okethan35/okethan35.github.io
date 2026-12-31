@@ -242,27 +242,26 @@ export const AISLES = [
       },
       {
         // Facts: CONTENT_FACTS.md "Professional experience" — Flute Technologies.
-        // TODO: no custom box art exists yet — reusing the generic
-        // ethan_cereal_box.glb placeholder (see bionics-lab comment above for
-        // why modelPath is used throughout this aisle).
+        // Box art: art/flute/box.html, built with scripts/build-box.mjs.
         id: 'flute-tech',
         title: 'FLUTE TECHNOLOGIES',
         // End date extended per owner (2026-07-14): internship ran through Jan 2026.
         subtitle: 'Full-Stack Intern · Jul 2025 to Jan 2026 · Remote',
-        color: '#1FA9A4',
+        color: '#BC7E01',
         description:
-          'I worked on both the frontend and the backend and got them talking ' +
-          'to each other. I also cleaned up and sped up older code, fixed ' +
-          'bugs and worked with the designers so everything looked like it ' +
-          'came from one place.',
+          'Flute is the app that buys you drinks. I worked on both the ' +
+          'frontend and the backend and got them talking to each other. I ' +
+          'also cleaned up and sped up older code, fixed bugs and worked with ' +
+          'the designers so everything looked like it came from one place.',
         tech: ['Full-Stack', 'Frontend', 'Backend', 'UI/UX'],
         shelfPosition: { row: 0, col: 1 },
-        modelPath: '/models/ethan_cereal_box.glb',
-        modelScale: 0.06,
-        modelRotation: [0, 180, 0],
+        modelPath: '/models/carton_flute.glb',
+        modelScale: 0.18,
+        modelRotation: [0, 0, 0],
       },
       {
         // Facts: CONTENT_FACTS.md "Professional experience" — UCLA Bionics Lab.
+        // Box art: art/bionics_lab/box.html, built with scripts/build-box.mjs.
         id: 'bionics-lab',
         title: 'UCLA BIONICS LAB',
         subtitle: 'Research Assistant · Mar 2025 to Dec 2025',
@@ -273,18 +272,9 @@ export const AISLES = [
           'stroke patients to collect that data.',
         tech: ['Python', 'Data Preprocessing', 'Machine Learning'],
         shelfPosition: { row: 0, col: 2 },
-        // TODO: no custom "milk carton" box art exists yet for roles (see
-        // PORTFOLIO_CONTENT_PLAN.md product-type table) — reusing the generic
-        // ethan_cereal_box.glb placeholder, same as the FEATURED aisle
-        // placeholders. Also empirically required: a no-modelPath ProductBox
-        // in this aisle's row 0 renders with its top ~46px hidden behind the
-        // fixed nav sign at all tested viewport sizes (1280x720/1600x900/
-        // 1920x1080) — the 3D box render has enough headroom in-frame to
-        // clear the nav, so modelPath is used for every product here.
-        // Design spec for real label art lives under docs/design_specs/.
-        modelPath: '/models/ethan_cereal_box.glb',
-        modelScale: 0.06,
-        modelRotation: [0, 180, 0],
+        modelPath: '/models/carton_bionics_lab.glb',
+        modelScale: 0.18,
+        modelRotation: [0, 0, 0],
         // githubUrl intentionally omitted per owner (2026-07-14) — the
         // bionics-lab repo link is not shown on the site.
       },
@@ -310,7 +300,7 @@ export const AISLES = [
       {
         // Facts: CONTENT_FACTS.md "Professional experience" — Break Through Tech.
         // TODO: no custom box art exists yet — reusing the generic
-        // ethan_cereal_box.glb placeholder (see bionics-lab comment above).
+        // ethan_cereal_box.glb placeholder.
         id: 'break-through-tech',
         title: 'BREAK THROUGH TECH',
         subtitle: 'Student Assistant · Sep 2024 to Jun 2025',
@@ -348,7 +338,7 @@ export const AISLES = [
       {
         // Facts: CONTENT_FACTS.md "Education".
         // TODO: no custom "diploma box" art exists yet — reusing the generic
-        // ethan_cereal_box.glb placeholder (see bionics-lab comment above).
+        // ethan_cereal_box.glb placeholder.
         id: 'education',
         title: 'UCLA + OCC',
         subtitle: 'B.A. Linguistics & CS · A.S. Computer Science',

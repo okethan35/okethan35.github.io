@@ -37,7 +37,9 @@ come from here. Do not invent anything; missing data = `TODO:` comment.**
 - **Flute Technologies** — Full Stack Intern, remote, Jul 2025 – Jan 2026.
   Frontend+backend integration; refactored/optimized existing codebase;
   UI/UX consistency with product designers; features, bug fixes, workflow
-  polish.
+  polish. The company is Flute Technologies Inc. in Los Angeles, maker of the Flute
+  Drinks app (cash back on drinks). Tagline: "The App That Buys You Drinks"
+  (https://flutedrinks.com).
 - **UCLA Bionics Lab** — Research Assistant, Mar 2025 – Dec 2025. Past role. Python
   scripts for data preprocessing feeding ML models analyzing patient data;
   assisted experiments with stroke patients (data collection).

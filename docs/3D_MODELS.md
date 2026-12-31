@@ -9,6 +9,8 @@
 | `cereal_box_boardify.glb` | Boardify | 218 KB | 2048² | Final |
 | `cereal_box_kaylin.glb` | Kaylin Tran | 178 KB | 2048² | New art, waiting for approval |
 | `cereal_box_tunnl_vision.glb` | Tunnl Vision | 216 KB | 2048² | Waiting for approval |
+| `carton_flute.glb` | Flute Technologies | 130 KB | 2048² | Waiting for approval |
+| `carton_bionics_lab.glb` | UCLA Bionics Lab | 150 KB | 2048² | Waiting for approval |
 | `tote_bag_grocery_store.glb` | This site | 2.8 MB | 4096² and 2048² | Final, needs optimizing |
 | `spice_jar.glb` | 15 jars | 70 KB | Swapped per jar | Final |
 
@@ -63,6 +65,15 @@ The default is 8 × 12 × 2.5, the same as the Dayger and Kaylin boxes, so use
 `modelScale: 0.18` and `modelRotation: [0, 0, 0]`. For another shape, add
 `--size WIDTH HEIGHT DEPTH`. The Ethan box is larger and faces backwards, so its scale
 and rotation don't carry over.
+
+### Milk cartons
+
+Jobs in the Experience aisle are milk cartons. Copy `portfolio/art/flute/` and run the
+same command. A `#roof` section in `box.html` makes it a carton, saved as
+`carton_<name>.glb`. Cartons have `#roof`, `#gable` and `#fin` instead of `#top`, and
+share their fonts and sizes through `art/carton.css`. The roof and gable are cut to a
+slope, so keep their text near the middle. Use `modelScale: 0.18` and
+`modelRotation: [0, 0, 0]`.
 
 ## Source files
 

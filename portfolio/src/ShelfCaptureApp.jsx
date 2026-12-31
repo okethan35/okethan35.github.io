@@ -3,6 +3,8 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Clone, useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 
+const BOX_FRONT = 0.2; // cereal box fronts sit at most this far forward
+
 /**
  * Dev-only page (?capture=shelf) that renders one product exactly as it sits on the
  * shelf. scripts/capture-sprites.mjs photographs it; visitors only see the picture.
@@ -13,11 +15,16 @@ function ShelfModel({ modelPath, scale, rotY, anchorTopY }) {
   const gl = useThree((state) => state.gl);
   const frames = useRef(0);
 
-  const offset = useMemo(() => {
+  const { offset, z } = useMemo(() => {
     const box = new THREE.Box3().setFromObject(scene);
     const center = box.getCenter(new THREE.Vector3());
-    return [-center.x, anchorTopY == null ? -box.min.y : -box.max.y, -center.z];
-  }, [scene, anchorTopY]);
+    const front = ((box.max.z - box.min.z) / 2) * scale;
+    return {
+      offset: [-center.x, anchorTopY == null ? -box.min.y : -box.max.y, -center.z],
+      // Stand deep products behind the plank's edge, or it cuts off their front.
+      z: anchorTopY == null && front > BOX_FRONT ? -front : 0,
+    };
+  }, [scene, anchorTopY, scale]);
 
   useEffect(() => {
     const anisotropy = Math.min(8, gl.capabilities.getMaxAnisotropy());
@@ -34,7 +41,7 @@ function ShelfModel({ modelPath, scale, rotY, anchorTopY }) {
   });
 
   return (
-    <group position={[0, anchorTopY ?? 0, 0]} rotation={[0, (rotY * Math.PI) / 180, 0]} scale={scale}>
+    <group position={[0, anchorTopY ?? 0, z]} rotation={[0, (rotY * Math.PI) / 180, 0]} scale={scale}>
       <Clone object={scene} position={offset} />
     </group>
   );
