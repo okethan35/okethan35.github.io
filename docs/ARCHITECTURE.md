@@ -47,7 +47,7 @@ A product renders in one of three ways:
 5. Closing stops any zoom in progress, turns the product to the front and flies it
    back. The shelf image returns in the same tick the card disappears.
 
-If 3D is missing, slow or crashes, the front and back stills turn instead.
+If 3D is missing, slow or crashes, the front and back stills flip over like a card instead.
 
 `utils/openedLayout.js` sizes the product and its panel to the window so they never
 overlap. It needs `openedSize` from `shelfFrames.js`.

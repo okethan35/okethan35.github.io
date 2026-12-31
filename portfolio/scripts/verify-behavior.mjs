@@ -272,6 +272,22 @@ const tests = {
     await page.open('ETHAN TRAN', 1800);
     const front = await page.look();
     await page.shot('stills-open');
+    // Half way through a turn the card is narrower than it is face on.
+    const flips = () => page.evaluate(() => new Promise((resolve) => {
+      const card = document.querySelector('img[alt$=", front"], img[alt$=", back"]');
+      const fullWidth = card.getBoundingClientRect().width;
+      let narrowest = fullWidth;
+      const start = performance.now();
+      const tick = () => {
+        narrowest = Math.min(narrowest, card.getBoundingClientRect().width);
+        if (performance.now() - start < 900) requestAnimationFrame(tick);
+        else resolve(narrowest < fullWidth * 0.7);
+      };
+      [...document.querySelectorAll('button')].find((b) => /Turn it around/.test(b.textContent)).click();
+      tick();
+    }));
+    check('flips over like a card', [await flips(), await page.locator('img[alt$=", back"]').count()], [true, 1]);
+    check('and back again', [await flips(), await page.locator('img[alt$=", front"]').count()], [true, 1]);
     await page.mouse.click(1600 * CENTER_X, 450);
     await page.waitForTimeout(TURN_MS);
     const rear = await page.look();

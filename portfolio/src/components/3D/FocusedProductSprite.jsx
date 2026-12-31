@@ -1,35 +1,48 @@
 import { memo, useState } from 'react';
 import { getLanding, getShelfFrame, getStillUrl } from '../../data/shelfFrames';
+import { prefersReducedMotion } from '../../utils/deviceDetection';
+
+const PERSPECTIVE = 1072; // px; the 3D camera's view of the same 1000px-tall card
 
 /**
- * Front and back stills of an opened product, crossfaded as it turns. The shelf image,
+ * Front and back stills of an opened product, turned over like a card. The shelf image,
  * which is always loaded by now, stands in until the front arrives.
  */
 const FocusedProductSprite = memo(function FocusedProductSprite({ product, rotationAngle = 0 }) {
   const [loaded, setLoaded] = useState({ front: false, back: false });
-  const normalized = ((rotationAngle % 360) + 360) % 360;
-  const isBackFacing = normalized > 90 && normalized < 270;
-  const shown = isBackFacing && loaded.back ? 'back' : 'front';
+  // Rests on a side, never edge-on, and waits for the back before showing it.
+  const halfTurns = Math.round(rotationAngle / 180);
+  const isBackFacing = halfTurns % 2 !== 0 && loaded.back;
+  const angle = isBackFacing ? halfTurns * 180 : Math.round(rotationAngle / 360) * 360;
+  const shown = isBackFacing ? 'back' : 'front';
 
   return (
-    <>
-      {!loaded.front && shown === 'front' && <ShelfStandIn product={product} />}
-      {['front', 'back'].map((view) => (
-        <img
-          key={view}
-          src={getStillUrl(product, view)}
-          alt={view === shown && loaded[view] ? `${product.title}, ${view}` : ''}
-          draggable={false}
-          onLoad={() => setLoaded((current) => ({ ...current, [view]: true }))}
-          className="absolute inset-0 w-full h-full object-contain pointer-events-none select-none"
-          style={{
-            opacity: view === shown && loaded[view] ? 1 : 0,
-            // No fade for the first image: it replaces the stand-in at once.
-            transition: loaded.front && loaded.back ? 'opacity 0.3s ease-in-out' : 'none',
-          }}
-        />
-      ))}
-    </>
+    <div className="absolute inset-0 pointer-events-none select-none" style={{ perspective: `${PERSPECTIVE}px` }}>
+      <div
+        className="absolute inset-0"
+        style={{
+          transform: `rotateY(${angle}deg)`,
+          transformStyle: 'preserve-3d',
+          transition: prefersReducedMotion() ? 'none' : 'transform 0.6s cubic-bezier(0.45, 0, 0.55, 1)',
+        }}
+      >
+        {!loaded.front && <ShelfStandIn product={product} />}
+        {['front', 'back'].map((view) => (
+          <img
+            key={view}
+            src={getStillUrl(product, view)}
+            alt={view === shown && loaded[view] ? `${product.title}, ${view}` : ''}
+            draggable={false}
+            onLoad={() => setLoaded((current) => ({ ...current, [view]: true }))}
+            className="absolute inset-0 w-full h-full object-contain backface-hidden"
+            style={{
+              opacity: loaded[view] ? 1 : 0,
+              transform: view === 'back' ? 'rotateY(180deg)' : 'none',
+            }}
+          />
+        ))}
+      </div>
+    </div>
   );
 });
 
@@ -44,7 +57,7 @@ function ShelfStandIn({ product }) {
       src={getStillUrl(product, 'shelf')}
       alt=""
       draggable={false}
-      className="absolute left-1/2 top-1/2 max-w-none pointer-events-none select-none"
+      className="absolute left-1/2 top-1/2 max-w-none backface-hidden"
       style={{
         width: frame.width / scale,
         height: frame.height / scale,
