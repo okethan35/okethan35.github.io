@@ -56,6 +56,7 @@ come from here. Do not invent anything; missing data = `TODO:` comment.**
 
 - **Sous Chef**: started 2023, now a past role (2026-12-29). TODO: end date,
   kitchen name, duties.
+- **Break Through Tech** is off the shelf (2026-12-31). It isn't on the latest resume.
 - **LuckyLi** is off the shelf (2026-07-14). The project is real; see Projects.
 - **UCLA Bionics Lab**: do NOT link the bionics-lab GitHub repo (2026-07-14).
 - **Skill ratings**: the spice jars used to show a 1–5 "potency" and years of use.

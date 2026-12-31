@@ -1,5 +1,7 @@
 # Design Spec — Break Through Tech (experience carton)
 
+> **Status (2026-12-31):** off the shelf per the owner. Spec kept for a possible return.
+
 ## 1. Asset identity
 
 - **Product id:** `TODO:` (not yet added to `aisles.js` — proposed

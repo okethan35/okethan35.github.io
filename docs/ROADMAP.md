@@ -109,9 +109,8 @@ do (see [3D_MODELS.md](3D_MODELS.md)). Every face needs art, since boxes turn.
 | 4 | Flute Technologies | Carton | No | [Built](design_specs/experience-flute-carton.md) | |
 | 5 | UCLA Bionics Lab | Carton | No | [Built](design_specs/experience-bionics-lab-carton.md) | |
 | 6 | UCLA Law School | Carton | No | [Built](design_specs/experience-ucla-law-carton.md) | |
-| 7 | Break Through Tech | Carton | No | [Ready](design_specs/experience-btt-carton.md) | Keep it? It's not on the latest resume |
-| 8 | UCLA + OCC | Carton | No | [Built](design_specs/experience-ucla-occ-carton.md) | |
-| 9 | Sous Chef | Stock carton | No | [Draft](design_specs/experience-sous-chef-box.md) | Dates, kitchen, duties |
+| 7 | UCLA + OCC | Carton | No | [Built](design_specs/experience-ucla-occ-carton.md) | |
+| 8 | Sous Chef | Stock carton | No | [Draft](design_specs/experience-sous-chef-box.md) | Dates, kitchen, duties |
 
 Optional additions from the latest resume: [Customer Churn](design_specs/customer-churn-can.md)
 as a can, and **gocache**, the Go key-value store, which has no brief yet.
@@ -144,7 +143,6 @@ appears only as About the Maker.
 |---|---|
 | hubIQ duties, tools and branding | The product only says "Software engineer at hubIQ" |
 | Sous Chef end date, kitchen and duties | The product has almost no copy |
-| Keep Break Through Tech? | It isn't on the latest resume, and its duties overlap with UCLA Law |
 | Add gocache or Customer Churn? | Both are on the resume but not in the store |
 | Current résumé PDF, with or without a phone number | The Résumé magazine has nothing to link to |
 

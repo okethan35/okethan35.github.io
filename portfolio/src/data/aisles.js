@@ -258,24 +258,6 @@ export const AISLES = [
         modelRotation: [0, 0, 0],
       },
       {
-        // Facts: CONTENT_FACTS.md "Professional experience" — Break Through Tech.
-        // TODO: no custom box art exists yet — reusing the generic
-        // ethan_cereal_box.glb placeholder.
-        id: 'break-through-tech',
-        title: 'BREAK THROUGH TECH',
-        subtitle: 'Student Assistant · Sep 2024 to Jun 2025',
-        color: '#1FA9A4',
-        description:
-          'Break Through Tech helps women and underserved groups get into ' +
-          'tech. I kept the data and payroll in order, and automated the ' +
-          'tasks that kept coming back with Google Apps Script.',
-        tech: ['Google Apps Script', 'Data Validation', 'Automation'],
-        shelfPosition: { row: 1, col: 1 },
-        modelPath: '/models/ethan_cereal_box.glb',
-        modelScale: 0.06,
-        modelRotation: [0, 180, 0],
-      },
-      {
         // Facts: provided by owner. Started 2023, ended by 2026-12-29.
         // Keeps the kitchen thread of the grocery metaphor.
         // TODO: owner to supply the end date, the kitchen/restaurant name and 1-2 bullets.
@@ -290,7 +272,7 @@ export const AISLES = [
           'Before software took over, I was a sous chef. It\'s a big part of ' +
           'why my portfolio is a grocery store.',
         tech: [], // TODO: owner to list e.g. line management, prep systems
-        shelfPosition: { row: 1, col: 2 },
+        shelfPosition: { row: 1, col: 1 },
         modelPath: '/models/ethan_cereal_box.glb',
         modelScale: 0.06,
         modelRotation: [0, 180, 0],
