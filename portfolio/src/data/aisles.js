@@ -71,20 +71,13 @@ export const AISLES = [
           'device can\'t handle the 3D, you get pictures instead.',
         tech: ['React 19', 'Three.js', 'React Three Fiber', 'GSAP', 'Tailwind CSS v4', 'Vite', 'Playwright'],
         placement: 'hanging-left',
-        modelPath: '/models/tote_bag_grocery_store.glb',
-        // The tote GLB's intrinsic units are much smaller than the cereal box's,
-        // and raw units are scaled as is (no bbox normalization), so this is
-        // far larger than a box's ~0.06. This drives the focused/modal + sprite size;
-        // the shelf still compensates via shelfFrames.js. Tuned via verify-shelf.
-        modelScale: 0.20,
-        modelRotation: [0, 180, 0],
-        // Return (fly-back) scale for the focused card. The tote's focused render
-        // is smaller relative to its shelf render than a box's, so the default 0.7
-        // lands too small and flickers; ~0.88 matches the shelf size on return.
+        // Art and shape: art/tote/box.html, built with scripts/build-box.mjs.
+        modelPath: '/models/bag_tote.glb',
+        modelScale: 0.22,
+        modelRotation: [0, 0, 0],
+        // The size at which the opened tote matches the one on the nail, and no offset,
+        // because it hangs in the middle of its slot instead of standing on a plank.
         returnScale: 0.88,
-        // The tote is top-anchored + centred in its frame, so its wrapper centre
-        // already equals its model centre. Skip the bottom-anchor Y compensation
-        // (default 50) that would otherwise push the zoom in/out target too low.
         focusYOffset: 0,
         githubUrl: 'https://github.com/okethan35/okethan35.github.io',
       },

@@ -13,7 +13,7 @@
 | `carton_bionics_lab.glb` | UCLA Bionics Lab | 150 KB | 2048² | Final |
 | `carton_ucla_law.glb` | UCLA Law School | 140 KB | 2048² | Final |
 | `carton_ucla_occ.glb` | UCLA + OCC | 160 KB | 2048² | Final |
-| `tote_bag_grocery_store.glb` | This site | 2.8 MB | 4096² and 2048² | Final, needs optimizing |
+| `bag_tote.glb` | This site | 435 KB | 2048² | Final |
 | `spice_jar.glb` | 15 jars | 70 KB | Swapped per jar | Final |
 
 Files live in `portfolio/public/models/`. The list of models still to make is in
@@ -77,12 +77,19 @@ share their fonts and sizes through `art/carton.css`. The roof and gable are cut
 slope, so keep their text near the middle. Use `modelScale: 0.18` and
 `modelRotation: [0, 0, 0]`.
 
+### The tote bag
+
+The store's tote is `portfolio/art/tote/box.html`, built with the same command. A `#strap`
+section makes it a bag. `scripts/build_tote.py` bends the cloth, handles and groceries into
+shape, and shades them in the vertex colors. The site centers models on their full width, so
+keep the groceries even on both sides or the bag slides off its nail.
+
 ## Source files
 
 These are only on Ethan's computer, in `Downloads/`, and aren't backed up by this
 repository:
 
-- `portfolio/*.blend`: Dayger, the old Kaylin box, jar and tote
+- `portfolio/*.blend`: Dayger, the old Kaylin box, jar and old tote
 - `ethan_cereal_box.blend`
 - `build_cereal_box.py`: the old Blender version, replaced by the script above
 - `PRODUCT_DESIGN_DOC.md`: front and back panel anatomy, eight colorways

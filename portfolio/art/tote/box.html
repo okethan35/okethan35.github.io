@@ -1,0 +1,89 @@
+<!doctype html>
+<!-- The store's own tote bag. Build: node scripts/build-box.mjs tote
+     #strap runs from one end of a handle to the other. #bread and #leaf are the groceries.
+     The handles cover the top of #front and #back at 25% and 75% across, 120px down. -->
+<meta charset="utf-8">
+<style>
+@font-face { font-family: Bungee; src: url(../fonts/bungee-400.woff2); }
+@font-face { font-family: Work; font-weight: 700; src: url(../fonts/work-sans-700.woff2); }
+:root { --cream: #fff0d2; --red: #c2352b; --coral: #f0544f; --teal: #1f9e98; --glass: #7fd0c8; --mustard: #edb93a; --ink: #2b1b17; }
+* { box-sizing: border-box; margin: 0; }
+body { background: #777; }
+section { position: relative; overflow: hidden; margin-bottom: 20px; font: 700 30px/1.2 Work; color: var(--ink); }
+.face { width: 980px; height: 1078px; background: var(--cream); }
+.face::before { content: ""; position: absolute; left: 0; right: 0; top: 40px; border-top: 4px dashed #d9bd8c; } /* hem */
+h1 { position: absolute; left: 0; right: 0; font: 400 184px/.92 Bungee; text-align: center; color: var(--red); letter-spacing: -.02em; }
+svg { position: absolute; left: 0; bottom: 0; }
+
+#list { position: absolute; left: 150px; right: 150px; top: 160px; bottom: 96px; padding: 40px 48px 0; background: var(--mustard); border: 9px solid var(--ink); border-radius: 20px; box-shadow: 16px 16px 0 var(--red); }
+#list h2 { font: 400 71px/.95 Bungee; margin-bottom: 20px; }
+#list li { display: flex; align-items: center; gap: 22px; height: 71px; border-top: 5px solid var(--ink); font: 400 39px/1 Bungee; }
+#list ul { list-style: none; padding: 0; }
+#list li::before { content: ""; flex: none; width: 36px; height: 36px; background: var(--cream); border: 6px solid var(--ink); border-radius: 7px; }
+#list li svg { position: absolute; left: 50px; bottom: auto; margin-top: -10px; }
+
+#strap { width: 1420px; height: 96px; background: var(--red); }
+#strap::before { content: ""; position: absolute; inset: 11px -10px; border: solid #e8837a; border-width: 4px 0; border-style: dashed; }
+#strap i { position: absolute; top: 14px; width: 84px; height: 68px; border: 4px dashed #ffd9c9; background: linear-gradient(39deg, transparent 47%, #ffd9c9 47% 53%, transparent 53%), linear-gradient(-39deg, transparent 47%, #ffd9c9 47% 53%, transparent 53%); }
+#bread { width: 520px; height: 240px; background: linear-gradient(#b86a2a, #dc9443 30%, #e3a04e 60%, #b86a2a); }
+#bread i { position: absolute; top: 62px; width: 34px; height: 116px; border-radius: 50%; background: #ffe2a6; transform: rotate(28deg); box-shadow: 6px 0 0 #a55a20; }
+#leaf { width: 520px; height: 120px; background: linear-gradient(90deg, #dfe9b4, #6cab4a 34%, #2f7f45); }
+#leaf::before { content: ""; position: absolute; left: 0; right: 0; top: 54px; height: 12px; background: #cfe39a; opacity: .65; }
+#lining { width: 120px; height: 120px; background: #d8b988; }
+</style>
+
+<section id="front" class="face">
+  <h1 style="top: 146px">Ethan's<br>Grocery</h1>
+  <svg width="980" height="580" viewBox="0 0 980 580" stroke="#2b1b17" stroke-width="9" stroke-linejoin="round">
+    <!-- wall and windows -->
+    <rect x="-20" y="150" width="1020" height="450" fill="#f0544f" />
+    <g fill="#ffe08a">
+      <rect x="70" y="230" width="230" height="200" /><rect x="680" y="230" width="230" height="200" />
+    </g>
+    <!-- groceries in the windows: a box, a carton, a jar and another box -->
+    <g stroke-width="7">
+      <rect x="96" y="302" width="82" height="128" fill="#1f9e98" /><circle cx="137" cy="368" r="22" fill="#fff0d2" />
+      <path d="M202 430 V332 L222 300 H256 L276 332 V430 Z" fill="#fff0d2" /><path d="M202 332 H276" /><rect x="202" y="364" width="74" height="30" fill="#c2352b" />
+      <rect x="708" y="326" width="70" height="104" rx="12" fill="#c2352b" /><rect x="716" y="300" width="54" height="26" fill="#fff0d2" />
+      <rect x="802" y="302" width="82" height="128" fill="#edb93a" /><path d="M820 340 H866 M820 364 H866" />
+    </g>
+    <!-- doors -->
+    <rect x="352" y="222" width="276" height="298" fill="#1f9e98" />
+    <rect x="374" y="244" width="106" height="254" fill="#8fd8d0" /><rect x="500" y="244" width="106" height="254" fill="#8fd8d0" />
+    <path d="M388 330 L460 262 M388 372 L466 298" stroke="#d6f2ec" stroke-width="12" />
+    <path d="M490 222 V520" />
+    <!-- step and pavement -->
+    <rect x="322" y="506" width="336" height="34" fill="#fff0d2" />
+    <rect x="-20" y="536" width="1020" height="70" fill="#edb93a" />
+    <!-- awning -->
+    <g id="awning"></g>
+    <!-- you are here -->
+    <g transform="translate(490 396)">
+      <path d="M0 98 C-22 46 -84 14 -84 -44 A84 84 0 0 1 84 -44 C84 14 22 46 0 98 Z" fill="#edb93a" />
+      <g fill="#2b1b17" stroke="none" text-anchor="middle" font-family="Bungee"><text y="-58" font-size="34">You</text><text y="-26" font-size="34">are</text><text y="6" font-size="34">here</text></g>
+    </g>
+  </svg>
+</section>
+
+<section id="back" class="face">
+  <div id="list">
+    <h2>Shopping<br>list</h2>
+    <ul><li>React 19</li><li>Three.js</li><li>React Three Fiber</li><li>GSAP</li><li>Tailwind CSS v4</li><li>Vite</li><li>Playwright</li><li>GitHub Pages</li></ul>
+  </div>
+</section>
+
+<section id="strap"><i style="left: 14px"></i><i style="right: 14px"></i></section>
+<section id="bread"><i style="left: 60px"></i><i style="left: 160px"></i><i style="left: 260px"></i><i style="left: 360px"></i></section>
+<section id="leaf"></section>
+<section id="lining"></section>
+
+<script>
+const stripe = 980 / 9;
+document.querySelector('#awning').innerHTML = Array.from({ length: 9 }, (_, i) => {
+  const x = i * stripe;
+  return `<path d="M${x} 78 H${x + stripe} V170 A${stripe / 2} ${stripe / 2} 0 0 1 ${x} 170 Z" fill="${i % 2 ? '#fff0d2' : '#c2352b'}" />`;
+}).join('');
+document.querySelectorAll('#list li').forEach((item) => {
+  item.insertAdjacentHTML('beforeend', '<svg width="52" height="48" fill="none" stroke="#c2352b" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"><path d="M8 26 L20 38 L44 8" /></svg>');
+});
+</script>

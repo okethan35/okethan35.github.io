@@ -95,7 +95,8 @@ The 4.7-second entrance stays: Ethan likes it.
 9. [x] **Walking between aisles** past a column with signs, instead of a flash. Each aisle has
        its own colors.
 10. [x] **Entrance.** The whole street moves, and the doors open onto the real shelves.
-11. [ ] **Tote.** Rework it (Ethan asked, 2026-12-31).
+11. [x] **Tote.** A canvas bag of groceries with the store on the front and a shopping list of
+       the tools on the back.
 12. [ ] **Opened products.** "Back to Shelf" covers the navigation sign. Fade the sign
        out while a product is open.
 

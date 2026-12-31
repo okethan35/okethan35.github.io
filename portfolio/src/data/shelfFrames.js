@@ -30,14 +30,14 @@ const HANGING_FRAME = {
   pivot: '50% 9%', // the nail: the tote grows downward from it
   hover: 'scale(1.05)',
   hit: { left: '18%', width: '64%', top: '8%', height: '85%' },
-  openedSize: { width: 266, height: 382 },
+  openedSize: { width: 272, height: 404 },
 };
 
 // Racks are pictures of their own, about 2 to 1 (RackCaptureApp)
 const RACK_FRAME = { width: 360, height: 270 };
 
 // Bump after re-capturing, so browsers don't reuse cached images.
-const SPRITE_VERSION = 7;
+const SPRITE_VERSION = 8;
 
 export function getShelfFrame(product) {
   if (product.kind === 'spice-rack') return RACK_FRAME;

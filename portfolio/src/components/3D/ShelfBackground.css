@@ -384,10 +384,9 @@
 
 .shelf-nail {
   position: absolute;
-  /* Sits where the tote straps loop — aligned with anchorTopY (the model's top
-     is pinned near the top of the frame). Behind the transparent canvas (rendered
-     before the wrapper), so the opaque 3D handles draw over it. */
-  top: calc(37px * var(--tote-scale, 1));
+  /* Under the top of the handle's loop, which hangs on it. The tote's picture is drawn
+     over it, and is clear there. */
+  top: calc(55px * var(--tote-scale, 1));
   left: 50%;
   transform: translateX(-50%);
   width: 12px;

@@ -183,16 +183,26 @@ def build_glb(faces, texture):
         start = len(positions)
         positions += points
         normals += [normal] * 4
-        uvs += [(u / ATLAS, v / ATLAS) for u, v in spots]
+        uvs += spots
         indices += [start + i for i in (0, 1, 2, 0, 2, 3)]
+    return write_glb('Box', positions, normals, uvs, indices, texture)
+
+
+def write_glb(name, positions, normals, uvs, indices, texture, colors=None):
+    """One mesh with one texture. uvs are in atlas px. colors, 0 to 1, shade each vertex."""
+    uvs = [(u / ATLAS, v / ATLAS) for u, v in uvs]
 
     def floats(rows):
         return b''.join(struct.pack(f'<{len(row)}f', *row) for row in rows)
 
     chunks = [floats(positions), floats(normals), floats(uvs),
               struct.pack(f'<{len(indices)}H', *indices), texture]
+    targets = [34962, 34962, 34962, 34963, None]
+    if colors:
+        chunks.append(floats(colors))
+        targets.append(34962)
     binary, views = b'', []
-    for chunk, target in zip(chunks, (34962, 34962, 34962, 34963, None)):  # vertices, then indices
+    for chunk, target in zip(chunks, targets):  # vertices, then indices
         view = {'buffer': 0, 'byteOffset': len(binary), 'byteLength': len(chunk)}
         views.append(view | {'target': target} if target else view)
         binary += chunk + b'\0' * (-len(chunk) % 4)
@@ -205,8 +215,8 @@ def build_glb(faces, texture):
         'extensionsRequired': ['EXT_texture_webp'],
         'scene': 0,
         'scenes': [{'nodes': [0]}],
-        'nodes': [{'name': 'CerealBox', 'mesh': 0}],
-        'meshes': [{'name': 'Box', 'primitives': [{
+        'nodes': [{'name': name, 'mesh': 0}],
+        'meshes': [{'name': name, 'primitives': [{
             'attributes': {'POSITION': 0, 'NORMAL': 1, 'TEXCOORD_0': 2}, 'indices': 3, 'material': 0}]}],
         'materials': [{'name': 'BoxAtlas', 'pbrMetallicRoughness': {
             'baseColorTexture': {'index': 0}, 'metallicFactor': 0, 'roughnessFactor': 0.82}}],
@@ -223,6 +233,9 @@ def build_glb(faces, texture):
         'bufferViews': views,
         'buffers': [{'byteLength': len(binary)}],
     }
+    if colors:
+        gltf['accessors'].append({'bufferView': 5, 'componentType': 5126, 'count': count, 'type': 'VEC3'})
+        gltf['meshes'][0]['primitives'][0]['attributes']['COLOR_0'] = 4
     header = json.dumps(gltf, separators=(',', ':')).encode()
     header += b' ' * (-len(header) % 4)
     return (struct.pack('<4sII', b'glTF', 2, 28 + len(header) + len(binary))
