@@ -55,8 +55,10 @@ overlap. It needs `openedSize` from `shelfFrames.js`.
 Visitors who ask for reduced motion get short fades instead of the zoom and the aisle
 slide, and a fade into the store instead of the entrance.
 
-Each product can set `returnScale` (default 0.7) and `focusYOffset` (default 50)
-if its landing position looks off.
+On the way back, the opened product stays solid until it lands, the shelf copy fades in
+behind it, and then it fades away. For that to look like one object, both must line up:
+`LANDINGS` in `shelfFrames.js` has the measured numbers for each shape, and
+`npm run verify` checks them against the stills.
 
 ## Changing aisles
 

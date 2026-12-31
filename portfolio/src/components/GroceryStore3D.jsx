@@ -95,7 +95,7 @@ export default function GroceryStore3D({ onAisleChange }) {
   const [isClosing, setIsClosing]     = useState(false);
   const [rotationAngle, setRotationAngle] = useState(0);
   const [rotationImmediate, setRotationImmediate] = useState(false);
-  const [startPosition, setStartPosition] = useState({ x: 0, y: 0, shrink: 1 });
+  const [startPosition, setStartPosition] = useState({ x: 0, y: 0, scaleX: 1, scaleY: 1 });
   const [panelLayout, setPanelLayout] = useState(getPanelLayout);
 
   const itemRefs    = useRef({});
@@ -233,8 +233,7 @@ export default function GroceryStore3D({ onAisleChange }) {
       gsap.fromTo([card, modalRef.current], { opacity: 0 }, { opacity: 1, duration: 0.2 });
       return undefined;
     }
-    const { x, y, shrink } = startPosition;
-    gsap.set(card, { x, y, scale: shrink, opacity: 1 });
+    gsap.set(card, { ...startPosition, opacity: 1 });
     gsap.set(modalRef.current, { ...getPanelOffset(), opacity: 0, scale: 0.9 });
 
     const frame = requestAnimationFrame(() => {
@@ -259,16 +258,19 @@ export default function GroceryStore3D({ onAisleChange }) {
     };
   }, [selectedItem]);
 
-  // Where the opened card must sit to line up with a product's shelf slot.
+  // Where the opened card must sit to cover the product on its shelf exactly. Measures the
+  // picture, not its slot, so a product raised by the pointer opens from where it is.
   const getShelfPosition = useCallback((item) => {
     const el = itemRefs.current[item.id];
-    if (!el) return { x: 0, y: 0, shrink: 1 };
-    const rect = el.getBoundingClientRect();
-    const shrink = el.offsetWidth / getShelfFrame(item).width; // small windows shrink the shelf
+    if (!el) return { x: 0, y: 0, scaleX: 1, scaleY: 1 };
+    const rect = ((item.modelPath && el.querySelector('img')) || el).getBoundingClientRect();
+    const shrink = rect.width / getShelfFrame(item).width;
+    const { scaleX, scaleY, offsetY } = getLanding(item);
     return {
-      shrink,
+      scaleX: scaleX * shrink,
+      scaleY: scaleY * shrink,
       x: rect.left + rect.width / 2 - window.innerWidth / 2,
-      y: rect.top + rect.height / 2 - window.innerHeight / 2 + getLanding(item).offsetY * shrink,
+      y: rect.top + rect.height / 2 - window.innerHeight / 2 + offsetY * shrink,
     };
   }, []);
 
@@ -311,29 +313,28 @@ export default function GroceryStore3D({ onAisleChange }) {
     // Stop the opening zoom first, or both animations fight over the card.
     gsap.killTweensOf([card, modalRef.current]);
     const finish = () => {
-      // Show the shelf copy in the same frame the card disappears, then unmount the
-      // card a frame later. Doing both at once flashes.
-      gsap.set(itemRefs.current[selectedItem.id], { opacity: 1 });
-      requestAnimationFrame(() => {
-        setSelectedItem(null);
-        setIsClosing(false);
-      });
+      setSelectedItem(null);
+      setIsClosing(false);
     };
+    const shelfCopy = itemRefs.current[selectedItem.id];
     if (prefersReducedMotion()) {
+      gsap.to(shelfCopy, { opacity: 1, duration: 0.2, overwrite: true });
       gsap.to([card, modalRef.current], { opacity: 0, duration: 0.2, onComplete: finish });
       return;
     }
-    const { x, y, shrink } = getShelfPosition(selectedItem);
+    // The card stays solid until the shelf copy is fully there behind it. Fading both at
+    // once would let the empty slot show through.
+    const land = () => {
+      gsap.to(shelfCopy, { opacity: 1, duration: 0.1, ease: 'none', overwrite: true });
+      gsap.to(card, { opacity: 0, duration: 0.12, delay: 0.1, ease: 'none', onComplete: finish });
+    };
     gsap.to(modalRef.current, { ...getPanelOffset(), opacity: 0, scale: 0.9, delay: 0.2, duration: 0.4, ease: 'power2.out' });
     gsap.to(card, {
-      x,
-      y,
-      scale: getLanding(selectedItem).scale * shrink,
+      ...getShelfPosition(selectedItem),
       duration: 0.8,
       ease: 'power2.inOut',
-      onComplete: finish,
+      onComplete: land,
     });
-    gsap.to(card, { opacity: 0, duration: 0.2, delay: 0.6, ease: 'power2.in' });
   };
 
   useEscape(() => {

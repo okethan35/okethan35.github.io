@@ -75,10 +75,6 @@ export const AISLES = [
         modelPath: '/models/bag_tote.glb',
         modelScale: 0.22,
         modelRotation: [0, 0, 0],
-        // The size at which the opened tote matches the one on the nail, and no offset,
-        // because it hangs in the middle of its slot instead of standing on a plank.
-        returnScale: 0.88,
-        focusYOffset: 0,
         githubUrl: 'https://github.com/okethan35/okethan35.github.io',
       },
       {

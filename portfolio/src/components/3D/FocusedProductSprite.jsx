@@ -51,7 +51,7 @@ export default FocusedProductSprite;
 /** The shelf image, sized and placed to match the opened product. */
 function ShelfStandIn({ product }) {
   const frame = getShelfFrame(product);
-  const { scale, offsetY } = getLanding(product);
+  const { scaleX, scaleY, offsetY } = getLanding(product);
   return (
     <img
       src={getStillUrl(product, 'shelf')}
@@ -59,9 +59,9 @@ function ShelfStandIn({ product }) {
       draggable={false}
       className="absolute left-1/2 top-1/2 max-w-none backface-hidden"
       style={{
-        width: frame.width / scale,
-        height: frame.height / scale,
-        transform: `translate(-50%, calc(-50% - ${offsetY / scale}px))`,
+        width: frame.width / scaleX,
+        height: frame.height / scaleY,
+        transform: `translate(-50%, calc(-50% - ${offsetY / scaleY}px))`,
       }}
     />
   );

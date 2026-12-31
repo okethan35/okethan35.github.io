@@ -192,6 +192,67 @@ const tests = {
     await page.shot('early-click');
   },
 
+  async 'products land where they stood'(page, check) {
+    // The outline of each shelf still, against the opened product shrunk to its landing.
+    const misses = await page.evaluate(async () => {
+      const { AISLES } = await import('/src/data/aisles.js');
+      const { getLanding, getShelfFrame, getStillUrl } = await import('/src/data/shelfFrames.js');
+      const outline = async (url, width, height) => {
+        const image = new Image();
+        image.src = url;
+        await image.decode();
+        const context = new OffscreenCanvas(width, height).getContext('2d', { willReadFrequently: true });
+        context.drawImage(image, 0, 0, width, height);
+        const { data } = context.getImageData(0, 0, width, height);
+        const box = [width, height, 0, 0];
+        for (let i = 0; i < width * height; i += 1) {
+          if (data[i * 4 + 3] < 128) continue;
+          const [x, y] = [i % width, Math.floor(i / width)];
+          box[0] = Math.min(box[0], x); box[1] = Math.min(box[1], y);
+          box[2] = Math.max(box[2], x + 1); box[3] = Math.max(box[3], y + 1);
+        }
+        return box.map((edge, i) => edge - (i % 2 ? height : width) / 2); // from the center
+      };
+      const products = AISLES.flatMap((aisle) => aisle.products ?? []).filter((p) => p.modelPath);
+      const checked = await Promise.all(products.map(async (product) => {
+        const { width, height } = getShelfFrame(product);
+        const { scaleX, scaleY, offsetY } = getLanding(product);
+        const shelf = await outline(getStillUrl(product, 'shelf'), width, height);
+        const card = await outline(getStillUrl(product, 'front'), 800, 1000);
+        const off = Math.max(...card.map((edge, i) => Math.abs((i % 2 ? edge * scaleY + offsetY : edge * scaleX) - shelf[i])));
+        return off > 2 ? `${product.title} by ${off.toFixed(1)}px` : null;
+      }));
+      return checked.filter(Boolean);
+    });
+    check('landing numbers match the pictures', misses, []);
+
+    for (const title of ['Dayger', 'GROCERY STORE PORTFOLIO']) {
+      const product = page.product(title);
+      const watch = (action) => product.evaluate((el, name) => new Promise((resolve) => {
+        const slot = el.parentElement.parentElement;
+        const seen = { solid: 1, start: null };
+        const cardOf = () => document.querySelector('.cursor-grab')?.parentElement.parentElement;
+        (name === 'open' ? el : document.querySelector('[role=dialog] button')).click();
+        const begin = performance.now();
+        const frame = () => {
+          const card = cardOf();
+          const opacity = Math.max(Number(getComputedStyle(slot).opacity), card ? Number(getComputedStyle(card).opacity) : 0);
+          seen.solid = Math.min(seen.solid, opacity);
+          if (card && seen.start === null) seen.start = card.getBoundingClientRect().width / 800;
+          if (performance.now() - begin < 1500) requestAnimationFrame(frame);
+          else resolve(seen);
+        };
+        requestAnimationFrame(frame);
+      }), action);
+      const opening = await watch('open');
+      check(`${title}: opens from its size on the shelf`, opening.start < 1, true);
+      await page.waitForTimeout(1200);
+      const closing = await watch('close');
+      check(`${title}: closes`, await page.isOpen(), false);
+      check(`${title}: never disappears`, [opening.solid, closing.solid], [1, 1]);
+    }
+  },
+
   async 'closing at awkward times'(page, check) {
     for (const wait of [80, 250, 450, 700, 950]) {
       await page.open('Boardify', wait);

@@ -45,12 +45,21 @@ export function getShelfFrame(product) {
 }
 
 /**
- * How an opened card lines up with its shelf slot.
- * - scale: card scale at which the product matches its shelf size
+ * How an opened card lines up with its shelf slot, for each shape of model. Measured from
+ * the stills. `npm run verify` checks them, so a new shape or framing needs new numbers.
+ * - scaleX/scaleY: card scale at which the product matches its shelf size. They differ a
+ *   little because the shelf still is photographed from slightly above.
  * - offsetY: the product's visual center sits this far below the slot's center (px)
  */
+const LANDINGS = {
+  cereal_box: { scaleX: 0.698, scaleY: 0.687, offsetY: 53.7 },
+  carton: { scaleX: 0.632, scaleY: 0.638, offsetY: 51.4 },
+  bag: { scaleX: 0.872, scaleY: 0.887, offsetY: 5.7 },
+};
+
 export function getLanding(product) {
-  return { scale: product.returnScale ?? 0.7, offsetY: product.focusYOffset ?? 50 };
+  const shape = Object.keys(LANDINGS).find((name) => getModelName(product.modelPath ?? '').startsWith(name));
+  return LANDINGS[shape] ?? LANDINGS.cereal_box;
 }
 
 /** Stills are named after the model, so products sharing a model share images. */
