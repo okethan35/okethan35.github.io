@@ -103,6 +103,7 @@ export default function ShelfUnit({ aisle, openId, isBrowsing, onOpen, onRegiste
       <div key={ri}>
         <ShelfStock
           stock={SHELF_STOCK[aisle.id]?.[ri]}
+          seed={ri + 3 * side + aisle.id.length}
           shift={5 * side} // carries on where the cabinet beside it ends
           places={places}
           pitch={pitch}

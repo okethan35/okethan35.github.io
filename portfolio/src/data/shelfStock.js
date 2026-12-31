@@ -26,7 +26,14 @@ export const SHELF_STOCK = {
   ],
 };
 
+// How big each one is next to a full-size box, so a shelf isn't all one height.
+export const STOCK_SIZE = {
+  corn: 1, rings: 0.93, cocoa: 0.89, berry: 0.97, granola: 0.86, rice: 0.99, bran: 0.91,
+  milk: 1, chocolate: 0.93, oat: 0.97, orange: 1, apple: 0.92, strawberry: 0.88,
+  beans: 0.95, honey: 0.96, soy: 0.95, vinegar: 0.9, sugar: 0.88,
+};
+
 // Bump after rebuilding the art, so browsers don't reuse cached images.
-const STOCK_VERSION = 1;
+const STOCK_VERSION = 2;
 
 export const getStockUrl = (name) => `/models/stock/${name}.webp?v=${STOCK_VERSION}`;

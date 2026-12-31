@@ -294,8 +294,8 @@
   z-index: 4;
 }
 
-/* Groceries on either side of Ethan's products, on the same front line. Only a touch
-   quieter: the name tags show what can be opened. */
+/* Groceries on either side of Ethan's products, lit the same way. The name tags show
+   what can be opened. */
 .shelf-stock {
   position: absolute;
   left: 0;
@@ -305,18 +305,26 @@
 }
 .shelf-stock-item {
   position: absolute;
-  bottom: 0;
   width: 220px;
   height: 270px;
   margin-left: -110px;
-  transform: scale(var(--shelf-item-scale, 1));
+  transform: rotate(var(--lean)) scale(calc(var(--shelf-item-scale, 1) * var(--size)));
   transform-origin: bottom center;
 }
 .shelf-stock-item img {
   position: relative;
   display: block;
   max-width: none;
-  filter: brightness(0.93) saturate(0.9);
+  /* Same shadow as CAST_SHADOW in ShelfProduct.jsx */
+  filter: brightness(0.98) drop-shadow(9px 4px 6px rgba(92, 38, 14, 0.42));
+}
+/* The next one in line, further into the shelf */
+.shelf-stock-item .shelf-stock-behind {
+  position: absolute;
+  bottom: 9px;
+  transform: translateX(var(--slide)) scale(0.96);
+  transform-origin: bottom center;
+  filter: brightness(0.55) saturate(0.85);
 }
 
 /* Name tag clipped to the front edge, under its product */

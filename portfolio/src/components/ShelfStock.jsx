@@ -1,32 +1,48 @@
 import { memo } from 'react';
-import { getStockUrl } from '../data/shelfStock';
+import { getStockUrl, STOCK_SIZE } from '../data/shelfStock';
 
 const mod = (n, size) => ((n % size) + size) % size;
+
+/** A number from -1 to 1 that looks random but is the same on every visit. */
+const wobble = (seed) => {
+  const x = Math.sin(seed * 127.1) * 43758.5453;
+  return 2 * (x - Math.floor(x)) - 1;
+};
 
 /**
  * Scenery between and beside the products of one shelf. Places are counted from the
  * middle. Products sit on every second place, and stock takes the ones that are left.
+ *
+ * Shoppers have been through, so nothing is lined up perfectly, and a second row shows
+ * behind the first.
  */
-const ShelfStock = memo(function ShelfStock({ stock, shift, places, pitch, productCount, bottom }) {
+const ShelfStock = memo(function ShelfStock({ stock, seed, shift, places, pitch, productCount, bottom }) {
   if (!stock) return null;
   const taken = new Set(Array.from({ length: productCount }, (_, i) => 2 * i - (productCount - 1)));
   const slots = Array.from({ length: places }, (_, i) => i - (places - 1) / 2).filter((slot) => !taken.has(slot));
 
   return (
     <div className="shelf-stock" style={{ bottom }} aria-hidden="true">
-      {slots.map((slot) => (
-        <div key={slot} className="shelf-stock-item" style={{ left: `calc(50% + ${slot * pitch}px)` }}>
-          <div className="shelf-contact" />
-          <img
-            // Two places each, with the middle one at the center of the list
-            src={getStockUrl(stock[mod(Math.floor((slot + stock.length) / 2) + shift, stock.length)])}
-            alt=""
-            draggable={false}
-            width={220}
-            height={270}
-          />
-        </div>
-      ))}
+      {slots.map((slot) => {
+        // Two places each, with the middle one at the center of the list
+        const name = stock[mod(Math.floor((slot + stock.length) / 2) + shift, stock.length)];
+        const url = getStockUrl(name);
+        const n = seed * 31 + slot;
+        const back = Math.max(0, wobble(n + 0.3)) * 5; // how far it was pushed in
+        const style = {
+          left: `calc(50% + ${slot * pitch + wobble(n) * 3}px)`,
+          bottom: back,
+          '--size': (STOCK_SIZE[name] ?? 1) * (1 - back * 0.004),
+          '--lean': `${wobble(n + 0.6) * 0.8}deg`,
+        };
+        return (
+          <div key={slot} className="shelf-stock-item" style={style}>
+            <img className="shelf-stock-behind" src={url} alt="" draggable={false} width={220} height={270} style={{ '--slide': `${wobble(n + 0.9) * 9}px` }} />
+            <div className="shelf-contact" />
+            <img src={url} alt="" draggable={false} width={220} height={270} />
+          </div>
+        );
+      })}
     </div>
   );
 });
