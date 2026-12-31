@@ -699,7 +699,7 @@ let failures = 0;
 // The store must still open when a shelf image never arrives.
 async function checkStalledImage() {
   const page = await browser.newPage();
-  await page.route('**/ethan_cereal_box_shelf.webp*', () => {}); // never answered
+  await page.route('**/cereal_box_ethan_shelf.webp*', () => {}); // never answered
   await page.goto(BASE_URL);
   const opened = await page.getByText('Stocking Shelves').waitFor({ state: 'detached', timeout: 9000 }).then(() => true, () => false);
   if (!opened) failures += 1;

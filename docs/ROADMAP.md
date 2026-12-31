@@ -65,7 +65,7 @@ code. `npm run verify` now checks what they found.
 
 **Box art to correct** (needs Ethan's decision, then `npm run sprites`)
 
-- [x] Ethan box, back: "Limited Editon" is now "Limited Edition".
+- [x] Ethan box: redrawn from scratch as a cereal box, `art/ethan/box.html`.
 - [x] Dayger box: "five agents" is now six. The panels still list five, because the
       sixth is the orchestrator that runs them.
 - [ ] Dayger box: "no bullshit" on the front;

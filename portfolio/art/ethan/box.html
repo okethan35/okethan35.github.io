@@ -1,0 +1,121 @@
+<!doctype html>
+<!-- Ethan's cereal box, one section per side. Build: node scripts/build-box.mjs ethan
+     Copy comes from docs/CONTENT_FACTS.md. The photo was cut out of the first version of the box. -->
+<meta charset="utf-8">
+<style>
+@font-face { font-family: Shrikhand; src: url(../fonts/shrikhand-400.woff2); }
+@font-face { font-family: Bungee; src: url(../fonts/bungee-400.woff2); }
+@font-face { font-family: Work; font-weight: 500; src: url(../fonts/work-sans-500.woff2); }
+@font-face { font-family: Work; font-weight: 700; src: url(../fonts/work-sans-700.woff2); }
+:root { --cream: #fff0d2; --red: #c2352b; --teal: #0f6e6b; --mustard: #f2b632; --ink: #2b1b17; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #777; }
+section { position: relative; overflow: hidden; margin-bottom: 20px; font: 700 26px/1.2 Work; background: var(--teal); color: var(--cream); }
+.big { width: 755px; height: 1133px; }
+.side { width: 236px; height: 1133px; }
+.cap { width: 755px; height: 236px; }
+.art { position: absolute; inset: 0; }
+.name { font: 400 216px/.82 Shrikhand; text-shadow: 4px 4px 0 var(--red), 8px 8px 0 var(--red), 11px 11px 0 var(--red); }
+
+#front .name { position: absolute; inset: 62px 0 auto; text-align: center; }
+#front img { position: absolute; left: 98px; top: 428px; width: 560px; }
+.seal { position: absolute; right: 22px; top: 452px; width: 200px; height: 200px; display: grid; place-items: center; text-align: center; transform: rotate(10deg); font: 400 37px/.95 Bungee; color: var(--red); }
+.seal svg { position: absolute; inset: 0; overflow: visible; }
+.seal span { position: relative; }
+.foot { position: absolute; inset: auto 36px 26px; display: flex; justify-content: space-between; font-size: 23px; letter-spacing: .04em; }
+
+#back { padding: 44px; }
+#back h1 { font: 400 92px/.95 Shrikhand; text-shadow: 4px 4px 0 var(--red); margin-bottom: 22px; }
+#back > p { font: 500 28px/1.38 Work; }
+.facts { position: absolute; inset: 420px 44px auto; padding: 16px 24px 12px; border: 8px solid var(--ink); background: var(--cream); color: var(--ink); }
+.facts h2 { font: 400 58px/1 Bungee; padding-bottom: 8px; border-bottom: 12px solid; }
+.facts dl { display: flex; justify-content: space-between; border-bottom: 3px solid; font-size: 27px; line-height: 51px; }
+.facts dl:nth-of-type(1) { border-bottom-width: 9px; }
+.facts dl:last-child { border: 0; }
+#back .ingredients { position: absolute; inset: auto 44px 42px; font-size: 25px; line-height: 1.36; }
+#back b { color: var(--mustard); }
+
+#left { background: var(--red); }
+#left .name { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-90deg); font-size: 166px; line-height: 1; white-space: nowrap; text-shadow: 4px 4px 0 var(--ink), 7px 7px 0 var(--ink); }
+
+#right { text-align: center; padding-top: 34px; }
+#right h2 { font: 400 50px/.95 Shrikhand; color: var(--mustard); }
+#right li { list-style: none; position: absolute; left: 0; right: 0; font: 400 21px/1 Bungee; }
+#right svg { display: block; margin: 0 auto 10px; overflow: visible; }
+
+#top { background: var(--red); display: flex; align-items: center; justify-content: center; }
+#top .name { font-size: 112px; line-height: 1; white-space: nowrap; text-shadow: 4px 4px 0 var(--ink), 7px 7px 0 var(--ink); }
+#bottom { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; font-size: 30px; }
+#bottom b { font: 400 40px/1 Bungee; color: var(--mustard); }
+</style>
+
+<svg width="0" height="0" style="position: absolute"><defs>
+  <!-- Cereal: a shape drawn twice, dark then light -->
+  <g id="o"><circle r="27" fill="none" stroke="#7a3f17" stroke-width="29" /><circle r="27" fill="none" stroke="#e9a63c" stroke-width="20" /></g>
+  <g id="brace" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M14 -44 H8 C-2 -44 -6 -38 -6 -28 V-13 C-6 -4 -11 0 -20 0 C-11 0 -6 4 -6 13 V28 C-6 38 -2 44 8 44 H14" stroke="#7a3f17" stroke-width="25" />
+    <path d="M14 -44 H8 C-2 -44 -6 -38 -6 -28 V-13 C-6 -4 -11 0 -20 0 C-11 0 -6 4 -6 13 V28 C-6 38 -2 44 8 44 H14" stroke="#e9a63c" stroke-width="15" />
+  </g>
+  <g id="angle" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M20 -34 L-20 0 L20 34" stroke="#7a3f17" stroke-width="25" /><path d="M20 -34 L-20 0 L20 34" stroke="#e9a63c" stroke-width="15" />
+  </g>
+  <g id="croissant" stroke="#7a3f17" stroke-width="5" stroke-linejoin="round"><path d="M-80 34 C-86 -10 -52 -54 0 -56 C52 -54 86 -10 80 34 C72 48 56 44 50 32 C40 8 22 0 0 0 C-22 0 -40 8 -50 32 C-56 44 -72 48 -80 34Z" fill="#e9a63c" /><path d="M-60 -22 L-38 16 M-26 -50 L-18 2 M26 -50 L18 2 M60 -22 L38 16" fill="none" /></g>
+  <path id="panel" d="M0 0 C16 -10 22 -28 17 -47 M11 -9 C28 -10 40 -2 47 14 M17 -25 C30 -26 40 -20 46 -14" />
+  <g id="volleyball" stroke="#2b1b17" stroke-width="4.5" fill="none"><circle r="50" fill="#fff" /><use href="#panel" /><use href="#panel" transform="rotate(120)" /><use href="#panel" transform="rotate(240)" /></g>
+  <g id="snowboard" stroke="#2b1b17" stroke-width="5"><rect x="-90" y="-22" width="180" height="44" rx="22" fill="#f0544f" /><path d="M-34 -21 L-14 21 M34 -21 L14 21" stroke-width="12" stroke="#fff0d2" /><rect x="-90" y="-22" width="180" height="44" rx="22" fill="none" /></g>
+  <g id="controller" stroke="#2b1b17" stroke-width="5"><path d="M-52 -34 H52 C78 -34 88 34 70 44 C54 50 46 20 28 18 H-28 C-46 20 -54 50 -70 44 C-88 34 -78 -34 -52 -34Z" fill="#f2b632" /><path d="M-42 -20 V6 M-55 -7 H-29" stroke-width="9" /><circle cx="34" cy="0" r="7" fill="#2b1b17" stroke="none" /><circle cx="50" cy="-14" r="7" fill="#2b1b17" stroke="none" /></g>
+  <g id="hold" stroke="#2b1b17" stroke-width="5"><path d="M-46 14 C-54 -20 -22 -46 10 -40 C44 -36 56 -4 42 22 C30 46 -34 46 -46 14Z" fill="#8a5bb0" /><circle cx="2" cy="-2" r="9" fill="#2b1b17" stroke="none" /></g>
+</defs></svg>
+
+<section id="front" class="big">
+  <svg class="art" id="burst" width="755" height="1133"></svg>
+  <div class="name">Ethan<br>Tran</div>
+  <img src="photo.webp" alt="">
+  <svg class="art" width="755" height="1133">
+    <use href="#o" x="250" y="872" /><use href="#o" x="505" y="872" />
+    <use href="#angle" transform="translate(430 884) rotate(210)" /><use href="#angle" transform="translate(330 888) rotate(-18)" />
+    <use href="#brace" transform="translate(114 828) rotate(-14) scale(1.15)" /><use href="#o" x="188" y="858" />
+    <use href="#brace" transform="translate(642 828) rotate(14) scale(-1.15 1.15)" /><use href="#o" x="570" y="858" />
+    <g stroke="#2b1b17" stroke-width="8" stroke-linejoin="round"><path d="M66 890 H689 C684 1010 610 1070 520 1078 H235 C145 1070 71 1010 66 890Z" fill="#c2352b" /><path d="M54 876 H701 V914 H54Z" fill="#fff0d2" /></g>
+    <text x="377" y="1018" text-anchor="middle" font-family="Shrikhand" font-size="78" fill="#fff0d2">Built to Ship</text>
+  </svg>
+  <div class="seal"><svg viewBox="-100 -100 200 200"><path id="star" fill="#f2b632" stroke="#2b1b17" stroke-width="6" stroke-linejoin="round" /></svg><span>Full<br>stack</span></div>
+  <div class="foot"><span>NET WEIGHT: 1 DEV</span><span>LOS ANGELES, CA</span></div>
+</section>
+
+<section id="back" class="big">
+  <h1>About the<br>developer</h1>
+  <p>Hey, I'm Ethan. I'm a software engineer at hubIQ, and I studied Linguistics and Computer Science at UCLA. I like working on software, accessibility and ML, and I'm a big food nerd.</p>
+  <div class="facts">
+    <h2>Ethan facts</h2>
+    <dl><dt>Serving size</dt><dd>1 engineer</dd></dl>
+    <dl><dt>Day job</dt><dd>hubIQ</dd></dl>
+    <dl><dt>School</dt><dd>UCLA, class of 2026</dd></dl>
+    <dl><dt>Majors</dt><dd>Linguistics and CS</dd></dl>
+    <dl><dt>Best hackathon finish</dt><dd>2nd of 30</dd></dl>
+    <dl><dt>Made in</dt><dd>Los Angeles, CA</dd></dl>
+  </div>
+  <p class="ingredients"><b>INGREDIENTS:</b> Python, SQL, JavaScript, React, Node.js, Google Cloud, Firebase, Git, C++. <b>MAY CONTAIN:</b> pastry, volleyball, bouldering, snowboarding, video games, concerts and strong opinions about fonts.</p>
+</section>
+
+<section id="left" class="side"><div class="name">Ethan Tran</div></section>
+
+<section id="right" class="side">
+  <h2>Free<br>inside!</h2>
+  <ul>
+    <li style="top: 186px"><svg width="170" height="112" viewBox="-90 -62 180 112"><use href="#croissant" /></svg>Pastry</li>
+    <li style="top: 364px"><svg width="112" height="112" viewBox="-54 -54 108 108"><use href="#volleyball" /></svg>Volleyball</li>
+    <li style="top: 548px"><svg width="118" height="112" viewBox="-54 -50 108 100"><use href="#hold" /></svg>Bouldering</li>
+    <li style="top: 732px"><svg width="180" height="112" viewBox="-96 -60 192 120"><use href="#snowboard" transform="rotate(-24)" /></svg>Snowboarding</li>
+    <li style="top: 926px"><svg width="166" height="104" viewBox="-88 -44 176 100"><use href="#controller" /></svg>Video games</li>
+  </ul>
+</section>
+
+<section id="top" class="cap"><div class="name">Ethan Tran</div></section>
+<section id="bottom" class="cap"><b>Built to ship</b><span>github.com/okethan35</span></section>
+
+<script>
+const point = (r, angle) => [r * Math.cos(angle), r * Math.sin(angle)].map((n) => n.toFixed(1)).join(' ');
+document.getElementById('star').setAttribute('d', `M${Array.from({ length: 40 }, (_, i) => point(i % 2 ? 84 : 100, (Math.PI * i) / 20)).join('L')}Z`);
+document.getElementById('burst').innerHTML = `<g transform="translate(377 690)">${Array.from({ length: 16 }, (_, i) => `<path fill="#15807b" d="M0 0L${point(1400, (Math.PI * i) / 8)}L${point(1400, (Math.PI * (i + 0.5)) / 8)}Z" />`).join('')}<circle r="262" fill="#f2b632" stroke="#2b1b17" stroke-width="8" /></g>`;
+</script>

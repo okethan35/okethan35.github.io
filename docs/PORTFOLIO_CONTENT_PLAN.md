@@ -34,7 +34,7 @@ aisle `label` in `aisles.js`; the nav sign is data-driven.
 | Shelf talkers / price tags | Wit + retro flavor | No | CSS/SVG, optional later |
 
 Until custom GLBs exist, non-cereal types render with `previewImage` flat art
-or the generic `ethan_cereal_box.glb` with a `TODO:` comment — never invent
+or the Ethan box, `cereal_box_ethan.glb`, with a `TODO:` comment — never invent
 fake "final" art.
 
 ## Aisle 01 — FEATURED (target: 3 rows, ~3 products + fill per row)

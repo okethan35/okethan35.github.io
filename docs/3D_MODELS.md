@@ -4,7 +4,7 @@
 
 | File | Used by | Size | Texture | Status |
 |---|---|---:|---|---|
-| `ethan_cereal_box.glb` | About the Maker, **and 8 products with no art of their own** | 488 KB | 2048² | Final for About only |
+| `cereal_box_ethan.glb` | About the Maker, **and hubIQ and Sous Chef, which have no art yet** | 236 KB | 2048² | Final for About only. Art: `art/ethan/` |
 | `cereal_box_dayger.glb` | Dayger | 553 KB | 4096² | Final, texture too large |
 | `cereal_box_boardify.glb` | Boardify | 218 KB | 2048² | Final |
 | `cereal_box_kaylin.glb` | Kaylin Tran | 178 KB | 2048² | New art, waiting for approval |
@@ -65,8 +65,7 @@ stretched or see-through.
 
 The default is 8 × 12 × 2.5, the same as the Dayger and Kaylin boxes, so use
 `modelScale: 0.18` and `modelRotation: [0, 0, 0]`. For another shape, add
-`--size WIDTH HEIGHT DEPTH`. The Ethan box is larger and faces backwards, so its scale
-and rotation don't carry over.
+`--size WIDTH HEIGHT DEPTH`.
 
 ### Milk cartons
 
@@ -90,7 +89,7 @@ These are only on Ethan's computer, in `Downloads/`, and aren't backed up by thi
 repository:
 
 - `portfolio/*.blend`: Dayger, the old Kaylin box, jar and old tote
-- `ethan_cereal_box.blend`
+- `ethan_cereal_box.blend`: the first Ethan box
 - `build_cereal_box.py`: the old Blender version, replaced by the script above
 - `PRODUCT_DESIGN_DOC.md`: front and back panel anatomy, eight colorways
 

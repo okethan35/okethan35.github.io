@@ -45,9 +45,9 @@ export const AISLES = [
           'planning a snowboard trip or spending way too long picking a font.',
         tech: ['Full-Stack Web', 'Accessibility', 'ML & Data', 'React', 'Python', 'TypeScript'],
         shelfPosition: { row: 0, col: 0 },
-        modelPath: '/models/ethan_cereal_box.glb',
-        modelScale: 0.06,
-        modelRotation: [0, 180, 0],
+        modelPath: '/models/cereal_box_ethan.glb',
+        modelScale: 0.18,
+        modelRotation: [0, 0, 0],
         githubUrl: 'https://github.com/okethan35',
       },
       {
@@ -182,7 +182,7 @@ export const AISLES = [
         // Facts: stated by owner 2026-12-29. Current role.
         // TODO: owner to supply start date, 1-2 duties, tools and brand colors.
         // Only confirmed facts are rendered.
-        // TODO: no custom box art yet — generic ethan_cereal_box.glb.
+        // TODO: no custom box art yet — uses Ethan's box, cereal_box_ethan.glb.
         id: 'hubiq',
         title: 'hubIQ',
         subtitle: 'Software Engineer · Dec 2026 to now',
@@ -192,9 +192,9 @@ export const AISLES = [
           'December 2026.',
         tech: [], // TODO: owner to list tools used in the role
         shelfPosition: { row: 0, col: 0 },
-        modelPath: '/models/ethan_cereal_box.glb',
-        modelScale: 0.06,
-        modelRotation: [0, 180, 0],
+        modelPath: '/models/cereal_box_ethan.glb',
+        modelScale: 0.18,
+        modelRotation: [0, 0, 0],
       },
       {
         // Facts: CONTENT_FACTS.md "Professional experience" — Flute Technologies.
@@ -254,7 +254,7 @@ export const AISLES = [
         // Facts: provided by owner. Started 2023, ended by 2026-12-29.
         // Keeps the kitchen thread of the grocery metaphor.
         // TODO: owner to supply the end date, the kitchen/restaurant name and 1-2 bullets.
-        // TODO: no custom box art yet — generic ethan_cereal_box.glb.
+        // TODO: no custom box art yet — uses Ethan's box, cereal_box_ethan.glb.
         id: 'sous-chef',
         title: 'SOUS CHEF',
         subtitle: 'Kitchen · Started 2023',
@@ -266,9 +266,9 @@ export const AISLES = [
           'why my portfolio is a grocery store.',
         tech: [], // TODO: owner to list e.g. line management, prep systems
         shelfPosition: { row: 1, col: 1 },
-        modelPath: '/models/ethan_cereal_box.glb',
-        modelScale: 0.06,
-        modelRotation: [0, 180, 0],
+        modelPath: '/models/cereal_box_ethan.glb',
+        modelScale: 0.18,
+        modelRotation: [0, 0, 0],
       },
       {
         // Facts: CONTENT_FACTS.md "Education".
