@@ -1,0 +1,42 @@
+<!doctype html>
+<!-- UCLA and Orange Coast College milk carton, one section per side. Build: node scripts/build-box.mjs ucla_occ
+     Facts: docs/CONTENT_FACTS.md. No school seals or logos. -->
+<meta charset="utf-8">
+<link rel="stylesheet" href="../carton.css">
+<style>
+:root { --main: #2a5d9f; --deep: #1b3a66; --pop: #f4c542; }
+#left { background: var(--main); }
+#left h2 { padding: 42px 42px 30px; color: var(--cream); font-size: 60px; }
+#left div { display: flex; align-items: center; gap: 26px; margin: 0 42px 20px; padding: 24px; background: var(--cream); border: 6px solid var(--ink); font-size: 27px; line-height: 1.25; }
+#left i { flex: none; width: 82px; height: 82px; border-radius: 50%; background: var(--pop); border: 6px solid var(--ink); font: 400 42px/70px Bungee; text-align: center; }
+#left b { display: block; font: 400 34px/1.1 Bungee; margin-bottom: 4px; }
+#right { background: var(--deep); color: var(--cream); padding: 40px 42px; }
+#right ul { list-style: none; padding: 0; margin: 26px 0 34px; font-size: 28px; font-weight: 700; }
+#right li { padding: 12px 0; border-top: 5px solid var(--cream); }
+#right p { position: absolute; left: 42px; right: 42px; bottom: 42px; font-size: 27px; }
+#left b { font-size: 31px; }
+#back .facts div { line-height: 38px; }
+</style>
+
+<section id="front"><svg width="695" height="747" fill="none" stroke-linejoin="round" stroke-linecap="round"><rect width="348" height="747" fill="#2a5d9f"/><rect x="347" width="348" height="747" fill="#f4c542"/>
+<text x="38" y="126" font-size="104" text-anchor="start" fill="#fff5e0" textLength="268" lengthAdjust="spacingAndGlyphs">UCLA</text><text x="657" y="126" font-size="104" text-anchor="end" fill="#1b3a66" textLength="240" lengthAdjust="spacingAndGlyphs">OCC</text>
+<text x="40" y="180" font-size="31" text-anchor="start" fill="#fff5e0" textLength="266" lengthAdjust="spacingAndGlyphs">Linguistics + CS</text><text x="657" y="180" font-size="31" text-anchor="end" fill="#1b3a66" textLength="266" lengthAdjust="spacingAndGlyphs">Computer science</text>
+<path d="M0 216H695" stroke="#2b1b17" stroke-width="6"/>
+<g stroke="#2b1b17" stroke-width="9"><path d="M347 290L114 400V590M347 290L450 380L280 480V590M450 380L530 480L520 590"/></g>
+<circle cx="347" cy="290" r="34" fill="#fff5e0" stroke="#2b1b17" stroke-width="6"/><text x="347" y="300" font-size="27" text-anchor="middle" fill="#2b1b17" >S</text><circle cx="114" cy="410" r="34" fill="#fff5e0" stroke="#2b1b17" stroke-width="6"/><text x="114" y="420" font-size="27" text-anchor="middle" fill="#2b1b17" >NP</text><circle cx="450" cy="384" r="34" fill="#fff5e0" stroke="#2b1b17" stroke-width="6"/><text x="450" y="394" font-size="27" text-anchor="middle" fill="#2b1b17" >VP</text><circle cx="280" cy="484" r="34" fill="#fff5e0" stroke="#2b1b17" stroke-width="6"/><text x="280" y="494" font-size="27" text-anchor="middle" fill="#2b1b17" >V</text><circle cx="529" cy="484" r="34" fill="#fff5e0" stroke="#2b1b17" stroke-width="6"/><text x="529" y="494" font-size="27" text-anchor="middle" fill="#2b1b17" >NP</text>
+<rect x="46.0" y="590" width="136" height="60" fill="#fff5e0" stroke="#2b1b17" stroke-width="6"/><text x="114" y="631" font-size="28" text-anchor="middle" fill="#2b1b17" >Ethan</text><rect x="200.0" y="590" width="160" height="60" fill="#fff5e0" stroke="#2b1b17" stroke-width="6"/><text x="280" y="631" font-size="27" text-anchor="middle" fill="#2b1b17" >studies</text><rect x="380.0" y="590" width="280" height="60" fill="#fff5e0" stroke="#2b1b17" stroke-width="6"/><text x="520" y="631" font-size="30" text-anchor="middle" fill="#2b1b17" >words + code</text>
+<rect y="686" width="695" height="61" fill="#2b1b17"/><text x="347" y="729" font-size="33" text-anchor="middle" fill="#fff5e0" textLength="610" lengthAdjust="spacingAndGlyphs">Two schools, one syntax tree</text></svg></section>
+
+<section id="back"><h2>Half and half</h2><p>I started with computer science at Orange Coast College. Then I went to UCLA and added linguistics.</p><div class="facts"><h2>Degree Facts</h2><div><span>UCLA</span><b>B.A., 2026</b></div><div><span>Studied</span><b>Linguistics and CS</b></div><div class=thick><span>Aged</span><b>Sep 2024 to Jun 2026</b></div><div><span>Orange Coast College</span><b>A.S., 2024</b></div><div><span>Studied</span><b>Computer Science</b></div><div><span>Aged</span><b>Jun 2022 to Aug 2024</b></div><div><span>OCC GPA</span><b>3.8</b></div></div></section>
+
+<section id="left"><h2>Shake well</h2><div><i>1</i><span><b>Linguistics</b>How language works.</span></div><div><i>2</i><span><b>Computer science</b>How to build with it.</span></div><div><i>+</i><span><b>Both</b>Natural language processing.</span></div></section>
+
+<section id="right"><h2>Coursework</h2><ul><li>Natural Language Processing</li><li>Computational Linguistics</li><li>Machine Learning</li><li>Data Structures and Algorithms</li><li>Theory of Computation</li><li>Database Management Systems</li><li>Software Construction</li></ul><p>All from the UCLA half.</p></section>
+
+<section id="roof"><svg width="695" height="365"><rect width="348" height="365" fill="#2a5d9f"/><rect x="347" width="348" height="365" fill="#f4c542"/><text x="324" y="270" font-size="108" text-anchor="end" fill="#fff5e0" textLength="210" lengthAdjust="spacingAndGlyphs">Half</text><text x="371" y="270" font-size="108" text-anchor="start" fill="#1b3a66" textLength="210" lengthAdjust="spacingAndGlyphs">Half</text><circle cx="347" cy="120" r="50" fill="#fff5e0" stroke="#2b1b17" stroke-width="7"/><text x="347" y="143" font-size="62" text-anchor="middle" fill="#c2352b" >&amp;</text><path d="M0 338H695" stroke="#2b1b17" stroke-width="10"/></svg></section>
+
+<section id="gable"><svg width="608" height="225"><path d="M0 212H608" stroke="#fff5e0" stroke-width="10"/></svg></section>
+
+<section id="fin">Class of 2026</section>
+
+<section id="bottom"><h2>Contents may settle</h2><span>I did, in software.</span></section>

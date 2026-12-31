@@ -11,6 +11,8 @@
 | `cereal_box_tunnl_vision.glb` | Tunnl Vision | 216 KB | 2048² | Waiting for approval |
 | `carton_flute.glb` | Flute Technologies | 130 KB | 2048² | Final |
 | `carton_bionics_lab.glb` | UCLA Bionics Lab | 150 KB | 2048² | Final |
+| `carton_ucla_law.glb` | UCLA Law School | 140 KB | 2048² | Final |
+| `carton_ucla_occ.glb` | UCLA + OCC | 160 KB | 2048² | Final |
 | `tote_bag_grocery_store.glb` | This site | 2.8 MB | 4096² and 2048² | Final, needs optimizing |
 | `spice_jar.glb` | 15 jars | 70 KB | Swapped per jar | Final |
 
@@ -68,7 +70,7 @@ and rotation don't carry over.
 
 ### Milk cartons
 
-Jobs in the Experience aisle are milk cartons. Copy `portfolio/art/flute/` and run the
+Jobs and school in the Experience aisle are milk cartons. Copy `portfolio/art/flute/` and run the
 same command. A `#roof` section in `box.html` makes it a carton, saved as
 `carton_<name>.glb`. Cartons have `#roof`, `#gable` and `#fin` instead of `#top`, and
 share their fonts and sizes through `art/carton.css`. The roof and gable are cut to a

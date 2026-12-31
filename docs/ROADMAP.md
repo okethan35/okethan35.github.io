@@ -108,16 +108,16 @@ do (see [3D_MODELS.md](3D_MODELS.md)). Every face needs art, since boxes turn.
 | 3 | hubIQ | Carton | No | Not written | Duties, branding |
 | 4 | Flute Technologies | Carton | No | [Built](design_specs/experience-flute-carton.md) | |
 | 5 | UCLA Bionics Lab | Carton | No | [Built](design_specs/experience-bionics-lab-carton.md) | |
-| 6 | UCLA Law School | Carton | No | [Ready](design_specs/experience-ucla-law-carton.md) | |
+| 6 | UCLA Law School | Carton | No | [Built](design_specs/experience-ucla-law-carton.md) | |
 | 7 | Break Through Tech | Carton | No | [Ready](design_specs/experience-btt-carton.md) | Keep it? It's not on the latest resume |
-| 8 | UCLA + OCC | Diploma box | Yes | [Ready](design_specs/experience-ucla-diploma.md) | |
+| 8 | UCLA + OCC | Carton | No | [Built](design_specs/experience-ucla-occ-carton.md) | |
 | 9 | Sous Chef | Stock carton | No | [Draft](design_specs/experience-sous-chef-box.md) | Dates, kitchen, duties |
 
 Optional additions from the latest resume: [Customer Churn](design_specs/customer-churn-can.md)
 as a can, and **gocache**, the Go key-value store, which has no brief yet.
 
-The nine products need two new shapes: a carton (done) and a diploma box. The June design doc
-proposed coffee bags for jobs. The July content plan replaced them with cartons, and
+The carton was the only new shape needed. UCLA + OCC was going to be a diploma box, but a
+half-and-half carton fits the milk shelf. The June design doc proposed coffee bags for jobs. The July content plan replaced them with cartons, and
 this roadmap follows July.
 
 **How they get made**
@@ -126,7 +126,6 @@ this roadmap follows July.
    stays editable.
 2. Run `node scripts/build-box.mjs <name>` to build the model. No Blender needed (see
    [3D_MODELS.md](3D_MODELS.md#boxes-and-cartons)).
-3. Do the carton family next, then the diploma box.
 
 **Done when** every clickable product has its own art on every side, and the Ethan box
 appears only as About the Maker.

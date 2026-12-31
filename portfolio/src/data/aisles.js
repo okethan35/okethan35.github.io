@@ -243,20 +243,19 @@ export const AISLES = [
       },
       {
         // Facts: CONTENT_FACTS.md "Professional experience" — UCLA Law School.
-        // TODO: no custom box art yet — generic ethan_cereal_box.glb.
         id: 'ucla-law',
         title: 'UCLA LAW SCHOOL',
         subtitle: 'Student Assistant · Sep 2025 to now',
-        color: '#1FA9A4',
+        color: '#B5362C',
         description:
           'The office had a lot of repetitive work, so I automated it with ' +
           'Google Apps Script and AI tools. I also logged and checked data ' +
           'and helped with payroll.',
         tech: ['Google Apps Script', 'Automation', 'AI Tools', 'Data Validation'],
         shelfPosition: { row: 1, col: 0 },
-        modelPath: '/models/ethan_cereal_box.glb',
-        modelScale: 0.06,
-        modelRotation: [0, 180, 0],
+        modelPath: '/models/carton_ucla_law.glb',
+        modelScale: 0.18,
+        modelRotation: [0, 0, 0],
       },
       {
         // Facts: CONTENT_FACTS.md "Professional experience" — Break Through Tech.
@@ -298,12 +297,10 @@ export const AISLES = [
       },
       {
         // Facts: CONTENT_FACTS.md "Education".
-        // TODO: no custom "diploma box" art exists yet — reusing the generic
-        // ethan_cereal_box.glb placeholder.
         id: 'education',
         title: 'UCLA + OCC',
         subtitle: 'B.A. Linguistics & CS · A.S. Computer Science',
-        color: '#1FA9A4',
+        color: '#2A5D9F',
         description:
           'I got my B.A. in Linguistics and Computer Science at UCLA (2024 to ' +
           '2026). Before that I did an A.S. in Computer Science at Orange ' +
@@ -312,9 +309,9 @@ export const AISLES = [
           'computation, algorithms and software construction.',
         tech: ['Linguistics', 'Computer Science', 'NLP', 'Machine Learning'],
         shelfPosition: { row: 2, col: 0 },
-        modelPath: '/models/ethan_cereal_box.glb',
-        modelScale: 0.06,
-        modelRotation: [0, 180, 0],
+        modelPath: '/models/carton_ucla_occ.glb',
+        modelScale: 0.18,
+        modelRotation: [0, 0, 0],
       },
     ],
   },

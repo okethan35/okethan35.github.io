@@ -81,8 +81,8 @@ FREE FOR RECRUITERS").
 - **Masthead:** "THE RÉSUMÉ" in Bungee, ink on mustard — a
   glossy-profile-magazine parody ("person of the year" cover convention).
 - **Hero visual:** a flat pop-art document/page icon with a simple
-  checklist or seal, echoing the diploma-box seal motif from
-  `experience-ucla-diploma.md` for series consistency.
+  checklist or seal, echoing the half-and-half carton in
+  `experience-ucla-occ-carton.md` for series consistency.
 - **Cover lines:** "INSIDE: THE FULL STORY", "EDUCATION, EXPERIENCE,
   PROJECTS — ALL IN ONE ISSUE".
 - **Tagline/cover blurb:** "This issue: the whole résumé, no paywall."
