@@ -10,10 +10,11 @@ import SpiceRackView from './SpiceRackView';
 import { getLanding, getShelfFrame } from '../data/shelfFrames';
 import { prefersReducedMotion } from '../utils/deviceDetection';
 import { preloadProduct, warmLive3D } from '../utils/live3D';
-import { getOpenPosition, getPanelLayout, TURN_BUTTON_LEFT } from '../utils/openedLayout';
+import { getOpenPosition, getPanelLayout } from '../utils/openedLayout';
 import { playSound } from '../utils/playSound';
 import { textOn } from '../utils/textColor';
 import { useEscape } from '../utils/useEscape';
+import { getWindowShape, isTouchScreen } from '../utils/windowShape';
 import './GroceryStore3D.css';
 import { AISLES } from '../data/aisles.js';
 
@@ -34,12 +35,14 @@ import { AISLES } from '../data/aisles.js';
 const AISLE_GAP = 240; // the column between two aisles, --aisle-gap in GroceryStore3D.css
 const FLOOR_TILE = 124; // the pattern repeats this often, so the floor only has to move this far
 const WALL_SPEED = 0.85; // the wall is a little further away than the shelves
+const SWIPE_PX = 45;
+const SCREEN_EDGE_PX = 24; // swipes from here belong to the browser (back and forward)
 const walkSeconds = (aisles) => 0.55 + 0.2 * aisles;
 
 // ─────────────────────────────────────────────────────────────────────────────
-// AisleSign nav — hangs from ceiling, never moves
+// AisleSign nav — hangs from ceiling, never moves. Phones show the hint in it.
 // ─────────────────────────────────────────────────────────────────────────────
-function AisleSignNav({ activeId, onSelect, disabled, signRef }) {
+function AisleSignNav({ activeId, onSelect, disabled, signRef, hint }) {
   return (
     <nav className="nav-wrap" aria-label="Aisles" inert={disabled}>
       <div className="nav-hanging" ref={signRef}>
@@ -48,7 +51,7 @@ function AisleSignNav({ activeId, onSelect, disabled, signRef }) {
         <div className="nav-rod" />
       </div>
       <div className="nav-sign">
-        <div className="nav-subhead" aria-hidden="true"><span>Ethan&apos;s</span><span>Grocery</span><span>Portfolio</span></div>
+        <div className={`nav-subhead${hint ? ' nav-subhead-hint' : ''}`} aria-hidden="true">{hint && <b>{hint}</b>}<span>Ethan&apos;s</span><span>Grocery</span><span>Portfolio</span></div>
         <div className="nav-row">
           {AISLES.map((aisle, i) => (
             <div
@@ -78,6 +81,9 @@ function AisleSignNav({ activeId, onSelect, disabled, signRef }) {
   );
 }
 
+// The info panel slides in from the side, or from below on an upright phone.
+const getPanelOffset = () => (getWindowShape() === 'phone' ? { x: 0, y: 80 } : { x: 100, y: 0 });
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Main component
 // ─────────────────────────────────────────────────────────────────────────────
@@ -93,6 +99,7 @@ export default function GroceryStore3D({ onAisleChange }) {
   const [panelLayout, setPanelLayout] = useState(getPanelLayout);
 
   const itemRefs    = useRef({});
+  const viewportRef = useRef(null);
   const shelfStripRef = useRef(null);
   const bgStripRef     = useRef(null);
   const floorRef       = useRef(null);
@@ -138,6 +145,35 @@ export default function GroceryStore3D({ onAisleChange }) {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [goToNeighbor]);
+
+  // ── Swiping, on touch screens ──
+  const swipeRef = useRef(null);
+  const onTouchStart = (e) => {
+    const { clientX: x, clientY: y } = e.touches[0];
+    const isFromEdge = x < SCREEN_EDGE_PX || x > window.innerWidth - SCREEN_EDGE_PX;
+    swipeRef.current = e.touches.length > 1 || isFromEdge ? null : { x, y };
+  };
+  // Sideways moves are ours. If the browser takes a quick flick for a scroll, it ignores the
+  // next tap for about a second. React can't cancel touchmove, so this listens itself.
+  useEffect(() => {
+    const el = viewportRef.current;
+    const onTouchMove = (e) => {
+      const start = swipeRef.current;
+      if (!start || !e.cancelable) return;
+      const { clientX, clientY } = e.touches[0];
+      if (Math.abs(clientX - start.x) > Math.abs(clientY - start.y)) e.preventDefault();
+    };
+    el.addEventListener('touchmove', onTouchMove, { passive: false });
+    return () => el.removeEventListener('touchmove', onTouchMove);
+  }, []);
+  const onTouchEnd = (e) => {
+    const start = swipeRef.current;
+    swipeRef.current = null;
+    if (!start || !e.changedTouches.length) return;
+    const dx = e.changedTouches[0].clientX - start.x;
+    const dy = e.changedTouches[0].clientY - start.y;
+    if (Math.abs(dx) > SWIPE_PX && Math.abs(dx) > 1.5 * Math.abs(dy)) goToNeighbor(dx < 0 ? 1 : -1);
+  };
 
   // ── Walking: one number moves the shelves, wall and floor together ──
   const placeStore = useCallback(() => {
@@ -199,11 +235,11 @@ export default function GroceryStore3D({ onAisleChange }) {
     }
     const { x, y, shrink } = startPosition;
     gsap.set(card, { x, y, scale: shrink, opacity: 1 });
-    gsap.set(modalRef.current, { x: 100, opacity: 0, scale: 0.9 });
+    gsap.set(modalRef.current, { ...getPanelOffset(), opacity: 0, scale: 0.9 });
 
     const frame = requestAnimationFrame(() => {
       gsap.to(card, { ...getOpenPosition(selectedItem), duration: 0.8, ease: 'power2.inOut' });
-      gsap.to(modalRef.current, { x: 0, opacity: 1, scale: 1, duration: 0.5, delay: 0.4, ease: 'power2.out' });
+      gsap.to(modalRef.current, { x: 0, y: 0, opacity: 1, scale: 1, duration: 0.5, delay: 0.4, ease: 'power2.out' });
     });
     return () => cancelAnimationFrame(frame);
   }, [selectedItem, startPosition]);
@@ -288,7 +324,7 @@ export default function GroceryStore3D({ onAisleChange }) {
       return;
     }
     const { x, y, shrink } = getShelfPosition(selectedItem);
-    gsap.to(modalRef.current, { x: 100, opacity: 0, scale: 0.9, delay: 0.2, duration: 0.4, ease: 'power2.out' });
+    gsap.to(modalRef.current, { ...getPanelOffset(), opacity: 0, scale: 0.9, delay: 0.2, duration: 0.4, ease: 'power2.out' });
     gsap.to(card, {
       x,
       y,
@@ -318,12 +354,16 @@ export default function GroceryStore3D({ onAisleChange }) {
     setRotationAngle(angle);
   };
 
+  // Checkout aisle has no click-to-examine products — its magazine covers are plain
+  // external links, so the generic shelf hint would be misleading.
+  const hint = activeAisle.id !== 'contact' && `${isTouchScreen() ? 'Tap' : 'Click'} a product to examine it`;
+
   // ── Render ───────────────────────────────────────────────────────
   return (
     <div className="w-full h-full min-h-0 relative overflow-clip">
 
       {/* ── All the aisles side by side, sliding past as you walk ── */}
-      <div className="world-strip-viewport">
+      <div className="world-strip-viewport" ref={viewportRef} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
 
         {/* The wall, floor and shelves are moved by placeStore */}
         <div className="world-strip-bg" ref={bgStripRef}>
@@ -367,6 +407,7 @@ export default function GroceryStore3D({ onAisleChange }) {
         onSelect={handleAisleChange}
         disabled={!isBrowsing}
         signRef={signRef}
+        hint={hint}
       />
       <NextAisleSigns previous={AISLES[activeIdx - 1]} next={AISLES[activeIdx + 1]} onGo={goToNeighbor} disabled={!isBrowsing} />
 
@@ -414,21 +455,21 @@ export default function GroceryStore3D({ onAisleChange }) {
                 </div>
               </div>
               <div
-                className="fixed inset-y-0 flex items-center"
-                style={{ right: panelLayout.right, width: panelLayout.width }}
+                className="fixed flex items-center"
+                style={panelLayout.panel}
               >
                 <div
                   ref={modalRef}
                   className={`w-full ${isClosing ? '' : 'pointer-events-auto'}`}
-                  style={{ maxHeight: '80vh', willChange: 'transform, opacity' }}
+                  style={{ willChange: 'transform, opacity' }}
                 >
-                  <ItemModal product={selectedItem} onClose={handleClose} />
+                  <ItemModal product={selectedItem} onClose={handleClose} smallHeight={panelLayout.height} />
                 </div>
               </div>
               {selectedItem.modelPath && !isClosing && (
                 <div
-                  className="fixed bottom-5 -translate-x-1/2 flex flex-col items-center gap-1.5 text-cereal-cream"
-                  style={{ left: TURN_BUTTON_LEFT }}
+                  className="fixed -translate-x-1/2 flex flex-col items-center gap-1.5 text-cereal-cream"
+                  style={panelLayout.turnButton}
                 >
                   <button
                     type="button"
@@ -437,7 +478,7 @@ export default function GroceryStore3D({ onAisleChange }) {
                   >
                     ↻ Turn it around
                   </button>
-                  <span className="text-xs font-semibold px-2 py-0.5 rounded bg-cereal-brown/80">or drag to turn</span>
+                  <span className="turn-caption text-xs font-semibold px-2 py-0.5 rounded bg-cereal-brown/80">or drag to turn</span>
                 </div>
               )}
             </div>
@@ -446,11 +487,7 @@ export default function GroceryStore3D({ onAisleChange }) {
       )}
 
       {/* ── Hint bar ── */}
-      {/* Checkout aisle has no click-to-examine products — its magazine covers are
-          plain external links, so the generic shelf hint would be misleading. */}
-      {isBrowsing && activeAisle?.id !== 'contact' && (
-        <div className="hint-bar">Click a product to examine it</div>
-      )}
+      {isBrowsing && hint && <div className="hint-bar">{hint}</div>}
     </div>
   );
 }

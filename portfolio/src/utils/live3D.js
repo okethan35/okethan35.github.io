@@ -1,5 +1,4 @@
 import { canHandle3D } from './deviceDetection';
-import { isForced3D } from './forced3D';
 import { retryImport } from './retryImport';
 import { getStillUrl } from '../data/shelfFrames';
 
@@ -7,7 +6,7 @@ const FORCED_FOR_TESTS = import.meta.env.VITE_PERF_MATRIX_FORCE_3D === 'true';
 
 /** Whether to load live models. Without them, opened products use front/back stills. */
 export function canUseLive3D() {
-  return FORCED_FOR_TESTS || isForced3D() || canHandle3D();
+  return FORCED_FOR_TESTS || canHandle3D();
 }
 
 // Three.js lives behind these imports, so nothing here slows down the storefront.

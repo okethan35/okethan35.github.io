@@ -9,11 +9,11 @@ export default function SpiceRackFlat({ product, onClose }) {
 
   return (
     <div className="fixed inset-0 z-[60] overflow-y-auto" onClick={() => (selected ? setSelected(null) : onClose())}>
-      <div className="min-h-full flex flex-col items-center justify-center gap-6 px-6 pt-28 pb-10">
+      <div className="min-h-full flex flex-col items-center justify-center gap-6 px-4 sm:px-6 pt-20 sm:pt-28 pb-10">
         <h2 className="text-2xl text-cereal-cream font-bold" style={{ fontFamily: 'var(--font-display)' }}>
           THE SPICE RACK
         </h2>
-        <div className="grid grid-cols-5 gap-3 w-full max-w-3xl" onClick={(e) => e.stopPropagation()}>
+        <div className="grid grid-cols-3 sm:grid-cols-5 gap-3 w-full max-w-3xl" onClick={(e) => e.stopPropagation()}>
           {product.spices.map((spice) => (
             <button
               key={spice.id}

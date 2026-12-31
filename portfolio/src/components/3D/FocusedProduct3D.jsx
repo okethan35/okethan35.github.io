@@ -1,10 +1,11 @@
 import { Suspense, memo } from 'react';
 import { Canvas } from '@react-three/fiber';
 import ProductModel3D from './ProductModel3D';
+import { isTouchScreen } from '../../utils/windowShape';
 
 // The card is shown at 2x, so 2x density is 1:1 on a standard screen. Sharper screens
-// get more, up to 3x.
-const getDensity = () => Math.min(3, 2 * Math.max(1, window.devicePixelRatio || 1));
+// get more, up to 3x. Phones show the card smaller and have less memory, so 2x is plenty.
+const getDensity = () => (isTouchScreen() ? 2 : Math.min(3, 2 * Math.max(1, window.devicePixelRatio || 1)));
 
 const FocusedProduct3D = memo(function FocusedProduct3D({ product, rotationAngle = 0, immediate = false, turnRef, onReady, onContextLost }) {
   if (!product.modelPath) {

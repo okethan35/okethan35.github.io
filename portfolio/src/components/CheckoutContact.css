@@ -290,3 +290,48 @@
 @keyframes ride-in { from { transform: translateX(-780px); } }
 @keyframes belt-run { from { background-position: 0 0, -783px 0; } }
 @keyframes print { from { transform: translateY(102%); } }
+
+/* ── Phones: rack and receipt only, close to their real size ── */
+.checkout-phone .belt, .checkout-short .belt,
+.checkout-phone .counter-sign, .checkout-short .counter-sign,
+.checkout-phone .receipt-barcode, .checkout-short .receipt-barcode { display: none; }
+
+.checkout-phone .rack, .checkout-short .rack { width: 380px; height: 164px; box-shadow: 8px 6px 0 var(--shade-soft); }
+.checkout-phone .rack-sign, .checkout-short .rack-sign { height: 30px; font-size: 15px; line-height: 28px; }
+.checkout-phone .rack-row, .checkout-short .rack-row { inset: 30px 0 30px; padding: 0 6px; }
+.checkout-phone .magazine, .checkout-short .magazine { top: 9px; width: 114px; height: 148px; }
+.checkout-phone .rack-lip, .checkout-short .rack-lip { height: 30px; padding: 0 6px; background: linear-gradient(to bottom, var(--wood-hi) 3px, var(--cream) 3px 22px, var(--wood-edge) 22px); }
+.checkout-phone .rack-lip span, .checkout-short .rack-lip span { width: 114px; font-size: 12px; }
+
+.checkout-phone .register { height: 60px; bottom: 34px; }
+.checkout-phone .register-screen, .checkout-short .register-screen,
+.checkout-phone .register-keys, .checkout-short .register-keys { top: 9px; }
+.checkout-phone .counter { height: 36px; }
+.checkout-phone .receipt-window { bottom: 92px; }
+.checkout-phone .register-screen { height: 34px; line-height: 30px; font-size: 20px; }
+.checkout-phone .register-keys { gap: 4px; }
+.checkout-phone .register-keys span { height: 15px; }
+.checkout-phone .receipt, .checkout-short .receipt { padding-bottom: 14px; }
+.checkout-phone .receipt-contacts > div, .checkout-short .receipt-contacts > div { display: flex; justify-content: space-between; align-items: center; }
+.checkout-phone .receipt-contacts > div + div, .checkout-short .receipt-contacts > div + div { margin: 0; }
+.checkout-phone .receipt-contacts dt, .checkout-short .receipt-contacts dt { align-items: center; gap: 6px; }
+.checkout-phone .receipt-contacts dd, .checkout-short .receipt-contacts dd { font-size: 14px; }
+.checkout-phone .receipt-contacts a, .checkout-short .receipt-contacts a { display: block; padding: 4px 0; }
+
+.checkout-phone .rack-post { left: 8px; width: 14px; height: 376px; }
+.checkout-phone .rack-post-right { left: auto; right: 8px; }
+.checkout-phone .register { right: 20px; }
+.checkout-phone .receipt { padding: 14px 16px; }
+.checkout-phone .receipt-window { width: 324px; right: 28px; height: 310px; }
+
+.checkout-short .rack { top: 50px; }
+.checkout-short .rack-post { height: 52px; }
+.checkout-short .counter { height: 56px; }
+.checkout-short .register { height: 50px; bottom: 54px; right: 6px; }
+.checkout-short .register-screen { height: 28px; font-size: 18px; line-height: 24px; }
+.checkout-short .register-keys { gap: 3px 4px; }
+.checkout-short .register-keys span { height: 13px; }
+.checkout-short .receipt-window { width: 324px; right: 14px; bottom: 102px; height: 220px; }
+.checkout-short .receipt { padding: 12px 14px 8px; }
+.checkout-short .receipt-items { display: none; }
+.checkout-short .receipt-items, .checkout-short .receipt-total, .checkout-short .receipt-contacts { margin-top: 4px !important; padding-top: 4px !important; }

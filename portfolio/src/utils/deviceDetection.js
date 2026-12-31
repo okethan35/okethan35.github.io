@@ -1,7 +1,6 @@
 /**
  * Device detection utility for 3D performance optimization
- * Desktop-first policy: phones and tablets get a notice until they have a layout.
- * Desktops always get the store; `supported` only decides whether products are live 3D.
+ * Every device gets the store. `supported` only decides whether products are live 3D.
  */
 
 const MOBILE_REGEX = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i;
@@ -94,7 +93,6 @@ function detect3DSupport() {
   const lowEnd = isLowEndHardware();
   const gpu = getGpuInfo();
   const hasWebGL = gpu.reason !== 'no_webgl_context';
-  const mobileOrTablet = deviceType === 'mobile' || deviceType === 'tablet';
   const weakGpu = gpu.weak;
 
   // A capable, hardware-accelerated GPU overrides the low-end CPU/memory heuristic.
@@ -107,8 +105,7 @@ function detect3DSupport() {
   const blockingLowEnd = lowEnd && !strongGpu;
 
   let reason = 'supported';
-  if (mobileOrTablet) reason = 'mobile_tablet_deferred';
-  else if (!hasWebGL) reason = 'no_webgl';
+  if (!hasWebGL) reason = 'no_webgl';
   else if (weakGpu) reason = gpu.reason;
   else if (blockingLowEnd) reason = 'low_end_hardware';
 
@@ -118,7 +115,7 @@ function detect3DSupport() {
     lowEnd,
     gpu,
     weakGpu,
-    supported: !mobileOrTablet && hasWebGL && !blockingLowEnd && !weakGpu,
+    supported: hasWebGL && !blockingLowEnd && !weakGpu,
     reason,
   };
 }

@@ -34,7 +34,7 @@ const HANGING_FRAME = {
 };
 
 // Racks are pictures of their own, about 2 to 1 (RackCaptureApp)
-const RACK_FRAME = { width: 360, height: 270 };
+const RACK_FRAME = { width: 360, height: 168 };
 
 // Bump after re-capturing, so browsers don't reuse cached images.
 const SPRITE_VERSION = 8;

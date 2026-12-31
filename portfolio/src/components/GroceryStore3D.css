@@ -11,6 +11,7 @@
   --shelf-item-scale: 1;
 }
 @media (max-width: 1100px) { :root { --shelf-item-scale: 0.80; } }
+@media (min-width: 740px) and (max-width: 1100px) and (min-height: 960px) { :root { --shelf-item-scale: 1.05; } } /* upright tablets */
 /* Stepwise ~h/900 (calc can't produce a unitless vh ratio cross-browser). */
 @media (max-height: 899px) and (min-width: 1101px) { :root { --shelf-item-scale: 0.95; } }
 @media (max-height: 854px) and (min-width: 1101px) { :root { --shelf-item-scale: 0.90; } }
@@ -63,6 +64,7 @@
 .nav-subhead {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   padding: 4px 14px 3px;
   border-bottom: 2px solid var(--ink);
   font: 600 9.5px/1.2 var(--font-body, 'Work Sans', sans-serif);
@@ -70,6 +72,8 @@
   text-transform: uppercase;
   color: var(--deep);
 }
+
+.nav-subhead b { display: none; }
 
 .nav-row {
   display: flex;
@@ -113,7 +117,12 @@
 }
 
 /* ── World strip container ── */
+/* Taps and swipes, without the zoom on a double tap or the menu on a long press */
 .world-strip-viewport {
+  touch-action: pan-y pinch-zoom;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
   position: absolute;
   inset: 0;
   overflow: clip; /* hidden still scrolls when Tab reaches something at the edge */
@@ -268,4 +277,50 @@
   --butter: #EFD9B0;
   --butter-lo: #D6B27C;
   --trim: rgba(214, 150, 20, 0.65);
+}
+
+/* The open spice rack */
+.rack-stage { width: 100%; height: 100%; }
+
+/* ── Phones (src/utils/windowShape.js) ── */
+@media (max-width: 639px) and (orientation: portrait), (max-height: 499px) {
+  /* The sign is a full-width board with room for the sound button in its top strip */
+  .nav-rods { display: none; }
+  .nav-sign { min-width: 0; }
+  .nav-subhead { height: 42px; padding: 0 58px 0 12px; font-size: 11px; justify-content: flex-start; gap: 0.5em; }
+  .nav-subhead b { display: block; font-weight: 600; letter-spacing: 0.02em; text-transform: none; font-size: 13px; color: var(--ink); }
+  .nav-subhead-hint span { display: none; }
+  .hint-bar { display: none; }
+  .turn-caption { display: none; }
+}
+
+/* Upright */
+@media (max-width: 639px) and (orientation: portrait) {
+  .shelf-background, .world-strip-viewport { --floor-h: max(16.5%, 124px); --shelf-top: 114px; }
+  .nav-wrap { left: 6px; right: 6px; top: 5px; transform: none; }
+  .nav-hanging { align-items: stretch; }
+  .nav-item { flex: 1 1 auto; flex-direction: column; gap: 4px; padding: 8px 2px 9px; }
+  .nav-num { font-size: 10px; }
+  .nav-label { font-size: clamp(8.5px, 2.65vw, 14px); letter-spacing: 0; }
+  .next-aisle { bottom: 12px; font-size: 12px; }
+  .next-aisle-left { left: 10px; }
+  .next-aisle-right { right: 10px; }
+  .rack-stage { height: 70%; } /* clear of the details below */
+  .rack-title { top: 76px; }
+}
+
+/* Sideways: everything on one line, and arrows beside the shelf instead of below it */
+@media (max-height: 499px) {
+  .shelf-background, .world-strip-viewport { --floor-h: 58px; --shelf-top: 58px; }
+  .nav-wrap { left: 66px; right: 66px; transform: none; }
+  .nav-hanging { align-items: center; }
+  .nav-sign { border-top: 0; border-radius: 0 0 6px 6px; }
+  .nav-subhead { display: none; }
+  .nav-item { padding: 11px 14px 12px; }
+  .nav-label { font-size: 12px; }
+  .next-aisle { bottom: 50%; padding: 6px; font-size: 0; gap: 0; }
+  .next-aisle-arrow { width: 34px; height: 40px; }
+  .next-aisle-left { left: 8px; }
+  .next-aisle-right { right: 8px; padding: 6px; }
+  .rack-title { top: 12px; }
 }

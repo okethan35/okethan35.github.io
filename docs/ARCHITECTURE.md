@@ -75,12 +75,27 @@ animations, so change them together.
 
 | Device | Gets |
 |---|---|
-| Laptop or desktop with a real GPU | The store, with live 3D products |
-| Laptop or desktop without one | The same store, with front and back images |
-| Phone or tablet | A notice with a "View 3D anyway" button, until there is a layout for them |
+| Any device with a real GPU, phones included | The store, with live 3D products |
+| Any device without one | The same store, with front and back images |
 
 `utils/deviceDetection.js` decides. A strong GPU overrides low CPU and memory
 readings, because privacy browsers under-report those.
+
+## Phones
+
+`utils/windowShape.js` names the window's shape: `phone` (upright), `short` (a phone held
+sideways) or `full`. The media queries marked "phone" in the CSS files use the same sizes,
+so change them together.
+
+- **Shelves** (`ShelfUnit.jsx`): products are shared out evenly, two to a shelf when upright.
+  Sideways there are two shelves instead of three. The tote stands in a row, because hanging
+  it would cover a product. Narrow tablets do that too.
+- **Opened products** (`openedLayout.js`): upright, the info is a sheet under the product.
+- **Checkout** (`CheckoutContact.jsx`): a smaller stage without the belt, so the receipt
+  stays readable.
+- **Swiping** walks between aisles. It cancels the browser's own gesture, or the browser
+  ignores the next tap after a quick flick.
+- Use `dvh`, not `vh`. A phone's toolbars cover the bottom of `100vh`.
 
 ## Rules learned the hard way
 

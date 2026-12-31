@@ -272,7 +272,7 @@ Bold, friendly, slightly imperfect. Avoid futuristic fonts, thin sans-serif, tec
 
 > **Changed in December 2026.** Shelves were live 3D, one canvas per product. They are now images, and 3D is reserved for opened products, which is close to what v1.0 asked for.
 
-- **Device detection** (`deviceDetection.js`): every laptop and desktop gets the store. Those without a real GPU see front and back images instead of live models. Phones and tablets get a notice with a **"View 3D anyway"** opt-in (`forced3D.js`).
+- **Device detection** (`deviceDetection.js`): every device gets the store. Those without a real GPU see front and back images instead of live models. Phones have their own layout (see ARCHITECTURE.md).
 - **Loading** (`live3D.js`): Three.js loads while the browser is idle, and a product's model loads on hover.
 - **Stills**: captured images cover the shelves and the zoom (see §6).
 - **Performance instrumentation** (`performanceMonitor.js`): timers for hero-visible, time-to-enter-store, device routing, perf profile.
@@ -285,7 +285,7 @@ Bold, friendly, slightly imperfect. Avoid futuristic fonts, thin sans-serif, tec
 - Storefront uses a real `<button>` with a visible focus ring. **[BUILT]**
 - During transitions, repeat clicks and hover-timeline churn are disabled. **[BUILT]**
 - `prefers-reduced-motion` (shorten durations, reduce blur/zoom) — **[VISION]**, not yet wired.
-- Store without 3D, Escape to close, and focus that returns to the product: **[BUILT]**. Phones and tablets: **[VISION]**.
+- Store without 3D, Escape to close, and focus that returns to the product: **[BUILT]**. Phones and tablets: **[BUILT]**.
 
 ---
 
@@ -305,7 +305,6 @@ Bold, friendly, slightly imperfect. Avoid futuristic fonts, thin sans-serif, tec
 | Add Experience/Education + Resume products | [VISION] | Decide: 5th aisle vs. fold into Featured |
 | Front/back panel real content (bio, fun facts, nutrition parody) | [PARTIAL] | Wire into flip modal |
 | `prefers-reduced-motion` support | [VISION] | §13 |
-| Mobile/tablet experience (currently gated out) | [VISION] | §12 |
 | Exit-flash polish on focus return | [PARTIAL] | See `archive/PROJECT_NOTES_2026-08.md` |
 
 ---
@@ -319,5 +318,5 @@ Bold, friendly, slightly imperfect. Avoid futuristic fonts, thin sans-serif, tec
 | **Portfolio content** (aisles & products) | `src/data/aisles.js` |
 | Shelf products, and how they are framed | `src/components/ShelfProduct.jsx`, `src/data/shelfFrames.js` |
 | Opened product and stills | `src/components/OpenedProduct.jsx`, `src/components/3D/FocusedProduct3D.jsx`, `src/SpriteCaptureApp.jsx`, `src/ShelfCaptureApp.jsx` |
-| Device gating / fallback | `src/utils/deviceDetection.js`, `src/utils/forced3D.js` |
+| Device gating / fallback | `src/utils/deviceDetection.js`, `src/utils/windowShape.js` |
 | Canonical tokens & motion tables | `portfolio_design_spec.md` |

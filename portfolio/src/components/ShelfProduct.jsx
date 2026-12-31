@@ -7,8 +7,9 @@ import { preloadProduct } from '../utils/live3D';
 /**
  * One product on a shelf. Every product is an image here, including those with a 3D
  * model: the live model only exists while a product is open (see OpenedProduct).
+ * `isStanding` is for the store tote on a phone, where it has no nail to hang from.
  */
-const ShelfProduct = memo(function ShelfProduct({ product, index, isOpen, isBrowsing, onOpen, onRegisterRef }) {
+const ShelfProduct = memo(function ShelfProduct({ product, index, isOpen, isBrowsing, onOpen, onRegisterRef, isStanding = false }) {
   const [isHovered, setIsHovered] = useState(false);
   const wrapperRef = useRef(null);
   const { width, height, hit } = getShelfFrame(product);
@@ -37,11 +38,11 @@ const ShelfProduct = memo(function ShelfProduct({ product, index, isOpen, isBrow
     'aria-label': `View ${product.title}`,
     onClick: open,
     onFocus: () => preloadProduct(product),
-    onMouseEnter: () => {
-      setIsHovered(true);
+    onPointerEnter: (e) => {
+      setIsHovered(e.pointerType === 'mouse'); // a tap would leave it raised
       preloadProduct(product);
     },
-    onMouseLeave: () => setIsHovered(false),
+    onPointerLeave: () => setIsHovered(false),
     onKeyDown: (e) => {
       if (e.key !== 'Enter' && e.key !== ' ') return;
       e.preventDefault();
@@ -98,13 +99,13 @@ const ShelfProduct = memo(function ShelfProduct({ product, index, isOpen, isBrow
           <ProductBox product={product} index={index} isActive={isActive} />
         )}
       </div>
-      {!isDecor && product.placement !== 'hanging-left' && (
+      {!isDecor && (product.placement !== 'hanging-left' || isStanding) && (
         <span
-          className="shelf-tag"
+          className={`shelf-tag${isStanding ? ' shelf-tag-standing' : ''}`}
           aria-hidden="true"
           style={{ '--tag-color': product.color, '--tag-ink': textOn(product.color) }}
         >
-          {product.title}
+          {isStanding ? product.subtitle : product.title}
         </span>
       )}
     </div>

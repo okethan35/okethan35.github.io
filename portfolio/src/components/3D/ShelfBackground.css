@@ -30,6 +30,7 @@
   --wood-shadow: #B98A50;
 
   --floor-h: 16.5%;
+  --shelf-top: 140px;
 }
 
 /* ── Room ── */
@@ -149,9 +150,10 @@
 .shelf-unit,
 .shelf-neighbor {
   --shelf-width: min(1140px, 92vw);
+  --side-panel: 30px;
   position: absolute;
   left: 50%;
-  top: 140px;
+  top: var(--shelf-top);
   bottom: calc(16.5% - 40px);
   transform: translateX(-50%);
   width: var(--shelf-width);
@@ -202,7 +204,7 @@
 .shelf-back::after {
   content: '';
   position: absolute;
-  inset: 20px 30px;
+  inset: 20px var(--side-panel);
   background: linear-gradient(to right, var(--shade), transparent 7%);
 }
 
@@ -211,18 +213,18 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  width: 30px;
+  width: var(--side-panel);
   z-index: 5; /* over the shadows of the last items */
   pointer-events: none;
 }
 .shelf-panel-left {
   left: 0;
-  background: linear-gradient(to right, var(--cream) 21px, var(--wood-edge) 21px);
+  background: linear-gradient(to right, var(--cream) calc(var(--side-panel) - 9px), var(--wood-edge) calc(var(--side-panel) - 9px));
   border-right: 2px solid var(--ink);
 }
 .shelf-panel-right {
   right: 0;
-  background: linear-gradient(to left, var(--wood1) 21px, var(--wood-hi) 21px);
+  background: linear-gradient(to left, var(--wood1) calc(var(--side-panel) - 9px), var(--wood-hi) calc(var(--side-panel) - 9px));
   border-left: 2px solid var(--ink);
 }
 
@@ -244,8 +246,8 @@
   content: '';
   position: absolute;
   top: calc(100% + 2px);
-  left: 30px;
-  right: 30px;
+  left: var(--side-panel);
+  right: var(--side-panel);
   height: 34px;
   background: linear-gradient(to bottom, var(--shade), transparent);
 }
@@ -254,8 +256,8 @@
    element itself is its front edge, and ::after is the shadow it casts below. */
 .shelf-plank {
   position: absolute;
-  left: 30px;
-  right: 30px;
+  left: var(--side-panel);
+  right: var(--side-panel);
   height: 20px;
   z-index: 3;
   background: linear-gradient(to bottom, var(--wood-hi) 3px, var(--cream) 3px 16px, var(--wood-edge) 16px);
@@ -289,8 +291,8 @@
   position: absolute;
   top: 20px;
   bottom: 20px;
-  left: 30px;
-  right: 30px;
+  left: var(--side-panel);
+  right: var(--side-panel);
   overflow: visible;
   z-index: 4;
 }
@@ -387,4 +389,27 @@
     #6b625d 0%, var(--ink) 55%, #1a1210 100%);
   box-shadow: 2px 3px 2px var(--shade);
   z-index: 0;
+}
+
+/* ── Phones (src/utils/windowShape.js) ── */
+
+/* The tote stands on a shelf here. Its picture has 21px of air below the bag. */
+.shelf-tote-place {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  flex-shrink: 0;
+  height: 0;
+  transform: translateY(calc(21px * var(--shelf-item-scale)));
+}
+.shelf-tag-standing { top: calc(100% + 1px - 21px * var(--shelf-item-scale)); }
+
+@media (max-width: 639px) and (orientation: portrait) {
+  .shelf-unit,
+  .shelf-neighbor { --shelf-width: 94vw; --side-panel: 16px; }
+  .shelf-tag { padding: 0 6px; font-size: clamp(8px, 2.3vw, 10px); letter-spacing: 0.02em; }
+}
+@media (max-height: 499px) {
+  .shelf-unit,
+  .shelf-neighbor { --shelf-width: min(1140px, 100vw - 132px); }
 }

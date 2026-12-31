@@ -9,9 +9,9 @@
   --shade: rgba(92, 38, 14, 0.30);
   --ground: clamp(84px, 14vh, 130px);
   /* Fits the window whatever its shape. The drawing is 625 x 609. */
-  --store-w: min(800px, 90vw, calc((100vh - var(--ground) - 24px) * 1.026));
+  --store-w: min(800px, 90vw, calc((100dvh - var(--ground) - 24px) * 1.026));
   position: relative;
-  height: 100vh;
+  height: 100dvh;
   overflow: hidden;
   background: #F2A583;
 }
@@ -150,6 +150,9 @@
 @media (max-width: 1099px) {
   .street-window { display: none; }
 }
-@media (max-width: 640px) {
-  .street-words { display: none; }
+/* Upright phones: more sidewalk, so the store isn't at the bottom of an empty wall */
+@media (max-width: 639px) and (orientation: portrait) {
+  .street { --ground: 25dvh; --store-w: min(94vw, calc((100dvh - var(--ground) - 24px) * 1.026)); }
+  .street-words { top: auto; bottom: 41%; }
+  .street-cue { font-size: 17px; padding: 10px 24px; }
 }

@@ -77,9 +77,9 @@ The 4.7-second entrance stays: Ethan likes it.
 ## Phase 2: Make it look finished
 
 1. [x] **Tell visitors the boxes turn.** Added a "Turn it around" button and dragging.
-2. [ ] **Phones and tablets.** Shelves are images now, so they can run anywhere. Scale the
-       storefront to the screen, show one shelf column, and open products as a full
-       page. This removes the "coming to mobile" panel.
+2. [x] **Phones and tablets.** Everyone gets the store now. Phones show two products per
+       shelf, open them over an info sheet, and swipe between aisles. Checked in an
+       emulator only, so try it on a real iPhone and Android phone.
 3. [x] **Storefront.** It now sits on a tiled street with a sidewalk, two window
        displays and a "Come on in" cue. The store was redrawn to match, and the doors
        open onto stocked shelves.

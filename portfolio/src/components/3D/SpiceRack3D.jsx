@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import SpicePanel from '../SpicePanel';
 import { useEscape } from '../../utils/useEscape';
 import { disposeUploads } from '../../utils/disposeUploads';
+import { isTouchScreen } from '../../utils/windowShape';
 
 /**
  * SpiceRack3D — the Ingredients aisle "spice rack" focus view.
@@ -590,7 +591,13 @@ export default function SpiceRackFocus({ product, onClose, onFailure }) {
   const handleMove = (x, y) => setCursor({ x, y });
 
   return (
-    <div ref={rootRef} className="fixed inset-0 z-[60]" style={{ pointerEvents: 'auto' }}>
+    <div
+      ref={rootRef}
+      className="fixed inset-0 z-[60]"
+      style={{ pointerEvents: 'auto' }}
+      onClick={(e) => e.target === e.currentTarget && (selected ? setSelected(null) : onClose?.())}
+    >
+      <div className="rack-stage">
       {/* Canvas mounts immediately — labels are PNG textures (not canvas-drawn),
           so it no longer needs to wait on web fonts. */}
       <Canvas
@@ -626,6 +633,7 @@ export default function SpiceRackFocus({ product, onClose, onFailure }) {
           onSelect={(s) => setSelected(s)}
         />
       </Canvas>
+      </div>
 
       {/* The jars are drawn, not DOM, so these stand in for them for keyboards and
           screen readers. Focusing one lifts its jar. */}
@@ -644,12 +652,12 @@ export default function SpiceRackFocus({ product, onClose, onFailure }) {
         ))}
       </ul>
 
-      <div className="fixed top-24 left-1/2 -translate-x-1/2 z-[65] text-center pointer-events-none">
+      <div className="rack-title fixed top-24 whitespace-nowrap left-1/2 -translate-x-1/2 z-[65] text-center pointer-events-none">
         <h2 className="text-2xl text-cereal-cream font-bold" style={{ fontFamily: 'var(--font-display)' }}>
           THE SPICE RACK
         </h2>
         <p className="text-xs text-cereal-cream/80 mt-1" style={{ fontFamily: 'var(--font-body)' }}>
-          Hover a jar to lift it · click for details
+          {isTouchScreen() ? 'Tap a jar for details' : 'Hover a jar to lift it · click for details'}
         </p>
       </div>
 

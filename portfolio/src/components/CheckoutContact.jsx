@@ -3,6 +3,7 @@ import { getStillUrl } from '../data/shelfFrames';
 import { getStockUrl } from '../data/shelfStock';
 import { prefersReducedMotion } from '../utils/deviceDetection';
 import { playSound } from '../utils/playSound';
+import { getWindowShape } from '../utils/windowShape';
 import './CheckoutContact.css';
 
 /**
@@ -10,11 +11,15 @@ import './CheckoutContact.css';
  * carries what the visitor opened in the other aisles, and the register prints it on a
  * receipt with Ethan's contact links. Content: `checkout` in src/data/aisles.js.
  *
- * Drawn at STAGE size and scaled as one piece to fit the window.
+ * Drawn at a fixed size and scaled as one piece to fit the window. Phones have no room for
+ * the belt, and get a smaller stage so the receipt stays readable (CheckoutContact.css).
+ * navBottom is the hanging sign plus some air, and sides the part of the width left free.
  */
-const STAGE = { width: 1140, height: 650 };
-const MAX_SCALE = 1.15;
-const NAV_BOTTOM = 112; // px, the hanging sign plus some air
+const STAGES = {
+  full: { width: 1140, height: 650, maxScale: 1.15, navBottom: 112, sides: 0.06 },
+  phone: { width: 380, height: 552, maxScale: 1.3, navBottom: 110, sides: 0.06 },
+  short: { width: 730, height: 322, maxScale: 1.15, navBottom: 52, sides: 0.19 },
+};
 
 const BELT_PLACES = 5;
 const RECEIPT_ITEMS = 3;
@@ -130,11 +135,15 @@ function Receipt({ checkout, bag }) {
 
 export default function CheckoutContact({ checkout, bag, isHere }) {
   const sceneRef = useRef(null);
-  const [scale, setScale] = useState(1);
+  const [{ shape, scale }, setLayout] = useState({ shape: 'full', scale: 1 });
 
   useLayoutEffect(() => {
     const el = sceneRef.current;
-    const fit = () => setScale(Math.min(MAX_SCALE, (el.offsetWidth * 0.94) / STAGE.width, (el.offsetHeight - NAV_BOTTOM) / STAGE.height));
+    const fit = () => {
+      const newShape = getWindowShape();
+      const { width, height, maxScale, navBottom, sides } = STAGES[newShape];
+      setLayout({ shape: newShape, scale: Math.min(maxScale, (el.offsetWidth * (1 - sides)) / width, (el.offsetHeight - navBottom) / height) });
+    };
     fit();
     const observer = new ResizeObserver(fit);
     observer.observe(el);
@@ -147,9 +156,11 @@ export default function CheckoutContact({ checkout, bag, isHere }) {
     return prefersReducedMotion() ? playSound('paid') : playSound('checkout', { items: beltCount });
   }, [isHere, beltCount]);
 
+  const { width, height } = STAGES[shape];
+
   return (
-    <div className={`checkout${isHere ? ' checkout-here' : ''}`} ref={sceneRef}>
-      <div className="checkout-stage" style={{ ...STAGE, transform: `translateX(-50%) scale(${scale})` }}>
+    <div className={`checkout checkout-${shape}${isHere ? ' checkout-here' : ''}`} ref={sceneRef}>
+      <div className="checkout-stage" style={{ width, height, transform: `translateX(-50%) scale(${scale})` }}>
         <MagazineRack magazines={checkout.magazines.filter((m) => m.href)} />
         <Belt bag={bag} />
         <div className="receipt-window"><Receipt checkout={checkout} bag={bag} /></div>

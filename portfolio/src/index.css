@@ -87,7 +87,7 @@
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-y: bounce;
   overflow-y: auto;
-  height: 100vh;
+  height: 100dvh; /* what is left when a phone shows its toolbars */
   scroll-behavior: smooth;
 }
 
@@ -223,4 +223,10 @@ body.no-scrollbar {
   body {
     scrollbar-width: none !important;
   }
+}
+
+/* Sits in the aisle sign on phones */
+.sound-button { top: 20px; right: 20px; width: 40px; height: 40px; }
+@media (max-width: 639px) and (orientation: portrait), (max-height: 499px) {
+  .sound-button { top: 9px; right: 12px; width: 38px; height: 38px; }
 }

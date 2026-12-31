@@ -14,7 +14,7 @@ export default function SoundButton() {
       aria-label="Sound"
       aria-pressed={!isMuted}
       title={isMuted ? 'Turn sound on' : 'Turn sound off'}
-      className="fixed top-5 right-5 z-[75] grid place-items-center w-10 h-10 bg-cereal-cream text-cereal-brown border-2 border-cereal-brown rounded-lg shadow-[3px_3px_0_#2B1B17] cursor-pointer hover:-translate-y-px transition-transform focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-cereal-brown"
+      className="sound-button fixed z-[75] grid place-items-center bg-cereal-cream text-cereal-brown border-2 border-cereal-brown rounded-lg shadow-[3px_3px_0_#2B1B17] cursor-pointer hover:-translate-y-px transition-transform focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-cereal-brown"
     >
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M4 9.5V14.5H7.5L12 18.5V5.5L7.5 9.5Z" fill="currentColor" />

@@ -24,11 +24,17 @@ const CENTER_X = 0.28; // where an opened product sits, as a fraction of the wid
 
 const browser = await chromium.launch({ channel: 'chromium' });
 
+const PHONE = {
+  isMobile: true,
+  hasTouch: true,
+  userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
+};
+
 const FOCUSED = () => document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.textContent;
 const loseContext = () => document.querySelector('canvas').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext();
 
-async function enterStore({ stills = false, size = { width: 1600, height: 900 }, block, reducedMotion } = {}) {
-  const page = await browser.newPage({ viewport: size, reducedMotion });
+async function enterStore({ stills = false, size = { width: 1600, height: 900 }, block, reducedMotion, touch = false } = {}) {
+  const page = await browser.newPage({ viewport: size, reducedMotion, ...(touch && PHONE) });
   if (block) await page.route(block, (route) => route.abort());
   page.setDefaultTimeout(6000);
   page.problems = [];
@@ -111,6 +117,7 @@ async function enterStore({ stills = false, size = { width: 1600, height: 900 },
   });
 }
 
+const phoneSetups = {};
 const tests = {
   async 'open, turn, drag, close'(page, check) {
     check('no 3D canvases while browsing', await page.canvases(), 0);
@@ -485,7 +492,9 @@ Object.assign(tests, {
       const problems = await page.product('GROCERY STORE PORTFOLIO').evaluate((hit) => {
         const box = (el) => el.getBoundingClientRect();
         const slot = hit.parentElement.parentElement;
-        const [tote, cabinet, nail] = [box(hit), box(slot.closest('.shelf-cabinet')), box(document.querySelector('.shelf-nail'))];
+        const [tote, cabinet] = [box(hit), box(slot.closest('.shelf-cabinet'))];
+        const nailEl = document.querySelector('.shelf-nail'); // none where it stands in a row, at half size
+        const nail = nailEl && box(nailEl);
         const plank = box(slot.closest('.shelf-cabinet').querySelector('.shelf-plank'));
         const products = [...document.querySelectorAll('.shelf-product-row [aria-label^="View "]')].slice(0, 5).map(box);
         const scale = box(slot).width / 380;
@@ -493,9 +502,9 @@ Object.assign(tests, {
         return Object.entries({
           'cut off by the window': tote.left < 0,
           'past the bottom of the shelf': tote.bottom > cabinet.bottom,
-          'nail is not in the top shelf': nail.top < plank.top - 1 || nail.bottom > plank.bottom + 1 || nail.left < cabinet.left,
+          'nail is not in the top shelf': nail && (nail.top < plank.top - 1 || nail.bottom > plank.bottom + 1 || nail.left < cabinet.left),
           'covers a product': products.some((p) => p.left < tote.right && p.right > tote.left && p.top < tote.bottom && p.bottom > tote.top),
-          'not in scale with the boxes': Math.abs(scale - boxScale) > 0.01,
+          'not in scale with the boxes': Math.abs(scale - boxScale * (nail ? 1 : 0.5)) > 0.01,
         }).filter(([, bad]) => bad).map(([name]) => name);
       });
       check(`${width}x${height}`, problems, []);
@@ -584,7 +593,102 @@ for (const [width, height] of [[1000, 700], [1280, 720], [1600, 900], [1920, 108
   };
 }
 
+// Phones held upright and sideways, as tall as they are with the browser's toolbars, and a tablet
+const PHONE_SIZES = [[360, 560], [390, 664], [430, 740], [667, 331], [750, 342], [820, 1106]];
+for (const [width, height] of PHONE_SIZES) {
+  tests[`phone ${width}x${height}`] = async (page, check) => {
+    const isPhone = Math.min(width, height) < 640;
+    const current = () => page.evaluate(() => document.querySelector('.nav-active').getAttribute('aria-label'));
+    const touch = await page.context().newCDPSession(page);
+    const swipe = async (from, to, wait = WALK_MS + 600) => { // and the sign stops swinging
+      const point = (x) => ({ touchPoints: [{ x: x * width, y: height * 0.55 }] });
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', ...point(from) });
+      for (const part of [0.25, 0.5, 0.75, 1]) await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', ...point(from + (to - from) * part) });
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await page.waitForTimeout(wait);
+    };
+    // Whatever takes taps is inside the window, big enough, and not under something else
+    const untappable = () => page.evaluate(() => {
+      const targets = [...document.querySelectorAll('.world-aisle-cell:not([inert]) [role=button], .nav-item, .next-aisle, .sound-button')];
+      return targets.filter((el) => {
+        const { left, top, right, bottom, width: w, height: h } = el.getBoundingClientRect();
+        const isHit = [[0.5, 0.2], [0.5, 0.5], [0.5, 0.85]].every(([x, y]) => el.contains(document.elementFromPoint(left + w * x, top + h * y)));
+        return !isHit || left < 0 || top < -1 || right > innerWidth || bottom > innerHeight || w < 36 || h < 36;
+      }).map((el) => el.ariaLabel);
+    });
+    check('nothing scrolls the page', await page.evaluate(() => [document.documentElement.scrollWidth <= innerWidth, document.documentElement.scrollHeight <= innerHeight]), [true, true]);
+    check('says tap', await page.getByText('Tap a product to examine it').count() > 0, true);
+    check('featured: everything can be tapped', await untappable(), []);
+    await page.shot(`phone-${width}-featured`);
+
+    for (const title of ['Boardify', 'GROCERY STORE PORTFOLIO']) {
+      await page.product(title).tap();
+      await page.waitForTimeout(2000);
+      check(`${title}: live model`, await page.isLive(), true);
+      await page.shot(`phone-${width}-${title.split(' ')[0]}`);
+      const problems = await page.evaluate(([w, h]) => {
+        const rect = (el) => el.getBoundingClientRect();
+        const card = rect(document.querySelector('.cursor-grab').parentElement);
+        const scale = card.width / 800;
+        const [x, y] = [card.left + card.width / 2, card.top + card.height / 2];
+        const product = { left: x - (w * scale) / 2, right: x + (w * scale) / 2, top: y - (h * scale) / 2, bottom: y + (h * scale) / 2 };
+        const button = (text) => rect([...document.querySelectorAll('button')].find((b) => text.test(b.textContent)));
+        const panel = rect(document.querySelector('[role=dialog] h2').closest('.border-4'));
+        const [turn, back, sound] = [button(/Turn/), button(/Back/), rect(document.querySelector('.sound-button'))];
+        const hits = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+        return Object.entries({
+          'product off the window': product.left < 0 || product.top < 0 || product.right > innerWidth,
+          'product under the panel': hits(product, panel),
+          'product under the turn button': hits(product, turn),
+          'turn button under the panel': hits(turn, panel),
+          'panel under a corner button': hits(panel, back) || hits(panel, sound),
+          'panel off the window': panel.left < 0 || panel.right > innerWidth || panel.top < 0 || panel.bottom > innerHeight,
+        }).filter(([, bad]) => bad).map(([name]) => name);
+      }, title === 'Boardify' ? [166, 244] : [263, 380]);
+      check(`${title}: fits`, problems, []);
+      await swipe(0.8, 0.2);
+      check(`${title}: a swipe doesn't walk away`, await page.isOpen(), true);
+      await page.back.tap();
+      await page.waitForTimeout(CLOSE_MS);
+      check(`${title}: back on the shelf`, [await page.isOpen(), await page.isOnShelf(title), await current()], [false, true, 'Go to FEATURED aisle']);
+    }
+
+    await swipe(0.2, 0.8);
+    check('nothing left of the first aisle', await current(), 'Go to FEATURED aisle');
+    await swipe(0.8, 0.2);
+    check('swiping walks on', [await current(), await page.isOpen()], ['Go to EXPERIENCE aisle', false]);
+    check('experience: everything can be tapped', await untappable(), []);
+    await swipe(0.8, 0.2);
+    check('ingredients: everything can be tapped', await untappable(), []);
+    await swipe(0.2, 0.8, 900);
+    check('and back', await current(), 'Go to EXPERIENCE aisle');
+
+    await page.getByRole('button', { name: 'Go to CHECKOUT aisle' }).tap();
+    await page.waitForTimeout(100);
+    check('a tap right after a flick counts', await current(), 'Go to CHECKOUT aisle');
+    await page.waitForTimeout(WALK_MS + 2600);
+    await page.shot(`phone-${width}-checkout`);
+    const problems = await page.evaluate(() => {
+      const box = (selector) => document.querySelector(selector).getBoundingClientRect();
+      const [nav, receipt, rack] = ['.nav-sign', '.receipt', '.rack'].map(box);
+      const hits = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+      const link = document.querySelector('.receipt a');
+      const textSize = parseFloat(getComputedStyle(link).fontSize) * (link.getBoundingClientRect().height / link.offsetHeight);
+      return Object.entries({
+        'receipt under the sign': hits(nav, receipt),
+        'rack under the sign': hits(nav, rack),
+        'receipt over the rack': hits(receipt, rack),
+        'off the window': rack.left < 0 || receipt.right > innerWidth,
+        [`text is only ${textSize.toFixed(1)}px`]: textSize < 9,
+      }).filter(([, bad]) => bad).map(([name]) => name);
+    });
+    check('checkout fits', isPhone ? problems : problems.filter((name) => !name.startsWith('text')), []);
+  };
+  phoneSetups[`phone ${width}x${height}`] = { touch: true };
+}
+
 const setups = {
+  ...phoneSetups,
   'without 3D': { stills: true },
   'models that fail to download': { block: '**/*.glb' },
   'reduced motion': { reducedMotion: 'reduce' },
