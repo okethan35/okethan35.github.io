@@ -17,7 +17,7 @@ const arg = (name) => {
 const OUT = arg('out');
 const ONLY = arg('only');
 const BASE_URL = arg('url') ?? 'http://localhost:5173';
-const TURN_MS = 750;
+const TURN_MS = 1000; // a turn, and the settling after it
 const CLOSE_MS = 1300;
 const WALK_MS = 1400; // the longest walk between aisles, and a bit
 const CENTER_X = 0.28; // where an opened product sits, as a fraction of the width
@@ -86,6 +86,15 @@ async function enterStore({ stills = false, size = { width: 1600, height: 900 },
       await page.getByRole('button', { name: new RegExp(`Go to ${name}`, 'i') }).click();
       await page.waitForTimeout(WALK_MS);
     },
+    // Wait until the opened product has come to rest, however slow this computer is.
+    settle: () => page.evaluate(async () => {
+      const pause = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+      const start = performance.now();
+      for (let before = -1; before !== window.draws && performance.now() - start < 12000;) {
+        before = window.draws;
+        await pause(300);
+      }
+    }),
     // A picture of the opened product only.
     look: () => {
       const { width, height } = page.viewportSize();
@@ -146,16 +155,19 @@ const tests = {
 
   async 'idle, turn button, context loss'(page, check) {
     await page.open('ETHAN TRAN', 2300);
+    await page.settle();
     const before = await page.evaluate(() => window.draws);
     await page.waitForTimeout(1000);
     check('no drawing while still', (await page.evaluate(() => window.draws)) - before, 0);
-    const front = await page.look();
     const turn = page.getByRole('button', { name: /Turn it around/ });
+    await turn.hover(); // the product tilts toward the mouse, so compare from one spot
+    await page.settle();
+    const front = await page.look();
     await turn.click();
-    await page.waitForTimeout(TURN_MS);
+    await page.settle();
     check('button shows the back', await page.differs(front, await page.look()), true);
     await turn.click();
-    await page.waitForTimeout(TURN_MS);
+    await page.settle();
     check('second press returns to the front', await page.differs(front, await page.look()), false);
     check('no errors before losing 3D', page.problems, []);
     await page.evaluate(loseContext);
@@ -260,6 +272,55 @@ const tests = {
       check(`${title}: lands within a pixel (${closing.offBy.toFixed(2)})`, closing.offBy < 1, true);
       check(`${title}: never disappears`, [opening.solid, closing.solid], [1, 1]);
     }
+  },
+
+  async 'products have weight'(page, check) {
+    const [x, y] = [1600 * CENTER_X, 450];
+    await page.open('Boardify', 2300);
+    await page.settle();
+    const rest = await page.look();
+    await page.mouse.move(x + 500, y + 200);
+    await page.settle();
+    check('tilts toward the mouse', await page.differs(rest, await page.look()), true);
+
+    const flick = async (dx) => {
+      await page.mouse.move(x - dx / 2, y);
+      await page.mouse.down();
+      for (let i = 1; i <= 4; i += 1) await page.mouse.move(x - dx / 2 + (dx * i) / 4, y);
+      await page.mouse.up();
+    };
+    await flick(160);
+    const [early, late] = await page.evaluate(async () => {
+      const pause = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+      await pause(200);
+      const first = window.draws;
+      await pause(300);
+      return [first, window.draws];
+    });
+    check('keeps turning after a flick', late > early, true);
+    await page.settle();
+    const draws = await page.evaluate(() => window.draws);
+    await page.waitForTimeout(600);
+    check('comes to rest and stops drawing', (await page.evaluate(() => window.draws)) - draws, 0);
+
+    await flick(160);
+    await page.waitForTimeout(100);
+    await page.back.click(); // mid-spin
+    await page.waitForTimeout(CLOSE_MS);
+    check('closes in the middle of a spin', [await page.isOpen(), await page.isOnShelf('Boardify')], [false, true]);
+
+    const stops = await page.evaluate(async () => {
+      const { createHeft } = await import('/src/utils/heft.js');
+      return [300, 900, -900, 2500, 9000].map((speed) => {
+        const heft = createHeft();
+        heft.place(0);
+        const angle = heft.release(speed);
+        let frames = 0;
+        while (heft.step(1 / 60) && frames < 600) frames += 1;
+        return angle % 180 === 0 && Math.abs(heft.pose().yaw - angle) < 20 && frames < 240;
+      });
+    });
+    check('flicks stop on the front or back within 4 seconds', stops, [true, true, true, true, true]);
   },
 
   async 'closing at awkward times'(page, check) {

@@ -5,6 +5,7 @@ import ShelfStill from './ShelfStill';
 import FocusedProductSprite from './3D/FocusedProductSprite';
 import { getLanding, getShelfFrame } from '../data/shelfFrames';
 import { prefersReducedMotion } from '../utils/deviceDetection';
+import { playSound } from '../utils/playSound';
 import { canUseLive3D, forgetModel, loadFocusedProduct } from '../utils/live3D';
 
 const FocusedProduct3D = lazy(loadFocusedProduct);
@@ -13,6 +14,9 @@ const ZOOM_MS = 900;            // the still covers the whole zoom; swapping soo
 const PATIENCE_MS = 1600;       // after this, turn the stills instead of waiting for 3D
 const CLICK_SLOP_PX = 6;        // less movement than this is a click, not a drag
 const DEGREES_PER_PX = 0.5;
+const PITCH_PER_PX = 0.2;
+const FLICK_MS = 80;            // the speed of a flick is measured over its last moments
+const LOUD_FLICK = 500;         // degrees a second that make a sound
 const STILL_DRAG_PX = 40;       // drag distance that flips a product shown as stills
 
 /**
@@ -23,9 +27,10 @@ const STILL_DRAG_PX = 40;       // drag distance that flips a product shown as s
  * On the shelf, a change of even a pixel or a shadow shows. In motion it doesn't.
  *
  * `angle` is the turn in degrees from the front. A click asks for the next side
- * (onTurn); a drag leaves the product where it was dropped (onDrop).
+ * (onTurn). A drag moves the product directly, and it keeps the speed it is let go at;
+ * onDrop gets the angle where it will stop.
  */
-export default function OpenedProduct({ product, angle, immediate, isClosing, onTurn, onDrop }) {
+export default function OpenedProduct({ product, angle, isClosing, onTurn, onDrop }) {
   const [is3DAvailable, setIs3DAvailable] = useState(() => Boolean(product.modelPath) && canUseLive3D());
   const [isZoomDone, setIsZoomDone] = useState(false);
   const [isModelReady, setIsModelReady] = useState(false);
@@ -35,6 +40,7 @@ export default function OpenedProduct({ product, angle, immediate, isClosing, on
   const dragRef = useRef(null);
   const shelfLookRef = useRef(null);
   const productRef = useRef(null);
+  const shadowRef = useRef(null);
   const [isPictureReady, setIsPictureReady] = useState(false);
 
   useEffect(() => {
@@ -84,44 +90,91 @@ export default function OpenedProduct({ product, angle, immediate, isClosing, on
   useEffect(() => {
     if (!isClosing) return;
     dragRef.current = null;
-    turnRef.current?.face(angle);
+    turnRef.current?.goHome();
   }, [isClosing, angle]);
+
+  // It tilts toward the mouse, wherever that is in the window.
+  useEffect(() => {
+    if (!isLive || isClosing) return undefined;
+    const onMouse = (e) => {
+      if (e.pointerType !== 'mouse' || dragRef.current) return;
+      const box = productRef.current.getBoundingClientRect();
+      const reach = window.innerWidth * 0.4;
+      turnRef.current?.lookAt(
+        (e.clientX - (box.left + box.width / 2)) / reach,
+        (e.clientY - (box.top + box.height / 2)) / reach,
+      );
+    };
+    window.addEventListener('pointermove', onMouse);
+    return () => window.removeEventListener('pointermove', onMouse);
+  }, [isLive, isClosing]);
+
+  // The shadow under it is as wide as the side it shows, and shrinks a little as it lifts.
+  const handleMove = useCallback((yaw, lift) => {
+    const turn = (yaw * Math.PI) / 180;
+    const width = Math.abs(Math.cos(turn)) + 0.32 * Math.abs(Math.sin(turn));
+    if (shadowRef.current) shadowRef.current.style.transform = `translateX(-50%) scaleX(${width * (1 - 3 * lift)})`;
+  }, []);
 
   if (!product.modelPath) return <PlainCard product={product} />;
 
   // A turn requested during the zoom waits, so it plays on the live model where it can
   // be seen. If the model is slow or missing, the stills turn instead.
+  const { openedSize } = getShelfFrame(product);
   const stillsTurn = !is3DAvailable || isWaitOver;
   const modelAngle = isLive || stillsTurn ? angle : 0;
 
   const handlePointerDown = (e) => {
     if (e.button !== 0 || isClosing) return;
     e.currentTarget.setPointerCapture(e.pointerId);
-    dragRef.current = { x: e.clientX, from: turnRef.current?.get() ?? angle, moved: false };
+    dragRef.current = { x: e.clientX, y: e.clientY, from: null, moved: false, trail: [{ time: e.timeStamp, x: e.clientX }] };
   };
   const handlePointerMove = (e) => {
     const drag = dragRef.current;
     if (!drag) return;
-    const dx = e.clientX - drag.x;
-    if (Math.abs(dx) > CLICK_SLOP_PX) drag.moved = true;
-    if (drag.moved && isLive) turnRef.current?.set(drag.from + dx * DEGREES_PER_PX);
+    drag.trail.push({ time: e.timeStamp, x: e.clientX });
+    if (!drag.moved) {
+      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) <= CLICK_SLOP_PX) return;
+      drag.moved = true;
+      if (isLive) drag.from = turnRef.current?.grab(); // catches it mid-spin
+    }
+    if (drag.from) {
+      turnRef.current?.hold(
+        drag.from.yaw + (e.clientX - drag.x) * DEGREES_PER_PX,
+        drag.from.pitch + (e.clientY - drag.y) * PITCH_PER_PX,
+      );
+    }
+  };
+  const letGo = (drag, time) => {
+    // From the last known point before those moments: a slow computer reports only a few
+    const from = drag.trail.findLast((point) => time - point.time >= FLICK_MS) ?? drag.trail[0];
+    const seconds = Math.max(time - from.time, 1) / 1000;
+    const speed = ((drag.trail.at(-1).x - from.x) / seconds) * DEGREES_PER_PX;
+    if (Math.abs(speed) > LOUD_FLICK) playSound('turn');
+    onDrop(turnRef.current?.release(speed) ?? angle);
   };
   const handlePointerUp = (e) => {
     const drag = dragRef.current;
     dragRef.current = null;
     if (!drag) return;
     if (!drag.moved) onTurn();
-    else if (isLive) onDrop(turnRef.current?.get() ?? angle);
+    else if (drag.from) letGo(drag, e.timeStamp);
     else if (Math.abs(e.clientX - drag.x) > STILL_DRAG_PX) onTurn();
   };
-  const handlePointerCancel = () => {
-    if (dragRef.current?.moved && isLive) onDrop(turnRef.current?.get() ?? angle);
+  const handlePointerCancel = (e) => {
+    const drag = dragRef.current;
     dragRef.current = null;
+    if (drag?.from) letGo(drag, e.timeStamp);
   };
 
   return (
     <div className="relative" style={{ width: '800px', height: '1000px' }}>
       <div ref={productRef} className="absolute inset-0" style={{ opacity: 0 }}>
+      {is3DAvailable && (
+        <div className="opened-shadow" style={{ top: `calc(50% + ${openedSize.height / 2}px)`, width: openedSize.width * 1.1, opacity: isLive && !isClosing ? 1 : 0 }}>
+          <div ref={shadowRef} />
+        </div>
+      )}
       {is3DAvailable && (
         <div className="absolute inset-0" style={{ opacity: isLive ? 1 : 0 }}>
           <LoadBoundary onError={handleLoadError}>
@@ -129,9 +182,10 @@ export default function OpenedProduct({ product, angle, immediate, isClosing, on
               <FocusedProduct3D
                 product={product}
                 rotationAngle={modelAngle}
-                immediate={immediate || !isLive}
+                isLive={isLive}
                 turnRef={turnRef}
                 onReady={handleReady}
+                onMove={handleMove}
                 onContextLost={showStills}
               />
             </Suspense>

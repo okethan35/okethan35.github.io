@@ -62,6 +62,14 @@ the two pictures trade places in one frame. For that to be invisible they must l
 `LANDINGS` in `shelfFrames.js` has the measured numbers for each shape, and
 `npm run verify` checks them against the stills.
 
+### How an opened product moves
+
+`utils/heft.js` moves it with springs, so it has weight: it settles at a slight angle,
+tilts toward the mouse, swings a little past on a turn, and keeps spinning after a flick.
+The numbers to tune are at the top of that file. `ProductModel3D` asks for frames only
+until it comes to rest. With reduced motion it stands flat and only follows a drag. The
+stills that replace 3D on weak computers don't use any of this.
+
 ## Changing aisles
 
 All four aisles sit side by side in one strip. GSAP slides the strip on the main

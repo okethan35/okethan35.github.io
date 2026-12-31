@@ -324,3 +324,12 @@
   .next-aisle-right { right: 8px; padding: 6px; }
   .rack-title { top: 12px; }
 }
+
+/* Under an opened product, so it stands somewhere instead of floating on the dimmed store */
+.opened-shadow { position: absolute; left: 50%; height: 26px; transition: opacity 0.3s; pointer-events: none; }
+.opened-shadow > div {
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(18, 6, 2, 0.8), transparent);
+  transform: translateX(-50%);
+}

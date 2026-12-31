@@ -1,9 +1,10 @@
-import { useRef, useEffect, useLayoutEffect, useMemo, Suspense, memo } from 'react';
+import { useRef, useState, useEffect, useLayoutEffect, useMemo, useCallback, Suspense, memo } from 'react';
 import { useGLTF, Clone } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
-import { gsap } from 'gsap';
 import * as THREE from 'three';
+import { prefersReducedMotion } from '../../utils/deviceDetection';
 import { disposeUploads } from '../../utils/disposeUploads';
+import { createHeft } from '../../utils/heft';
 
 /**
  * Hook to improve texture quality with anisotropic filtering
@@ -48,13 +49,17 @@ function useImproveTextures(scene, anisotropyLevel = 16) {
 }
 
 /**
- * 3D Product Model Component
+ * The model, moved by springs (utils/heft). `isLive` is false while a still picture covers
+ * it: until then it stands flat, just like the picture. `turnRef` lets the parent drag it
+ * and `onMove` reports every new pose, both without React renders.
  */
-const ModelContent = memo(function ModelContent({ modelPath, position, scale, rotationAngle = 0, immediate = false, modelRotation = [0, 0, 0], anisotropy = 16, turnRef, onReady }) {
+const ModelContent = memo(function ModelContent({ modelPath, position, scale, rotationAngle = 0, isLive = false, modelRotation = [0, 0, 0], anisotropy = 16, turnRef, onReady, onMove }) {
   const { scene } = useGLTF(modelPath);
   const { invalidate } = useThree();
   const groupRef = useRef();
   const isReadyRef = useRef(false);
+  const [heft] = useState(createHeft);
+  const isMovingRef = useRef(false);
 
   // Apply anisotropic filtering to improve texture quality
   useImproveTextures(scene, anisotropy);
@@ -71,74 +76,69 @@ const ModelContent = memo(function ModelContent({ modelPath, position, scale, ro
     return box.getCenter(new THREE.Vector3());
   }, [scene]);
 
-  // Set initial modelRotation synchronously before paint to avoid flash of wrong face.
-  // Only on mount/modelRotation change - do NOT include rotationAngle so flip animates.
-  useLayoutEffect(() => {
-    if (!groupRef.current) return;
-    groupRef.current.rotation.set(
-      (modelRotation[0] * Math.PI) / 180,
-      (modelRotation[1] * Math.PI) / 180,
-      (modelRotation[2] * Math.PI) / 180
-    );
-    invalidate();
-  }, [modelRotation, invalidate]);
+  const showPose = useCallback(() => {
+    const { yaw, pitch, roll, lift } = heft.pose();
+    const [x, y, z] = modelRotation;
+    // Turned around its own upright axis first, then tipped as you see it
+    groupRef.current.rotation.set(...[x + pitch, y + yaw, z + roll].map(THREE.MathUtils.degToRad));
+    groupRef.current.position.set(position[0], position[1] + lift, position[2]);
+    onMove?.(yaw, lift);
+  }, [heft, modelRotation, position, onMove]);
 
-  // Animate rotation in 3D space (Three.js rotation) with cleanup
-  useEffect(() => {
-    if (!groupRef.current || !scene) return;
-    
-    // Convert degrees to radians for Three.js, add modelRotation offset
-    const baseRotationY = (modelRotation[1] * Math.PI) / 180;
-    const rotationRadians = (rotationAngle * Math.PI) / 180;
-    const targetY = baseRotationY + rotationRadians;
-    
-    if (immediate) {
-      groupRef.current.rotation.y = targetY;
-      invalidate();
+  const move = useCallback(() => {
+    if (!isMovingRef.current) isMovingRef.current = 'starting';
+    invalidate();
+  }, [invalidate]);
+
+  // Before paint, so it never shows a wrong side
+  useLayoutEffect(() => {
+    if (isLive && !prefersReducedMotion()) {
+      heft.turnTo(rotationAngle);
+      move();
       return;
     }
+    heft.place(rotationAngle);
+    showPose();
+    invalidate();
+  }, [rotationAngle, isLive, heft, move, showPose, invalidate]);
 
-    const tween = gsap.to(groupRef.current.rotation, {
-      y: targetY,
-      duration: 0.6,
-      ease: 'power2.inOut',
-      onUpdate: () => invalidate(),
-    });
+  useFrame((_, seconds) => {
+    if (!isMovingRef.current) return;
+    // The first frame's clock includes all the time it stood still
+    const isMoving = heft.step(isMovingRef.current === 'starting' ? 1 / 60 : seconds);
+    isMovingRef.current = isMoving;
+    showPose();
+    if (isMoving) invalidate();
+  });
 
-    return () => tween.kill();
-  }, [rotationAngle, immediate, scene, modelRotation, invalidate]);
-
-  useEffect(() => {
-    if (scene) invalidate();
-  }, [scene, invalidate]);
-
-  // Let the parent turn the model directly while dragging, without React renders.
   useEffect(() => {
     if (!turnRef) return undefined;
-    const base = modelRotation[1];
+    const isCalm = prefersReducedMotion();
     turnRef.current = {
-      get: () => THREE.MathUtils.radToDeg(groupRef.current.rotation.y) - base,
-      set: (degrees) => {
-        gsap.killTweensOf(groupRef.current.rotation);
-        groupRef.current.rotation.y = THREE.MathUtils.degToRad(degrees + base);
-        invalidate();
+      grab: () => heft.grab(),
+      hold: (yaw, pitch) => {
+        if (isCalm) heft.place(yaw);
+        else heft.hold(yaw, pitch);
+        move();
       },
-      // Turn the short way round to an angle, whatever is in progress.
-      face: (degrees) => {
-        const { rotation } = groupRef.current;
-        const target = THREE.MathUtils.degToRad(degrees + base);
-        const fullTurn = 2 * Math.PI;
-        gsap.to(rotation, {
-          y: target + Math.round((rotation.y - target) / fullTurn) * fullTurn,
-          duration: 0.6,
-          ease: 'power2.inOut',
-          overwrite: true,
-          onUpdate: invalidate,
-        });
+      release: (speed) => {
+        if (isCalm) return heft.pose().yaw;
+        const angle = heft.release(speed);
+        move();
+        return angle;
+      },
+      lookAt: (x, y) => {
+        if (isCalm) return;
+        heft.lookAt(x, y);
+        move();
+      },
+      goHome: () => {
+        heft.goHome();
+        move();
       },
     };
     return () => { turnRef.current = null; };
-  }, [turnRef, modelRotation, invalidate]);
+  }, [turnRef, heft, move]);
 
   // Tell the parent once the first frame has reached the screen.
   useFrame(() => {
@@ -152,7 +152,7 @@ const ModelContent = memo(function ModelContent({ modelPath, position, scale, ro
   }
 
   return (
-    <group ref={groupRef} position={position} scale={scale}>
+    <group ref={groupRef} scale={scale}>
       <Clone 
         object={scene} 
         position={[-centerOffset.x, -centerOffset.y, -centerOffset.z]}
@@ -161,30 +161,12 @@ const ModelContent = memo(function ModelContent({ modelPath, position, scale, ro
   );
 });
 
-export default function ProductModel3D({
-  modelPath,
-  position = [0, 0, 0],
-  scale = 1,
-  rotationAngle = 0,
-  immediate = false,
-  modelRotation = [0, 0, 0],
-  anisotropy = 16,
-  turnRef,
-  onReady,
-}) {
+const CENTER = [0, 0, 0];
+
+export default function ProductModel3D({ position = CENTER, modelRotation = CENTER, ...props }) {
   return (
     <Suspense fallback={null}>
-      <ModelContent
-        modelPath={modelPath}
-        position={position}
-        scale={scale}
-        rotationAngle={rotationAngle}
-        immediate={immediate}
-        modelRotation={modelRotation}
-        anisotropy={anisotropy}
-        turnRef={turnRef}
-        onReady={onReady}
-      />
+      <ModelContent position={position} modelRotation={modelRotation} {...props} />
     </Suspense>
   );
 }

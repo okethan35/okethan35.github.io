@@ -94,7 +94,6 @@ export default function GroceryStore3D({ onAisleChange }) {
   const [selectedItem, setSelectedItem] = useState(null);
   const [isClosing, setIsClosing]     = useState(false);
   const [rotationAngle, setRotationAngle] = useState(0);
-  const [rotationImmediate, setRotationImmediate] = useState(false);
   const [startPosition, setStartPosition] = useState({ x: 0, y: 0, scaleX: 1, scaleY: 1 });
   const [panelLayout, setPanelLayout] = useState(getPanelLayout);
 
@@ -283,7 +282,6 @@ export default function GroceryStore3D({ onAisleChange }) {
     isClosingRef.current = false;
     setIsClosing(false);
     setStartPosition(getShelfPosition(item));
-    setRotationImmediate(false);
     setRotationAngle(0);
     playSound('pickUp');
     setSelectedItem(item);
@@ -307,7 +305,6 @@ export default function GroceryStore3D({ onAisleChange }) {
 
     playSound('putBack', {}, prefersReducedMotion() ? 0 : 0.72); // as it lands
     setIsClosing(true);
-    setRotationImmediate(false);
     setRotationAngle((angle) => Math.round(angle / 360) * 360); // turn to the front
 
     // Stop the opening zoom first, or both animations fight over the card.
@@ -346,13 +343,11 @@ export default function GroceryStore3D({ onAisleChange }) {
   const handleTurn = () => {
     if (isClosingRef.current) return;
     playSound('turn');
-    setRotationImmediate(prefersReducedMotion());
     setRotationAngle((angle) => (Math.round(angle / 180) + 1) * 180);
   };
 
   const handleDrop = (angle) => {
     if (isClosingRef.current) return;
-    setRotationImmediate(true);
     setRotationAngle(angle);
   };
 
@@ -449,7 +444,6 @@ export default function GroceryStore3D({ onAisleChange }) {
                     key={selectedItem.id}
                     product={selectedItem}
                     angle={rotationAngle}
-                    immediate={rotationImmediate}
                     isClosing={isClosing}
                     onTurn={handleTurn}
                     onDrop={handleDrop}
