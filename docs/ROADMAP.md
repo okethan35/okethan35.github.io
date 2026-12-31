@@ -27,8 +27,7 @@ memory and constant redrawing matter. That hasn't been tested on one yet.
 - [x] Add a GitHub Actions workflow that lints, builds `portfolio/` and deploys
 - [x] Switch the Pages source from "branch" to "GitHub Actions"
 - [x] Merge this branch into `main`
-- [ ] Replace the Vite icon and missing description, and
-      add a social preview image
+- [x] Add a tab icon, a description and a social preview image
 - [x] Update outdated copy from the latest resume
 
 **Done when** the storefront loads at okethan35.github.io and a push to `main`

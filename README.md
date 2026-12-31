@@ -41,6 +41,7 @@ The site opens at http://localhost:5173.
 | `npm run preview` | Serve the build |
 | `npm run lint` | Run ESLint |
 | `npm run sprites` | Re-capture product images (needs the dev server) |
+| `npm run preview:image` | Re-capture the link preview and phone icon (needs the dev server) |
 | `npm run verify` | Click through the store in a real browser (needs the dev server) |
 
 ## Where things are

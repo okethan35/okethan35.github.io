@@ -11,6 +11,7 @@
     "model:optimize": "node scripts/optimize-model.mjs",
     "sprites": "node scripts/capture-sprites.mjs",
     "stock": "node scripts/build-stock.mjs",
+    "preview:image": "node scripts/build-preview.mjs",
     "verify": "node scripts/verify-behavior.mjs"
   },
   "dependencies": {
