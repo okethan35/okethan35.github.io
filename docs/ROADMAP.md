@@ -89,10 +89,14 @@ The 4.7-second entrance stays: Ethan likes it.
 5. [x] **Spice rack preview.** The shelf shows a photo of the real 3D rack, between racks of
        ordinary spices.
 6. [x] **Shelf labels.** Each product has a name tag on the shelf edge.
-7. [ ] **Checkout.** Fill the empty counter and blank register keys, and make the
-       magazine text readable.
+7. [x] **Checkout.** One checkout lane: a magazine rack, a belt with the products you opened,
+       and a register that prints them on a receipt with contact links.
 8. [x] **Room seams.** The wall is one piece now, and the light stays with the window.
-9. [ ] **Opened products.** "Back to Shelf" covers the navigation sign. Fade the sign
+9. [x] **Walking between aisles** past a column with signs, instead of a flash. Each aisle has
+       its own colors.
+10. [x] **Entrance.** The whole street moves, and the doors open onto the real shelves.
+11. [ ] **Tote.** Rework it (Ethan asked, 2026-12-31).
+12. [ ] **Opened products.** "Back to Shelf" covers the navigation sign. Fade the sign
        out while a product is open.
 
 ## Phase 3: Finish the products
@@ -130,7 +134,7 @@ appears only as About the Maker.
 
 ## Phase 4: Polish
 
-- [ ] Respect `prefers-reduced-motion`. A helper exists but nothing calls it
+- [x] Respect `prefers-reduced-motion`
 - [ ] Close products with Escape, and keep keyboard focus inside the open panel
 - [ ] Add a plain-text version of the content for search engines and screen readers
 - [ ] Run the shelf check in GitHub Actions
@@ -143,5 +147,5 @@ appears only as About the Maker.
 | hubIQ duties, tools and branding | The product only says "Software engineer at hubIQ" |
 | Sous Chef end date, kitchen and duties | The product has almost no copy |
 | Add gocache or Customer Churn? | Both are on the resume but not in the store |
-| Current résumé PDF, with or without a phone number | The Résumé magazine has nothing to link to |
+| Current résumé PDF, with or without a phone number | The Résumé magazine stays off the rack until it has a link |
 

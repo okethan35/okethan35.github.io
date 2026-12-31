@@ -1,188 +1,156 @@
+import { useLayoutEffect, useRef, useState } from 'react';
+import { getStillUrl } from '../data/shelfFrames';
+import { getStockUrl } from '../data/shelfStock';
 import './CheckoutContact.css';
 
 /**
- * CheckoutContact — the CHECKOUT aisle scene (replaces the shelf cabinet for
- * `aisle.id === 'contact'`). Pure CSS/DOM illustration: a checkout counter +
- * register along the bottom, a magazine rack of four contact-channel covers,
- * and a receipt taped near the register. Content comes from `aisle.checkout`
- * in src/data/aisles.js (data-driven, per repo convention) — this file only
- * renders it.
+ * The CHECKOUT aisle: a counter with a magazine rack, a belt and a register. The belt
+ * carries what the visitor opened in the other aisles, and the register prints it on a
+ * receipt with Ethan's contact links. Content: `checkout` in src/data/aisles.js.
  *
- * Scales with the same --shelf-item-scale var the shelf uses on short
- * viewports (GroceryStore3D.css), applied to the whole stage so the scene
- * shrinks as one composition instead of per-element.
+ * Drawn at STAGE size and scaled as one piece to fit the window.
  */
+const STAGE = { width: 1140, height: 650 };
+const MAX_SCALE = 1.15;
+const NAV_BOTTOM = 112; // px, the hanging sign plus some air
 
-// Flat CSS "hero visual" icons per magazine, matching design_specs/checkout-magazines.md
-// §4's plain pop-art icon language (no SVG assets yet — placeholder cover art).
-function MagazineIcon({ icon }) {
-  switch (icon) {
-    case 'envelope':
-      return (
-        <div className="mag-icon mag-icon-envelope" aria-hidden="true">
-          <div className="mag-icon-envelope-flap" />
-          <span className="mag-icon-envelope-at">@</span>
-        </div>
-      );
-    case 'network':
-      return (
-        <div className="mag-icon mag-icon-network" aria-hidden="true">
-          <span className="mag-node mag-node-a" />
-          <span className="mag-node mag-node-b" />
-          <span className="mag-node mag-node-c" />
-          <span className="mag-link mag-link-ab" />
-          <span className="mag-link mag-link-bc" />
-        </div>
-      );
-    case 'terminal':
-      return (
-        <div className="mag-icon mag-icon-terminal" aria-hidden="true">
-          <div className="mag-icon-terminal-bar">
-            <span /><span /><span />
-          </div>
-          <div className="mag-icon-terminal-prompt">&gt;_</div>
-        </div>
-      );
-    case 'document':
-    default:
-      return (
-        <div className="mag-icon mag-icon-document" aria-hidden="true">
-          <div className="mag-icon-document-page">
-            <span /><span /><span />
-          </div>
-          <div className="mag-icon-document-seal">OK</div>
-        </div>
-      );
-  }
+const BELT_PLACES = 5;
+const RECEIPT_ITEMS = 3;
+// On the belt when nothing has been opened yet
+const OTHER_GROCERIES = ['corn', 'milk', 'sweetcorn', 'honey', 'rice-bag'];
+
+// How each kind of picture stands on the belt: its place, its size, and the empty space below it
+const BELT_FIT = {
+  box: { slot: 122, width: 220, height: 270, scale: 0.8, drop: 0 },
+  tote: { slot: 130, width: 380, height: 400, scale: 0.44, drop: 12 },
+  rack: { slot: 190, width: 360, height: undefined, scale: 0.5, drop: 0 },
+};
+
+function getBeltItem(product) {
+  if (product.kind === 'spice-rack') return { id: product.id, src: product.previewImage, fit: BELT_FIT.rack };
+  const fit = product.placement === 'hanging-left' ? BELT_FIT.tote : BELT_FIT.box;
+  return { id: product.id, src: getStillUrl(product, 'shelf'), fit };
 }
 
-function MagazineCover({ magazine, tilt }) {
-  const isLinked = Boolean(magazine.href);
-  const hasCoverImage = Boolean(magazine.coverImage);
-  const style = {
-    '--mag-color': magazine.color,
-    '--mag-on-color': magazine.onColor,
-    '--mag-tilt': `${tilt}deg`,
-  };
-  const className = `magazine-card${hasCoverImage ? ' magazine-card--image' : ''}`;
-
-  // Real 800x1040 cover art (design_specs/checkout-magazines.md) already
-  // bakes in the masthead/kicker/cover lines/price tag — just show it.
-  // Fall back to the flat CSS layout for any magazine without art yet.
-  const inner = hasCoverImage ? (
-    <img
-      src={magazine.coverImage}
-      alt={`${magazine.title} magazine cover. ${magazine.tagline}`}
-      className="mag-cover-image"
-      draggable={false}
-      // Off-screen until the last aisle, so everything else downloads first
-      fetchPriority="low"
-      decoding="async"
-    />
-  ) : (
-    <>
-      <div className="mag-masthead">{magazine.title}</div>
-      <div className="mag-kicker">{magazine.kicker}</div>
-      <MagazineIcon icon={magazine.icon} />
-      <div className="mag-coverlines">
-        {magazine.coverLines.map((line) => (
-          <div key={line} className="mag-coverline-chip">{line}</div>
-        ))}
-        <div className="mag-feature">{magazine.featureLine}</div>
-      </div>
-      <div className="mag-pricetag">{magazine.priceTag}</div>
-    </>
-  );
-
-  if (isLinked) {
-    const isMailto = magazine.href.startsWith('mailto:');
-    return (
-      <a
-        href={magazine.href}
-        target={isMailto ? undefined : '_blank'}
-        rel={isMailto ? undefined : 'noopener noreferrer'}
-        className={className}
-        style={style}
-        aria-label={`${magazine.title}. ${magazine.tagline}`}
-      >
-        {inner}
-      </a>
-    );
-  }
-
-  // No hosted link yet (résumé PDF — TODO in CONTENT_FACTS.md). Rendered as a
-  // plain, non-focusable div so it reads visually as a magazine but is not
-  // reachable by keyboard or mouse as a link.
+function Belt({ bag }) {
+  const items = bag.length
+    ? bag.slice(-BELT_PLACES).map(getBeltItem)
+    : OTHER_GROCERIES.map((name) => ({ id: name, src: getStockUrl(name), fit: BELT_FIT.box }));
   return (
-    <div className={`${className} magazine-card--disabled`} style={style} aria-hidden="true">
-      {inner}
-      {hasCoverImage && <div className="mag-sticker">{magazine.priceTag}</div>}
+    <div className="belt" aria-hidden="true">
+      <div className="belt-items">
+        {items.map(({ id, src, fit }) => (
+          <div key={id} className="belt-item" style={{ width: fit.slot }}>
+            <img
+              src={src}
+              alt=""
+              width={fit.width}
+              height={fit.height}
+              draggable={false}
+              style={{ transform: `translate(-50%, ${fit.drop}px) scale(${fit.scale})` }}
+            />
+          </div>
+        ))}
+      </div>
+      <div className="belt-rubber" />
     </div>
   );
 }
 
-const MAG_TILTS = [-2.5, 1.5, -1.5, 2.5];
+function MagazineRack({ magazines }) {
+  return (
+    <div className="rack">
+      <div className="rack-post" />
+      <div className="rack-post rack-post-right" />
+      <div className="rack-sign" aria-hidden="true">Take one, it&apos;s free</div>
+      <div className="rack-row">
+        {magazines.map(({ id, title, tagline, coverImage, href, label }) => (
+          <a key={id} className="magazine" href={href} aria-label={`${label}: ${title}. ${tagline}`} {...linkProps(href)}>
+            {/* Off-screen until the last aisle, so everything else downloads first */}
+            <img src={coverImage} alt="" draggable={false} fetchPriority="low" decoding="async" />
+          </a>
+        ))}
+      </div>
+      <div className="rack-lip" aria-hidden="true">
+        {magazines.map(({ id, label }) => <span key={id}>{label}</span>)}
+      </div>
+    </div>
+  );
+}
 
-export default function CheckoutContact({ checkout }) {
-  if (!checkout) return null;
-  const { receipt, magazines = [] } = checkout;
+const linkProps = (href) => (href.startsWith('mailto:') ? {} : { target: '_blank', rel: 'noopener noreferrer' });
+
+function CopyButton({ text }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Not allowed here. The address is still on the receipt to select.
+    }
+  };
+  return (
+    <button type="button" className="receipt-copy" onClick={copy} aria-label="Copy email address">
+      <span aria-live="polite">{copied ? 'Copied' : 'Copy'}</span>
+    </button>
+  );
+}
+
+function Receipt({ checkout, bag }) {
+  const items = bag.slice(-RECEIPT_ITEMS);
+  const others = bag.length - items.length;
+  return (
+    <div className="receipt">
+      <div className="receipt-title">{checkout.name}</div>
+      <div className="receipt-center">{checkout.location}</div>
+      {items.length > 0 && (
+        <ul className="receipt-items" aria-label="What you looked at">
+          {items.map(({ id, title }) => <li key={id}><span>{title}</span><span>0.00</span></li>)}
+          {others > 0 && <li><span>+ {others} more</span><span>0.00</span></li>}
+        </ul>
+      )}
+      <div className="receipt-total"><span>Total</span><span>$0.00</span></div>
+      <dl className="receipt-contacts">
+        {checkout.contacts.map(({ id, label, text, href, canCopy }) => (
+          <div key={id}>
+            <dt>{label}{canCopy && <CopyButton text={text} />}</dt>
+            <dd><a href={href} {...linkProps(href)}>{text}</a></dd>
+          </div>
+        ))}
+      </dl>
+      <div className="receipt-barcode" aria-hidden="true" />
+    </div>
+  );
+}
+
+export default function CheckoutContact({ checkout, bag, isHere }) {
+  const sceneRef = useRef(null);
+  const [scale, setScale] = useState(1);
+
+  useLayoutEffect(() => {
+    const el = sceneRef.current;
+    const fit = () => setScale(Math.min(MAX_SCALE, (el.offsetWidth * 0.94) / STAGE.width, (el.offsetHeight - NAV_BOTTOM) / STAGE.height));
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   return (
-    <div className="checkout-contact">
-      <div className="checkout-stage">
-        <div className="magazine-rack">
-          <div className="magazine-rack-lip" />
-          <div className="magazine-rack-cards">
-            {magazines.map((mag, i) => (
-              <MagazineCover key={mag.id} magazine={mag} tilt={MAG_TILTS[i % MAG_TILTS.length]} />
-            ))}
-          </div>
-          <div className="magazine-rack-sign">TAKE ONE, IT&apos;S FREE</div>
+    <div className={`checkout${isHere ? ' checkout-here' : ''}`} ref={sceneRef}>
+      <div className="checkout-stage" style={{ ...STAGE, transform: `translateX(-50%) scale(${scale})` }}>
+        <MagazineRack magazines={checkout.magazines.filter((m) => m.href)} />
+        <Belt bag={bag} />
+        <div className="receipt-window"><Receipt checkout={checkout} bag={bag} /></div>
+        <div className="register" aria-hidden="true">
+          <div className="register-slot" />
+          <div className="register-screen">$0.00</div>
+          <div className="register-keys">{Array.from({ length: 12 }, (_, i) => <span key={i} />)}</div>
         </div>
-
-        <div className="checkout-counter">
-          <div className="checkout-belt">
-            <div className="checkout-belt-stripes" />
-          </div>
-          <div className="checkout-counter-front" />
-
-          <div className="checkout-register">
-            <div className="register-body">
-              <div className="register-screen">HI, THANKS FOR<br />STOPPING BY</div>
-              <div className="register-keys">
-                {Array.from({ length: 6 }).map((_, i) => <span key={i} />)}
-              </div>
-            </div>
-            <div className="register-slot" />
-
-            {receipt && (
-              <div className="receipt-wrap">
-                <div className="receipt-tape" aria-hidden="true" />
-                <div className="receipt">
-                  <div className="receipt-line receipt-title">{receipt.name.toUpperCase()}</div>
-                  <div className="receipt-line">{receipt.location}</div>
-                  <div className="receipt-divider" />
-                  <div className="receipt-field">
-                    <span className="receipt-label">EMAIL</span>
-                    <span className="receipt-value">{receipt.email}</span>
-                  </div>
-                  <div className="receipt-field">
-                    <span className="receipt-label">GITHUB</span>
-                    <span className="receipt-value">{receipt.github.replace('https://', '')}</span>
-                  </div>
-                  <div className="receipt-field">
-                    <span className="receipt-label">LINKEDIN</span>
-                    <span className="receipt-value">{receipt.linkedin.replace('https://', '')}</span>
-                  </div>
-                  {/* TODO: phone number exists on the resume but the owner has not
-                      approved publishing it on the site (CONTENT_FACTS.md). Do not
-                      add a "PHONE" line here without explicit sign-off. */}
-                  <div className="receipt-divider" />
-                  <div className="receipt-line receipt-thanks">THANK YOU FOR SHOPPING</div>
-                </div>
-              </div>
-            )}
-          </div>
+        <div className="counter" aria-hidden="true">
+          <div className="counter-sign">Thanks for stopping by</div>
         </div>
       </div>
     </div>

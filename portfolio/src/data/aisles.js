@@ -11,7 +11,7 @@
  *     modelRotation?: [number, number, number],
  *     githubUrl?: string, liveUrl?: string (modal CTA links),
  *   }>,
- *   checkout?: { receipt: {...}, magazines: [{...}] } (contact aisle only —
+ *   checkout?: { name, location, contacts: [{...}], magazines: [{...}] } (contact aisle only —
  *     rendered by CheckoutContact.jsx instead of the shelf cabinet),
  * }>
  *
@@ -397,88 +397,48 @@ export const AISLES = [
     color: '#2F6FED',
     products: [],
     checkout: {
-      receipt: {
-        name: 'Ethan Tran',
-        location: 'Los Angeles, CA',
-        email: 'ethanmtran35@gmail.com',
-        github: 'https://github.com/okethan35',
-        linkedin: 'https://linkedin.com/in/ethan-tran-5748b025b/',
-        // TODO: phone number exists on the resume but the owner has not
-        // approved publishing it on the site (CONTENT_FACTS.md). Do not
-        // add it to the receipt without explicit sign-off.
-      },
-      // Four magazine covers = four contact channels. `href: null` means
-      // "render as a cover but do not wire a link" (used for the résumé
-      // until a hosted PDF URL exists). Cover art: real 800x1040 PNGs per
-      // design_specs/checkout-magazines.md §2 (`coverImage`); the CSS
-      // fields below (kicker/icon/coverLines/featureLine/priceTag) are
-      // kept as the fallback layout for any magazine without one.
+      name: 'Ethan Tran',
+      location: 'Los Angeles, CA',
+      // TODO: the phone number is on the resume but the owner has not approved
+      // publishing it (CONTENT_FACTS.md). Do not add it without explicit sign-off.
+      contacts: [
+        { id: 'email', label: 'Email', text: 'ethanmtran35@gmail.com', href: 'mailto:ethanmtran35@gmail.com', canCopy: true },
+        { id: 'linkedin', label: 'LinkedIn', text: 'in/ethan-tran-5748b025b', href: 'https://linkedin.com/in/ethan-tran-5748b025b/' },
+        { id: 'github', label: 'GitHub', text: 'github.com/okethan35', href: 'https://github.com/okethan35' },
+      ],
+      // One magazine per contact channel. A magazine without a link stays off the rack.
       magazines: [
         {
           id: 'magazine-weekly',
-          title: 'ETHAN WEEKLY',
-          kicker: 'A GENERAL-INTEREST WEEKLY',
-          icon: 'envelope',
+          title: 'Ethan Weekly',
+          label: 'Email',
+          tagline: 'This issue: just email me.',
           coverImage: '/models/magazine_ethan.webp',
           href: 'mailto:ethanmtran35@gmail.com',
-          external: false,
-          color: '#F0544F',
-          onColor: '#FFF5E0',
-          coverLines: ['INSIDE: HOW TO REACH ME', 'SPECIAL ISSUE: INBOX ZERO'],
-          featureLine: 'ethanmtran35@gmail.com',
-          tagline: 'This issue: just email me.',
-          priceTag: '$0.00, REPLIES INCLUDED',
         },
         {
           id: 'magazine-networker',
-          title: 'THE NETWORKER',
-          kicker: 'A TRADE MAGAZINE',
-          icon: 'network',
+          title: 'The Networker',
+          label: 'LinkedIn',
+          tagline: "This issue: let's connect.",
           coverImage: '/models/magazine_networker.webp',
           href: 'https://linkedin.com/in/ethan-tran-5748b025b/',
-          external: true,
-          color: '#1FA9A4',
-          onColor: '#FFF5E0',
-          coverLines: ['INSIDE: CONNECT WITH ETHAN', 'TOP STORY: RESUME HIGHLIGHTS'],
-          featureLine: 'linkedin.com/in/ethan-tran',
-          tagline: "This issue: let's connect.",
-          priceTag: '$0.00, ENDORSEMENTS FREE',
         },
         {
           id: 'magazine-digest',
-          title: 'COMMIT DIGEST',
-          kicker: 'A PROGRAMMING MAGAZINE',
-          icon: 'terminal',
+          title: 'Commit Digest',
+          label: 'GitHub',
+          tagline: 'This issue: every repo, unfiltered.',
           coverImage: '/models/magazine_commit-digest.webp',
           href: 'https://github.com/okethan35',
-          external: true,
-          color: '#2F3236',
-          onColor: '#FFF5E0',
-          coverLines: [
-            'INSIDE: THE FULL COMMIT HISTORY',
-            'FEATURING: Dayger, Boardify, Tunnl Vision, LuckyLi, and more',
-          ],
-          featureLine: 'github.com/okethan35',
-          tagline: 'This issue: every repo, unfiltered.',
-          priceTag: '$0.00, OPEN SOURCE PRICING',
         },
         {
           id: 'magazine-resume',
-          title: 'THE RÉSUMÉ',
-          kicker: 'A GLOSSY PROFILE MAGAZINE',
-          icon: 'document',
-          coverImage: '/models/magazine_resume.webp',
-          // TODO: hosted resume PDF URL — owner has not provided one yet
-          // (CONTENT_FACTS.md: "Resume PDF hosting URL: TODO"). Render this
-          // cover visually complete but non-clickable until the URL exists.
-          href: null,
-          external: true,
-          color: '#F4C542',
-          onColor: '#2B1B17',
-          coverLines: ['INSIDE: THE FULL STORY', 'EDUCATION, EXPERIENCE, PROJECTS, ALL IN ONE ISSUE'],
-          featureLine: 'the whole résumé, no paywall',
+          title: 'The Résumé',
+          label: 'Résumé',
           tagline: 'This issue: the whole résumé, no paywall.',
-          priceTag: 'COMING SOON',
+          coverImage: '/models/magazine_resume.webp',
+          href: null, // TODO: the owner has not provided a PDF to host (CONTENT_FACTS.md)
         },
       ],
     },

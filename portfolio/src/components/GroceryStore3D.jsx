@@ -2,6 +2,7 @@ import { useState, useRef, useLayoutEffect, useEffect, useCallback } from 'react
 import { gsap } from 'gsap';
 import ShelfBackground from './3D/ShelfBackground';
 import CheckoutContact from './CheckoutContact';
+import { AisleEnd, NextAisleSigns } from './AisleSigns';
 import ItemModal from './ItemModal';
 import OpenedProduct from './OpenedProduct';
 import ShelfUnit from './ShelfUnit';
@@ -21,7 +22,7 @@ import { AISLES } from '../data/aisles.js';
  * Layout:
  * - Full illustrated room background (ShelfBackground.jsx)
  * - Aisle sign nav hanging from ceiling
- * - World-strip aisle transition (whole scene pans with cream flash)
+ * - Walking between aisles (the whole store slides past, with a column between aisles)
  * - Unified shelf cabinet with absolute product placement
  * - Floor and light that stay with the window while the wall slides
  *
@@ -29,18 +30,18 @@ import { AISLES } from '../data/aisles.js';
  * (OpenedProduct) or the spice rack is out (SpiceRack3D).
  */
 
-// Easing for world-strip transition
-const SWOOP_EASE = 'cubic-bezier(0.16, 1, 0.3, 1)'; // expo out
-// GSAP equivalent of SWOOP_EASE.
-const SWOOP_GSAP_EASE = 'expo.out';
-const SWOOP_DURATION = 0.38; // seconds
+const AISLE_GAP = 240; // the column between two aisles, --aisle-gap in GroceryStore3D.css
+const FLOOR_TILE = 124; // the pattern repeats this often, so the floor only has to move this far
+const WALL_SPEED = 0.85; // the wall is a little further away than the shelves
+const walkSeconds = (aisles) => 0.55 + 0.2 * aisles;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // AisleSign nav — hangs from ceiling, never moves
 // ─────────────────────────────────────────────────────────────────────────────
-function AisleSignNav({ activeId, onSelect, disabled }) {
+function AisleSignNav({ activeId, onSelect, disabled, signRef }) {
   return (
     <nav className="nav-wrap" aria-label="Aisles" inert={disabled}>
+      <div className="nav-hanging" ref={signRef}>
       <div className="nav-rods">
         <div className="nav-rod" />
         <div className="nav-rod" />
@@ -71,6 +72,7 @@ function AisleSignNav({ activeId, onSelect, disabled }) {
           ))}
         </div>
       </div>
+      </div>
     </nav>
   );
 }
@@ -80,7 +82,8 @@ function AisleSignNav({ activeId, onSelect, disabled }) {
 // ─────────────────────────────────────────────────────────────────────────────
 export default function GroceryStore3D({ onAisleChange }) {
   const [activeIdx, setActiveIdx]     = useState(0);
-  const [flash, setFlash]             = useState(false);
+  const [arrivedIdx, setArrivedIdx]   = useState(0); // where the last walk ended
+  const [bag, setBag]                 = useState([]); // products opened so far, for the checkout
   const [selectedItem, setSelectedItem] = useState(null);
   const [isClosing, setIsClosing]     = useState(false);
   const [rotationAngle, setRotationAngle] = useState(0);
@@ -92,14 +95,14 @@ export default function GroceryStore3D({ onAisleChange }) {
   const shelfStripRef = useRef(null);
   const bgStripRef     = useRef(null);
   const floorRef       = useRef(null);
-  const activeIdxRef   = useRef(0);
-  const stripInitRef   = useRef(false);
+  const signRef        = useRef(null);
+  const walkRef        = useRef({ at: 0, isWalking: false, idx: 0, opensNext: null });
   const modalRef    = useRef(null);
   const focusedItemRef = useRef(null);
   const dimOverlayRef  = useRef(null);
   const backButtonRef  = useRef(null);
   const isClosingRef   = useRef(false);
-  const isChangingAisleRef = useRef(false);
+  const openRef        = useRef(null);
 
   const activeAisle = AISLES[activeIdx];
   const isBrowsing = !selectedItem;
@@ -115,48 +118,64 @@ export default function GroceryStore3D({ onAisleChange }) {
     if (idx === activeIdx || !isBrowsing) return;
     if (onAisleChange) onAisleChange(aisleId);
     AISLES[idx].products?.filter((p) => p.kind === 'spice-rack').forEach(preloadProduct);
-
-    // Cream flash: instant on, smooth off
-    isChangingAisleRef.current = true;
-    setFlash(!prefersReducedMotion());
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        isChangingAisleRef.current = false;
-        setActiveIdx(idx);
-        setFlash(false);
-      });
-    });
+    Object.assign(walkRef.current, { isWalking: true, idx, opensNext: null });
+    setActiveIdx(idx);
   }, [activeIdx, isBrowsing, onAisleChange]);
 
-  // ── World-strip slide ────────────────────────────────────────────
+  const goToNeighbor = useCallback((step) => {
+    const aisle = AISLES[activeIdx + step];
+    if (aisle) handleAisleChange(aisle.id, activeIdx + step);
+  }, [activeIdx, handleAisleChange]);
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+      if (!step || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      if (shelfStripRef.current.closest('[inert]')) return; // still outside
+      goToNeighbor(step);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [goToNeighbor]);
+
+  // ── Walking: one number moves the shelves, wall and floor together ──
+  const placeStore = useCallback(() => {
+    const x = -walkRef.current.at * (window.innerWidth + AISLE_GAP);
+    gsap.set(shelfStripRef.current, { x });
+    gsap.set(bgStripRef.current, { x: x * WALL_SPEED });
+    gsap.set(floorRef.current, { x: x % FLOOR_TILE, rotationX: 58 });
+  }, []);
+
   useLayoutEffect(() => {
-    activeIdxRef.current = activeIdx;
-    const vw = window.innerWidth;
-    const shelf = shelfStripRef.current;
-    const bg = [bgStripRef.current, floorRef.current];
-    const shelfX = -activeIdx * vw;
-    const bgX = -activeIdx * vw * 0.65; // background parallaxes at 65%
-    if (!stripInitRef.current || prefersReducedMotion()) {
-      // First mount: position instantly, no animation.
-      stripInitRef.current = true;
-      if (shelf) gsap.set(shelf, { x: shelfX });
-      gsap.set(floorRef.current, { rotationX: 58 });
-      gsap.set(bg, { x: bgX });
+    const walk = walkRef.current;
+    const distance = activeIdx - walk.at;
+    const arrive = () => {
+      walk.isWalking = false;
+      setArrivedIdx(activeIdx);
+      if (walk.opensNext) openRef.current(walk.opensNext);
+      walk.opensNext = null;
+    };
+    if (!distance || prefersReducedMotion()) {
+      walk.at = activeIdx;
+      placeStore();
+      arrive();
       return;
     }
-    if (shelf) gsap.to(shelf, { x: shelfX, duration: SWOOP_DURATION, ease: SWOOP_GSAP_EASE, overwrite: 'auto' });
-    gsap.to(bg, { x: bgX, duration: SWOOP_DURATION * 1.15, ease: SWOOP_GSAP_EASE, overwrite: 'auto' });
-  }, [activeIdx]);
+    const duration = walkSeconds(Math.abs(distance));
+    gsap.to(walk, { at: activeIdx, duration, ease: 'power2.inOut', overwrite: true, onUpdate: placeStore, onComplete: arrive });
+    // The hanging sign swings as you pass under it
+    gsap.timeline({ overwrite: true })
+      .to(signRef.current, { rotation: Math.sign(distance) * 1.1, duration: duration * 0.5, ease: 'sine.inOut' })
+      .to(signRef.current, { rotation: 0, duration: 1.4, ease: 'elastic.out(1, 0.4)' });
+  }, [activeIdx, placeStore]);
 
   const selectedItemRef = useRef(null);
   useEffect(() => { selectedItemRef.current = selectedItem; }, [selectedItem]);
 
-  // Keep the strips aligned to the active aisle across viewport resizes (transform is px-based).
+  // Keep the store in place when the window changes size (transforms are in px).
   useEffect(() => {
     const onResize = () => {
-      const vw = window.innerWidth;
-      if (shelfStripRef.current) gsap.set(shelfStripRef.current, { x: -activeIdxRef.current * vw });
-      gsap.set([bgStripRef.current, floorRef.current], { x: -activeIdxRef.current * vw * 0.65 });
+      placeStore();
       // Keep an opened product in place too, unless it is already flying back.
       setPanelLayout(getPanelLayout());
       if (focusedItemRef.current && selectedItemRef.current && !isClosingRef.current) {
@@ -165,7 +184,7 @@ export default function GroceryStore3D({ onAisleChange }) {
     };
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
-  }, []);
+  }, [placeStore]);
 
   // ── Opening: zoom from the shelf slot, then slide the info panel in ──
   useLayoutEffect(() => {
@@ -216,15 +235,21 @@ export default function GroceryStore3D({ onAisleChange }) {
   }, []);
 
   const handleOpen = useCallback((item) => {
-    if (isChangingAisleRef.current) return;
+    const walk = walkRef.current;
+    if (walk.isWalking) { // open it once the shelf stands still
+      if (AISLES[walk.idx].products.includes(item)) walk.opensNext = item;
+      return;
+    }
     isClosingRef.current = false;
     setIsClosing(false);
     setStartPosition(getShelfPosition(item));
     setRotationImmediate(false);
     setRotationAngle(0);
     setSelectedItem(item);
+    setBag((items) => [...items.filter((i) => i.id !== item.id), item]);
     gsap.to(dimOverlayRef.current, { opacity: 1, duration: 0.5, overwrite: true });
   }, [getShelfPosition]);
+  useLayoutEffect(() => { openRef.current = handleOpen; }, [handleOpen]);
 
   // ── Closing: fly back to the shelf slot ──────────────────────────
   const handleClose = () => {
@@ -291,12 +316,12 @@ export default function GroceryStore3D({ onAisleChange }) {
   return (
     <div className="w-full h-full min-h-0 relative overflow-clip">
 
-      {/* ── World strip: all 4 aisles side-by-side, slides on nav click ── */}
+      {/* ── All the aisles side by side, sliding past as you walk ── */}
       <div className="world-strip-viewport">
 
-        {/* Background layer — parallax (moves at 65% speed). Transform driven by GSAP (see effect). */}
+        {/* The wall, floor and shelves are moved by placeStore */}
         <div className="world-strip-bg" ref={bgStripRef}>
-          <div className="world-strip-bg-inner" style={{ width: `${AISLES.length * 100}vw` }}>
+          <div className="world-strip-bg-inner" style={{ width: `${AISLES.length * 125}vw` }}>
             <ShelfBackground />
           </div>
         </div>
@@ -305,18 +330,16 @@ export default function GroceryStore3D({ onAisleChange }) {
         </div>
         <div className="room-light" />
 
-        {/* Shelf layer — full speed. Transform driven by GSAP (see effect) to phase-lock with 3D. */}
         <div
           className="world-strip-shelf"
           ref={shelfStripRef}
-          style={{ width: `${AISLES.length * 100}vw` }}
         >
           {AISLES.map((aisle, i) => (
             // inert keeps off-screen aisles, and the store behind an open product, out of
             // reach of the keyboard and screen readers
-            <div key={aisle.id} className="world-aisle-cell" inert={i !== activeIdx || !isBrowsing}>
+            <div key={aisle.id} className={`world-aisle-cell aisle-${aisle.id}`} inert={i !== activeIdx || !isBrowsing}>
               {aisle.id === 'contact' ? (
-                <CheckoutContact checkout={aisle.checkout} />
+                <CheckoutContact checkout={aisle.checkout} bag={bag} isHere={i === activeIdx || i === arrivedIdx} />
               ) : (
                 <ShelfUnit
                   aisle={aisle}
@@ -326,20 +349,10 @@ export default function GroceryStore3D({ onAisleChange }) {
                   onRegisterItemRef={registerItemRef}
                 />
               )}
+              {AISLES[i + 1] && <AisleEnd before={aisle} after={AISLES[i + 1]} />}
             </div>
           ))}
         </div>
-
-        {/* Cream flash overlay */}
-        <div
-          className="world-flash"
-          style={{
-            opacity: flash ? 0.88 : 0,
-            transition: flash
-              ? 'opacity 0s'
-              : `opacity ${SWOOP_DURATION * 1.2}s ${SWOOP_EASE}`,
-          }}
-        />
       </div>
 
       {/* ── Aisle sign nav — always on top ── */}
@@ -347,7 +360,9 @@ export default function GroceryStore3D({ onAisleChange }) {
         activeId={activeAisle?.id}
         onSelect={handleAisleChange}
         disabled={!isBrowsing}
+        signRef={signRef}
       />
+      <NextAisleSigns previous={AISLES[activeIdx - 1]} next={AISLES[activeIdx + 1]} onGo={goToNeighbor} disabled={!isBrowsing} />
 
       {/* ── Dim overlay ── */}
       <div

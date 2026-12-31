@@ -33,10 +33,13 @@
   left: 50%;
   transform: translateX(-50%);
   z-index: 20;
+  pointer-events: auto;
+}
+.nav-hanging {
   display: flex;
   flex-direction: column;
   align-items: center;
-  pointer-events: auto;
+  transform-origin: 50% 0;
 }
 
 .nav-rods {
@@ -126,7 +129,6 @@
   position: absolute;
   inset: 0;
   will-change: transform;
-  /* transition set inline via JS */
 }
 .world-strip-bg-inner {
   position: relative;
@@ -136,9 +138,10 @@
 .world-strip-shelf {
   position: absolute;
   inset: 0;
+  --aisle-gap: 240px; /* AISLE_GAP in GroceryStore3D.jsx */
   will-change: transform;
   display: flex;
-  /* transition set inline via JS */
+  gap: var(--aisle-gap);
 }
 
 .world-aisle-cell {
@@ -146,16 +149,6 @@
   height: 100%;
   position: relative;
   flex-shrink: 0;
-}
-
-/* Flash overlay for aisle transition */
-.world-flash {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 9;
-  background: #FFF5E0;
-  /* opacity + transition set inline via JS */
 }
 
 /* ── Product rows — absolutely positioned, bottom-aligned to planks ── */
@@ -187,4 +180,97 @@
   white-space: nowrap;
   z-index: 10;
   pointer-events: none;
+}
+
+/* ── Between aisles ── */
+
+/* A tiled column with a sign pointing each way. It fills the gap, so it is only on
+   screen while walking. */
+.aisle-end {
+  position: absolute;
+  left: 100%;
+  top: 76px;
+  bottom: calc(var(--floor-h) - 40px);
+  width: var(--aisle-gap);
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+  padding-top: 96px;
+  border: solid var(--ink);
+  border-width: 0 3px 3px;
+  background:
+    linear-gradient(90deg, transparent 78%, var(--shade-soft) 78%),
+    linear-gradient(#E58A7C 3px, transparent 3px) 0 100% / 46px 46px,
+    linear-gradient(90deg, #E58A7C 3px, transparent 3px) 0 100% / 46px 46px,
+    var(--deep);
+}
+.aisle-end-board {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  width: 196px;
+  padding: 16px 0 12px;
+  border: 3px solid var(--ink);
+  border-radius: 5px;
+  background: var(--sign-color);
+  color: var(--sign-ink);
+  box-shadow: 5px 5px 0 var(--shade);
+  font: 400 20px/1 var(--font-display);
+}
+.aisle-end-num { font-size: 58px; }
+.aisle-end-arrow { font: 700 34px/1 var(--font-body); }
+
+.next-aisle {
+  position: fixed;
+  bottom: 18px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px 8px 8px;
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  background: var(--cream);
+  color: var(--ink);
+  box-shadow: 3px 3px 0 var(--shade);
+  font: 400 13px/1 var(--font-display);
+  cursor: pointer;
+  transition: transform 0.2s;
+}
+.next-aisle-left { left: 20px; }
+.next-aisle-right { right: 20px; flex-direction: row-reverse; padding: 8px 8px 8px 14px; }
+.next-aisle-left:hover { transform: translateX(-3px); }
+.next-aisle-right:hover { transform: translateX(3px); }
+.next-aisle:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.next-aisle-arrow {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 3px;
+  background: var(--sign-color);
+  color: var(--sign-ink);
+  font: 700 18px/1 var(--font-body);
+}
+
+/* ── Each aisle has its own shelves ── */
+
+/* The milk and juice case: cold and blue inside */
+.aisle-skills {
+  --butter: #D5EBEC;
+  --butter-lo: #9FCBD3;
+  --trim: rgba(31, 169, 164, 0.6);
+  --shade: rgba(24, 72, 92, 0.32);
+  --shade-soft: rgba(24, 72, 92, 0.17);
+  --wood-shadow: #7FAFB8;
+  --wood2: #D8EAE8;
+  --wood-edge: #A9C9CB;
+}
+/* The pantry: kraft paper and mustard */
+.aisle-ingredients {
+  --butter: #EFD9B0;
+  --butter-lo: #D6B27C;
+  --trim: rgba(214, 150, 20, 0.65);
 }

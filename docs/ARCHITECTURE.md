@@ -53,7 +53,7 @@ If 3D is missing, slow or crashes, the front and back stills turn instead.
 overlap. It needs `openedSize` from `shelfFrames.js`.
 
 Visitors who ask for reduced motion get short fades instead of the zoom and the aisle
-slide. The entrance animation is unchanged.
+slide, and a fade into the store instead of the entrance.
 
 Each product can set `returnScale` (default 0.7) and `focusYOffset` (default 50)
 if its landing position looks off.
@@ -61,7 +61,8 @@ if its landing position looks off.
 ## Changing aisles
 
 All four aisles sit side by side in one strip. GSAP slides the strip on the main
-thread. The background moves at 65% of the speed for parallax.
+thread. One number (`walkRef.at`) places the shelves, floor and wall, and the wall moves at 85% of the
+speed for parallax.
 
 ## Who gets 3D
 

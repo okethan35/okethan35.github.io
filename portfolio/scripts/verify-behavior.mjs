@@ -19,6 +19,7 @@ const ONLY = arg('only');
 const BASE_URL = arg('url') ?? 'http://localhost:5173';
 const TURN_MS = 750;
 const CLOSE_MS = 1300;
+const WALK_MS = 1400; // the longest walk between aisles, and a bit
 const CENTER_X = 0.28; // where an opened product sits, as a fraction of the width
 
 const browser = await chromium.launch({ channel: 'chromium' });
@@ -77,7 +78,7 @@ async function enterStore({ stills = false, size = { width: 1600, height: 900 },
     },
     aisle: async (name) => {
       await page.getByRole('button', { name: new RegExp(`Go to ${name}`, 'i') }).click();
-      await page.waitForTimeout(900);
+      await page.waitForTimeout(WALK_MS);
     },
     // A picture of the opened product only.
     look: () => {
@@ -244,7 +245,7 @@ const tests = {
       await page.getByRole('button', { name: new RegExp(`Go to ${name}`, 'i') }).click();
       await page.waitForTimeout(90);
     }
-    await page.waitForTimeout(800);
+    await page.waitForTimeout(WALK_MS);
     await page.aisle('experience');
     await page.open('hubIQ');
     check('product in another aisle is live', await page.isLive(), true);
@@ -379,6 +380,51 @@ Object.assign(tests, {
     });
     await page.waitForTimeout(900);
     check('the old aisle\'s product stays shut', await page.isOpen(), false);
+    await page.waitForTimeout(WALK_MS);
+    await page.evaluate(() => {
+      document.querySelector('[aria-label="Go to INGREDIENTS aisle"]').click();
+      requestAnimationFrame(() => document.querySelector('[aria-label="Next aisle: CHECKOUT"]').previousElementSibling.click()); // and straight back
+    });
+    await page.waitForTimeout(100);
+    await page.evaluate(() => document.querySelector('[aria-label="View hubIQ"]').click());
+    await page.waitForTimeout(WALK_MS + 900);
+    check('a product clicked on the way opens on arrival', await page.isOpen(), true);
+    const card = await page.evaluate(() => {
+      const box = document.querySelector('.cursor-grab').parentElement.getBoundingClientRect();
+      return Math.abs((box.left + box.width / 2) / innerWidth - 0.28) < 0.03;
+    });
+    check('and lands in its place', card, true);
+  },
+
+  async 'walking to the checkout'(page, check) {
+    const current = () => page.evaluate(() => document.querySelector('.nav-active').getAttribute('aria-label'));
+    const press = async (key) => {
+      await page.keyboard.press(key);
+      await page.waitForTimeout(WALK_MS);
+    };
+    await press('ArrowLeft');
+    check('nothing left of the first aisle', await current(), 'Go to FEATURED aisle');
+    await press('ArrowRight');
+    check('arrow key walks on', await current(), 'Go to EXPERIENCE aisle');
+    await page.getByRole('button', { name: 'Next aisle: INGREDIENTS' }).click();
+    await page.waitForTimeout(WALK_MS);
+    check('corner sign walks on', await current(), 'Go to INGREDIENTS aisle');
+    await press('ArrowRight');
+    await page.waitForTimeout(2600);
+    check('nothing opened yet, so no items', await page.locator('.receipt-items li').count(), 0);
+    check('links', await page.locator('.receipt a, .magazine').evaluateAll((links) => links.every((a) => /^(mailto:|https:)/.test(a.getAttribute('href')))), true);
+
+    await page.aisle('featured');
+    for (const title of ['Boardify', 'Dayger', 'Boardify']) {
+      await page.open(title, 900);
+      await press('ArrowRight');
+      check(`${title}: arrow keys wait while open`, await current(), 'Go to FEATURED aisle');
+      await page.back.click();
+      await page.waitForTimeout(CLOSE_MS);
+    }
+    await page.aisle('checkout');
+    check('opened products are on the receipt once', await page.locator('.receipt-items li span:first-child').allTextContents(), ['Dayger', 'Boardify']);
+    check('and on the belt', await page.locator('.belt-item').count(), 2);
   },
 
   async 'models that fail to download'(page, check) {
@@ -431,6 +477,35 @@ for (const [width, height] of [[960, 1080], [1024, 768], [1152, 864], [1280, 720
       await page.back.click();
       await page.waitForTimeout(CLOSE_MS);
     }
+  };
+}
+
+for (const [width, height] of [[1000, 700], [1280, 720], [1600, 900], [1920, 1080]]) {
+  tests[`checkout layout ${width}x${height}`] = async (page, check) => {
+    // The tallest receipt: more than fits, so the last line is a count
+    for (const title of ['ETHAN TRAN', 'Boardify', 'Dayger', 'Tunnl Vision', 'Kaylin Tran']) {
+      await page.product(title).evaluate((el) => el.click());
+      await page.waitForTimeout(700);
+      await page.back.click();
+      await page.waitForTimeout(CLOSE_MS);
+    }
+    await page.aisle('checkout');
+    await page.waitForTimeout(3000);
+    const problems = await page.evaluate(() => {
+      const box = (selector) => document.querySelector(selector).getBoundingClientRect();
+      const [nav, receipt, rack, belt] = ['.nav-sign', '.receipt', '.rack', '.belt'].map(box);
+      const items = [...document.querySelectorAll('.belt-item')].map((el) => el.getBoundingClientRect());
+      const hits = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+      return Object.entries({
+        'receipt under the sign': hits(nav, receipt),
+        'rack under the sign': hits(nav, rack),
+        'receipt over the rack': hits(receipt, rack),
+        'off the window': rack.left < 0 || receipt.right > innerWidth || receipt.top < 0,
+        'item off the belt': items.some((i) => i.left < belt.left || i.right > belt.right),
+      }).filter(([, bad]) => bad).map(([name]) => name);
+    });
+    check('everything fits', problems, []);
+    await page.shot(`checkout-${width}`);
   };
 }
 

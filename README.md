@@ -17,7 +17,7 @@ a tool I use.
 | 01 Featured | Projects |
 | 02 Experience | Jobs and education |
 | 03 Ingredients | A spice rack with one jar per technology |
-| 04 Checkout | Contact links, as magazines |
+| 04 Checkout | Contact links, as magazines and on a receipt |
 
 ## Built with
 

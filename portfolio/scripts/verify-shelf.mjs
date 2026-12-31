@@ -60,16 +60,15 @@ await page.waitForTimeout(3500); // models settle
 if (AISLE !== 'featured') {
   const navPattern = AISLE_NAV_LABEL[AISLE] || new RegExp(AISLE, 'i');
   await page.getByRole('button', { name: navPattern }).first().click();
-  await page.waitForTimeout(1500); // swoop + settle
+  await page.waitForTimeout(AISLE === 'contact' ? 4000 : 1800); // the walk, and the receipt printing
 }
 
 await page.screenshot({ path: `${OUT}/${LABEL}-shelf.png` });
 
 // Positioning audit: the active aisle's shelf unit is the one whose cabinet
 // midpoint is nearest the viewport center (world-strip pans one unit per aisle).
-// The contact/CHECKOUT aisle has no .shelf-unit/.shelf-cabinet (CheckoutContact.jsx
-// replaces the shelf cabinet entirely) — audit its magazine cards + receipt against
-// the viewport and the nav sign instead.
+// The contact/CHECKOUT aisle has no shelves, so its parts are checked against the
+// viewport and the nav sign instead.
 const audit = await page.evaluate(({ vw, vh, aisle }) => {
   const rectOf = (el) => {
     const r = el.getBoundingClientRect();
@@ -83,36 +82,13 @@ const audit = await page.evaluate(({ vw, vh, aisle }) => {
   const overlaps = (a, b) => !(a.bottom < b.top || a.top > b.bottom || a.right < b.left || a.left > b.right);
 
   if (aisle === 'contact') {
-    const scene = document.querySelector('.checkout-contact');
-    if (!scene) return { error: 'no .checkout-contact scene found' };
-    const navRect = document.querySelector('.nav-wrap')?.getBoundingClientRect() || null;
-    const magazines = Array.from(document.querySelectorAll('.magazine-card')).map((el, i) => {
-      const rect = rectOf(el);
-      const overlapsNav = navRect ? overlaps(rect._raw, navRect) : false;
-      delete rect._raw;
-      return {
-        item: i,
-        href: el.tagName === 'A' ? el.getAttribute('href') : null,
-        disabled: !el.matches('a'),
-        clipped: overlapsNav,
-        ...rect,
-      };
-    });
-    const receiptEl = document.querySelector('.receipt');
-    const receipt = receiptEl ? (() => {
-      const rect = rectOf(receiptEl);
-      delete rect._raw;
-      return rect;
-    })() : null;
-    return {
-      scene: { x: Math.round(scene.getBoundingClientRect().x), y: Math.round(scene.getBoundingClientRect().y), w: Math.round(scene.getBoundingClientRect().width), h: Math.round(scene.getBoundingClientRect().height) },
-      magazines,
-      receipt,
-      problems: [
-        ...magazines.filter((m) => m.offViewport || m.zeroSize || m.clipped),
-        ...(receipt && (receipt.offViewport || receipt.zeroSize) ? [{ item: 'receipt', ...receipt }] : []),
-      ],
-    };
+    const nav = document.querySelector('.nav-sign').getBoundingClientRect();
+    const parts = ['.magazine', '.receipt', '.belt-item img', '.register'].flatMap((name) =>
+      Array.from(document.querySelectorAll(name)).map((el, i) => {
+        const { _raw, ...rect } = rectOf(el);
+        return { item: `${name} ${i}`, clipped: overlaps(_raw, nav), ...rect };
+      }));
+    return { parts, problems: parts.filter((p) => p.offViewport || p.zeroSize || p.clipped) };
   }
 
   const units = Array.from(document.querySelectorAll('.shelf-unit'));

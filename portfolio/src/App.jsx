@@ -193,8 +193,9 @@ export default function App() {
     });
   };
 
+  // The storefront plays the entrance (StorefrontHero) and walks into the element it gets.
   const enterStore = () => {
-    if (transitioningRef.current || isInitialLoading) return;
+    if (transitioningRef.current || isInitialLoading) return false;
     transitioningRef.current = true;
     enterStoreTimerRef.current = createPerfTimer("time-to-enter-store");
     heroVisibleTimerRef.current?.end();
@@ -202,81 +203,19 @@ export default function App() {
     // Laptops and desktops always get the store; without good 3D they see stills.
     // Phones and tablets need their own layout first.
     if (supportInfo.deviceType !== "desktop" && !FORCE_3D_FOR_PERF_MATRIX) {
-      runUnsupportedTransition();
-      return;
+      setTimeout(runUnsupportedTransition, 1000); // once the doors are open
+      return {};
     }
 
-    const COVER_IN = 2.8;    // Match zoom duration for smooth coordination
-    const REVEAL_OUT = 0.8;    // Slightly longer for smoother reveal
-    const REVEAL_DELAY = 0.15; // Longer delay for better anticipation
-
-    const continueTransition = () => {
-      // Mount shelf now (it will be invisible until we set it visible under full white)
-      setShowUnsupported(false);
-      setShowShelf(true);
-
-      requestAnimationFrame(() => {
-        const overlayEl = overlayRef.current;
-        const shelfEl = shelfWrapRef.current;
-
-        // Safety timeout: if GSAP animation fails for any reason, force the
-        // overlay hidden after the max expected transition time.
-        const maxMs = (COVER_IN + REVEAL_DELAY + REVEAL_OUT + 1.5) * 1000;
-        const safetyTimer = setTimeout(() => {
-          if (overlayEl && parseFloat(getComputedStyle(overlayEl).opacity) > 0.05) {
-            gsap.killTweensOf(overlayEl);
-            gsap.set(overlayEl, { autoAlpha: 0 });
-          }
-          if (shelfEl) gsap.set(shelfEl, { opacity: 1, filter: "none", clearProps: "transform" });
-          setShelfInteractive(shelfEl, true);
-          transitioningRef.current = false;
-        }, maxMs);
-
-        // 1) Fade overlay to cream
-        gsap.to(overlayEl, {
-          autoAlpha: 1,
-          duration: COVER_IN,
-          ease: "power1.inOut",
-          overwrite: "auto",
-        });
-
-        // 2) Swap screens once fully cream (setTimeout mirrors GSAP timing exactly)
-        setTimeout(() => {
-          setShowHero(false);
-          if (shelfEl) gsap.set(shelfEl, { autoAlpha: 1, scale: 1.03, filter: "blur(10px)" });
-
-          // 3) Shelf settle (starts slightly before full cream for seamless feel)
-          if (shelfEl) {
-            gsap.to(shelfEl, {
-              scale: 1,
-              filter: "blur(0px)",
-              duration: 0.7,
-              ease: "expo.out",
-              overwrite: "auto",
-            });
-          }
-
-          // 4) Fade overlay out
-          gsap.to(overlayEl, {
-            autoAlpha: 0,
-            duration: REVEAL_OUT,
-            ease: "power1.out",
-            delay: REVEAL_DELAY,
-            overwrite: "auto",
-            onComplete: () => {
-              clearTimeout(safetyTimer);
-              if (shelfEl) gsap.set(shelfEl, { filter: "none", clearProps: "transform" });
-              setShelfInteractive(shelfEl, true);
-              transitioningRef.current = false;
-              enterStoreTimerRef.current?.end({ supported: true });
-            },
-          });
-        }, COVER_IN * 1000);
-
-      });
+    const store = shelfWrapRef.current;
+    const finish = () => {
+      setShowHero(false);
+      gsap.set(store, { opacity: 1, clearProps: "transform,clipPath" });
+      setShelfInteractive(store, true);
+      transitioningRef.current = false;
+      enterStoreTimerRef.current?.end({ supported: true });
     };
-
-    continueTransition();
+    return { store, onDone: finish };
   };
 
   const backToHero = () => {
@@ -326,7 +265,7 @@ export default function App() {
 
       {showHero && (
         <div ref={heroWrapRef} className="absolute inset-0 overflow-hidden" style={{ overflow: 'hidden' }}>
-          <StorefrontHero onEnterStore={enterStore} />
+          <StorefrontHero onEnter={enterStore} />
         </div>
       )}
 

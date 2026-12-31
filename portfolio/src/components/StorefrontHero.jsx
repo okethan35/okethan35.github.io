@@ -2,118 +2,109 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { gsap } from "gsap";
 import StorefrontSvg from "../assets/Storefront.svg?react";
 import { getStillUrl } from "../data/shelfFrames";
+import { prefersReducedMotion } from "../utils/deviceDetection";
 import "./StorefrontHero.css";
 
 // Boxes on show in the windows on either side of the doors.
 const WINDOWS = [["dayger", "kaylin"], ["tunnl_vision", "boardify"]];
 
-export default function StorefrontHero({ onEnterStore }) {
-  const rootRef = useRef(null);
+const DOORS_SECONDS = 2.2;
+const WALK_START = 0.9; // the walk begins while the doors are still sliding
+const WALK_SECONDS = 3.7;
+const DOOR_SLIDE = 0.85; // of a door's width
+const DOOR_OUTLINE = 2;
+const STORE_START_SCALE = 0.55; // how small the store inside looks from the street
+
+/**
+ * Walks from the street through the doors. The street is one picture that grows, and the
+ * real store shows only in the gap between the doors (a clip on `store`) until that gap
+ * is wider than the window.
+ */
+function createEntrance({ street, store, onDone }) {
+  const [leftDoor, rightDoor, awning] = ["#DoorsLeft", "#DoorsRight", "#Awning"].map((id) => street.querySelector(id));
+  const { innerWidth: width, innerHeight: height } = window;
+  // Measured once, before anything moves. The doors meet in the middle of the window.
+  const door = leftDoor.getBoundingClientRect();
+  const top = Math.max(door.top, awning.getBoundingClientRect().bottom);
+
+  // The point that stays still, so the gap reaches the top and bottom of the window together
+  const focusY = (top * height) / (height - door.bottom + top);
+  const lastZoom = 1.12 * Math.max(width / 2 / (DOOR_SLIDE * door.width), focusY / (focusY - top));
+  const walk = { progress: 0 };
+
+  const draw = () => {
+    const zoom = lastZoom ** walk.progress; // an even walking speed
+    gsap.set(street, { scale: zoom, transformOrigin: `50% ${focusY}px` });
+    if (!store) return;
+
+    // The store is further away, so it grows more slowly than the street
+    const walked = (zoom - 1) / (lastZoom - 1);
+    const scale = 1 - (1 - STORE_START_SCALE) * (1 - walked) ** 3;
+    const slide = (Math.abs(gsap.getProperty(leftDoor, "xPercent")) / 100) * door.width;
+    const halfGap = (slide - DOOR_OUTLINE) * zoom;
+    const toStore = (value, focus) => focus + (value - focus) / scale;
+    const gap = {
+      top: toStore(focusY - (focusY - top) * zoom, focusY),
+      right: width - toStore(width / 2 + halfGap, width / 2),
+      bottom: height - toStore(focusY + (door.bottom - focusY) * zoom, focusY),
+      left: toStore(width / 2 - halfGap, width / 2),
+    };
+    const clip = [gap.top, gap.right, gap.bottom, gap.left].map((inset) => `${Math.max(0, inset)}px`).join(" ");
+    gsap.set(store, { scale, transformOrigin: `50% ${focusY}px`, clipPath: `inset(${clip})`, opacity: 1 });
+  };
+
+  return gsap.timeline({ onUpdate: draw, onComplete: onDone })
+    .to(leftDoor, { xPercent: -100 * DOOR_SLIDE, duration: DOORS_SECONDS, ease: "expo.out" }, 0)
+    .to(rightDoor, { xPercent: 100 * DOOR_SLIDE, duration: DOORS_SECONDS, ease: "expo.out" }, 0)
+    .to(walk, { progress: 1, duration: WALK_SECONDS, ease: "sine.inOut" }, WALK_START);
+}
+
+/**
+ * onEnter: called on the click. Returns false if the store can't open yet, or
+ *   { store, onDone }, where `store` is the element to walk into, if there is one.
+ */
+export default function StorefrontHero({ onEnter }) {
+  const streetRef = useRef(null);
   const cardRef = useRef(null);
-  const sceneRef = useRef(null);
-  const shadowRef = useRef(null);
-	const hoverTlRef = useRef(null);
-  const tlRef = useRef(null);
-  const onEnterStoreRef = useRef(onEnterStore);
+  const hoverTlRef = useRef(null);
+  const entranceRef = useRef(null);
   const [isPlaying, setIsPlaying] = useState(false);
 
-  // Keep the ref updated without causing effect re-runs
   useLayoutEffect(() => {
-    onEnterStoreRef.current = onEnterStore;
-  });
-
-  useLayoutEffect(() => {
-    // gsap.context keeps selectors scoped to this component
-    const ctx = gsap.context(() => {  
-			gsap.set(cardRef.current, { transformOrigin: "50% 50%" });
-			gsap.set([cardRef.current, shadowRef.current, sceneRef.current], { willChange: "transform" });
-
-			// Grows from the ground up: y cancels the half that would grow downward.
-			hoverTlRef.current = gsap.timeline({ paused: true }).to(cardRef.current, {
-				yPercent: -0.75,
-				scale: 1.015,
-				duration: 0.4,
-				ease: "power1.out",
-			});
-
-			const tl = gsap.timeline({
-        paused: true,
-        defaults: { ease: "power2.inOut" },
-        onComplete: () => {
-          setIsPlaying(false);
-        },
-      });
-
-      // Initial state (in case you need to enforce anything)
-      gsap.set("#DoorsLeft", { xPercent: 0 });
-      gsap.set("#DoorsRight", { xPercent: 0 });
-
-      // Step 1: doors slide open with premium easing
-      tl.to(
-        "#DoorsLeft",
-        {
-          xPercent: -85,
-          duration: 2.2, // Slightly longer for smoother feel
-          ease: "expo.out", // Premium easing - starts fast, ends smooth
-        },
-        0
-      ).to(
-        "#DoorsRight",
-        {
-          xPercent: 85,
-          duration: 2.2,
-          ease: "expo.out",
-        },
-        0
-      );
-
-      // Brighten interior / walls with smooth fade
-      tl.to(
-        "#WallLeft, #WallRight",
-        {
-          opacity: 0.9,
-          duration: 0.8, // Longer, smoother fade
-          ease: "power2.inOut",
-        },
-        0.2 // Start slightly after doors for natural flow
-      );
-
-      // Step 2: zoom card toward camera with premium easing
-      // Start zoom slightly before doors fully open for smoother transition
-      tl.to(
-        cardRef.current,
-        {
-          scale: 3.0,
-					yPercent: -4,
-          opacity: 0,
-          duration: 2.8, // Slightly longer for more immersive feel
-          ease: "power2.in", // Smoother acceleration than power3
-        },
-        1.0 // Start earlier for better flow
-      );
-
-			// The street comes closer behind the doors
-			tl.to(sceneRef.current, { scale: 1.5, duration: 2.8, ease: "power2.in" }, 1.0);
-			tl.to(shadowRef.current, { opacity: 0, duration: 0.6 }, 1.0);
-
-			tl.call(() => onEnterStoreRef.current?.(), [], 1.0); // Start transition when zoom begins
-
-      tlRef.current = tl;
-    }, rootRef);
-
-    return () => ctx.revert();
-  }, []); // Empty deps - effect only runs once on mount
+    // Grows from the ground up: y cancels the half that would grow downward.
+    hoverTlRef.current = gsap.timeline({ paused: true }).to(cardRef.current, {
+      yPercent: -0.75,
+      scale: 1.015,
+      duration: 0.4,
+      ease: "power1.out",
+    });
+    return () => {
+      hoverTlRef.current.kill();
+      entranceRef.current?.kill();
+    };
+  }, []);
 
   const handleClick = () => {
     if (isPlaying) return;
+    const entrance = onEnter();
+    if (!entrance) return;
+    const { store, onDone } = entrance;
     setIsPlaying(true);
-		hoverTlRef.current?.pause(); // keep current hover transforms
-		tlRef.current?.invalidate().restart(); // recalc start values + play
+    if (prefersReducedMotion() && store) {
+      gsap.to(store, { opacity: 1, duration: 0.4, onComplete: onDone });
+      return;
+    }
+    // Measure the doors without the hover growth, then let it ease back.
+    const hovered = hoverTlRef.current.progress();
+    hoverTlRef.current.pause(0);
+    entranceRef.current = createEntrance({ street: streetRef.current, store, onDone });
+    hoverTlRef.current.progress(hovered).reverse();
   };
 
   return (
     <div className="street">
-      <div className="street-scene" ref={sceneRef} aria-hidden="true">
+      <div className="street-view" ref={streetRef}>
+      <div aria-hidden="true">
         <div className="street-wall" />
         <div className="street-ground">
           <div className="street-words">
@@ -133,7 +124,6 @@ export default function StorefrontHero({ onEnterStore }) {
         ))}
       </div>
       <button
-        ref={rootRef}
         type="button"
         aria-label="Enter the store"
         onClick={handleClick}
@@ -141,12 +131,13 @@ export default function StorefrontHero({ onEnterStore }) {
         onMouseLeave={() => !isPlaying && hoverTlRef.current?.reverse()}
         className="street-store"
       >
-        <div ref={shadowRef} className="street-store-shadow" />
+        <div className="street-store-shadow" />
         <div ref={cardRef} className="relative">
           <StorefrontSvg className="w-full h-auto" />
         </div>
         <span className={`street-cue${isPlaying ? " street-cue-gone" : ""}`}>Come on in</span>
       </button>
+      </div>
     </div>
   );
 }

@@ -20,8 +20,9 @@
 
   --shade:       rgba(92, 38, 14, 0.30);
   --shade-soft:  rgba(92, 38, 14, 0.16);
+  --trim:        rgba(194, 53, 43, 0.55); /* the gingham; each aisle has its own */
 
-  /* Painted wood, also used by the checkout counter */
+  /* Painted wood */
   --wood1:       #FBE9C6;
   --wood2:       #F1D6A4;
   --wood-edge:   #D9B277;
@@ -120,8 +121,8 @@
 .room-floor-tiles {
   position: absolute;
   top: 0;
-  left: -100vw;
-  width: 500vw;
+  left: -124px; /* one tile extra on each side, see placeStore */
+  right: -124px;
   height: 900px;
   transform-origin: 50% 0;
   background: repeating-conic-gradient(var(--teal) 0 25%, var(--cream) 0 50%) 50% 0 / 124px 124px;
@@ -233,8 +234,8 @@
   right: 0;
   height: 20px;
   background:
-    repeating-linear-gradient(90deg, rgba(194, 53, 43, 0.55) 0 9px, transparent 9px 18px),
-    repeating-linear-gradient(0deg, rgba(194, 53, 43, 0.55) 0 9px, transparent 9px 18px),
+    repeating-linear-gradient(90deg, var(--trim) 0 9px, transparent 9px 18px),
+    repeating-linear-gradient(0deg, var(--trim) 0 9px, transparent 9px 18px),
     var(--cream);
   border-bottom: 2px solid var(--ink);
   z-index: 3;

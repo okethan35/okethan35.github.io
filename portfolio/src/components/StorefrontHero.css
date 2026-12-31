@@ -16,10 +16,11 @@
   background: #F2A583;
 }
 
-.street-scene {
+/* Everything on the street, moved as one picture when you walk in */
+.street-view {
   position: absolute;
   inset: 0;
-  transform-origin: 50% 70%;
+  will-change: transform;
 }
 
 .street-wall {

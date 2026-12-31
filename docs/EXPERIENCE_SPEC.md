@@ -152,7 +152,7 @@ The v1.0 narrative is still the goal for *what the products should say* once rea
 
 ## 4.1 Storefront hero (entry gate)
 - `StorefrontHero.jsx` renders an SVG storefront with required GSAP IDs `#DoorsLeft`, `#DoorsRight`, `#WallLeft`, `#WallRight`.
-- On click/enter: doors slide, walls fade, a **cream (`#FFF5E0`) overlay** rises to full opacity (~2.8s, matched to a zoom) and the DOM swaps **under** the opaque overlay so there's no double exposure. The shelf settles in blurred→sharp (`expo.out`).
+- On click/enter: the doors slide open onto the **real store**, and the whole street (wall, windows, sidewalk, store) grows as one picture while you walk through (4.6s). The store shows only in the gap between the doors until the gap is wider than the window. See `createEntrance` in `StorefrontHero.jsx`. Phones still get a cream fade to their message.
 - An initial **"Stocking Shelves" loading screen** preloads GLB model assets before the storefront is interactive; an optional **pre-animation loading gate** runs on slow networks / first visit.
 
 ## 4.2 Shelf cabinet
@@ -164,7 +164,7 @@ The v1.0 narrative is still the goal for *what the products should say* once rea
 ## 4.3 Aisle navigation **[BUILT]**
 - `AisleSignNav` — a **grocery aisle sign hanging from the ceiling** on two rods. It never moves.
 - Each nav item shows the aisle number, label, and an arrow, tinted with the aisle's accent color.
-- Selecting an aisle triggers a **world-strip pan**: the whole scene swoops sideways with a brief cream flash. Easing `cubic-bezier(0.16, 1, 0.3, 1)` (expo-out), duration ~0.38s.
+- Selecting an aisle **walks** there: shelves, wall and floor slide past together, with a tiled column and direction signs between aisles. 0.75s to the next aisle, 0.2s more for each one after. Arrow keys and the signs in the bottom corners also walk. Each aisle has its own shelf colors (`.aisle-*` in `GroceryStore3D.css`).
 
 ---
 
@@ -206,9 +206,9 @@ GSAP everywhere, for complex sequencing, precise timeline control, and reliable 
 
 Motion should feel **weighty, physical, intentional** — like a premium product commercial. Avoid springy mobile-app bounce, bouncy UI kits, Material Design feel.
 
-**Easing vocabulary:** `power1.out` / `power1.inOut` / `power2.in` / `power2.inOut`, premium `expo.out`, and the swoop `cubic-bezier(0.16, 1, 0.3, 1)`.
+**Easing vocabulary:** `power1.out` / `power1.inOut` / `power2.in` / `power2.inOut`, premium `expo.out`.
 
-**Reference durations (s):** hover ~0.4 · storefront doors ~2.2 · enter zoom / overlay-to-cream ~2.8 · shelf settle ~0.7 · overlay reveal ~0.8 · aisle world-strip pan ~0.38 · focus zoom ~0.8.
+**Reference durations (s):** hover ~0.4 · storefront doors ~2.2 · walk through the doors ~3.7 · walk to the next aisle ~0.75 · focus zoom ~0.8.
 
 **GSAP + React discipline:** use `useLayoutEffect(..., [])` for setup and refs for timeline callbacks; never re-run GSAP setup mid-animation due to changing callback identity.
 
@@ -245,7 +245,7 @@ Printed, muted, vintage, warm — not a modern startup palette.
 | Role | Hex | Notes |
 |---|---|---|
 | Hero background | `#C2352B` | Storefront red |
-| Cream / paper | `#FFF5E0` | Overlay flash, packaging paper |
+| Cream / paper | `#FFF5E0` | Packaging paper |
 | Accent red | `#F0544F` | Featured aisle, pills, labels |
 | Teal | `#1FA9A4` | Skills aisle |
 | Mustard yellow | `#F4C542` | Ingredients aisle |
