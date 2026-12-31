@@ -1,6 +1,8 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { getStillUrl } from '../data/shelfFrames';
 import { getStockUrl } from '../data/shelfStock';
+import { prefersReducedMotion } from '../utils/deviceDetection';
+import { playSound } from '../utils/playSound';
 import './CheckoutContact.css';
 
 /**
@@ -86,6 +88,7 @@ function CopyButton({ text }) {
     try {
       await navigator.clipboard.writeText(text);
       setCopied(true);
+      playSound('copied');
       setTimeout(() => setCopied(false), 2000);
     } catch {
       // Not allowed here. The address is still on the receipt to select.
@@ -137,6 +140,12 @@ export default function CheckoutContact({ checkout, bag, isHere }) {
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
+
+  const beltCount = bag.length ? Math.min(bag.length, BELT_PLACES) : OTHER_GROCERIES.length;
+  useEffect(() => {
+    if (!isHere) return undefined;
+    return prefersReducedMotion() ? playSound('paid') : playSound('checkout', { items: beltCount });
+  }, [isHere, beltCount]);
 
   return (
     <div className={`checkout${isHere ? ' checkout-here' : ''}`} ref={sceneRef}>

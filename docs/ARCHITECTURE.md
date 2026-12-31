@@ -64,6 +64,13 @@ All four aisles sit side by side in one strip. GSAP slides the strip on the main
 thread. One number (`walkRef.at`) places the shelves, floor and wall, and the wall moves at 85% of the
 speed for parallax.
 
+## Sounds
+
+`utils/sounds.js` makes every sound in code, so there are no audio files. Components call
+`playSound(name)` from `utils/playSound.js`, which also holds the mute setting. Sounds only
+follow something the visitor did. The checkout and entrance sounds are timed to their
+animations, so change them together.
+
 ## Who gets 3D
 
 | Device | Gets |

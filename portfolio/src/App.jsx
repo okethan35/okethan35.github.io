@@ -7,6 +7,7 @@ import { createPerfTimer, logDeviceRouting } from "./utils/performanceMonitor";
 import { setForced3D } from "./utils/forced3D";
 import { retryImport } from "./utils/retryImport";
 import LoadBoundary from "./components/LoadBoundary";
+import SoundButton from "./components/SoundButton";
 
 const loadShelfScreen = retryImport(() => import("./components/ShelfScreen"));
 const ShelfScreen = lazy(loadShelfScreen);
@@ -280,6 +281,7 @@ export default function App() {
         ref={overlayRef}
         className="pointer-events-none fixed inset-0 bg-[#FFF5E0] z-50"
       />
+      {!isInitialLoading && <SoundButton />}
       {isInitialLoading && <InitialLoadingScreen loadingRef={initialLoadingRef} progress={initialProgress} />}
     </div>
   );

@@ -427,6 +427,41 @@ Object.assign(tests, {
     check('and on the belt', await page.locator('.belt-item').count(), 2);
   },
 
+  async 'sounds'(page, check) {
+    await page.evaluate(() => {
+      window.started = 0;
+      for (const Source of [OscillatorNode, AudioBufferSourceNode]) {
+        const original = Source.prototype.start;
+        Source.prototype.start = function start(...args) {
+          window.started += 1;
+          return original.apply(this, args);
+        };
+      }
+    });
+    const heard = async (action, wait = 1300) => {
+      await page.evaluate(() => { window.started = 0; });
+      await action();
+      await page.waitForTimeout(wait);
+      return page.evaluate(() => window.started > 0);
+    };
+    const back = () => page.back.click();
+    const mute = page.getByRole('button', { name: 'Sound', exact: true });
+    check('picking up', await heard(() => page.open('Boardify')), true);
+    check('turning', await heard(() => page.getByRole('button', { name: /Turn it around/ }).click()), true);
+    check('putting back', await heard(back), true);
+    check('walking', await heard(() => page.keyboard.press('ArrowRight'), WALK_MS), true);
+    check('nothing plays by itself', await heard(() => {}), false);
+    await mute.click();
+    check('muted: walking', await heard(() => page.keyboard.press('ArrowLeft'), WALK_MS), false);
+    check('muted: picking up', await heard(() => page.open('Boardify')), false);
+    check('muted: putting back', await heard(back), false);
+    await page.reload();
+    await mute.waitFor();
+    check('still muted next visit', await mute.getAttribute('aria-pressed'), 'false');
+    await mute.click();
+    check('sound comes back', await mute.getAttribute('aria-pressed'), 'true');
+  },
+
   async 'models that fail to download'(page, check) {
     await page.open('ETHAN TRAN', 2600);
     check('stills take over', [await page.isLive(), await page.locator('img[alt="ETHAN TRAN, front"]').count()], [false, 1]);

@@ -3,6 +3,7 @@ import { gsap } from "gsap";
 import StorefrontSvg from "../assets/Storefront.svg?react";
 import { getStillUrl } from "../data/shelfFrames";
 import { prefersReducedMotion } from "../utils/deviceDetection";
+import { playSound } from "../utils/playSound";
 import "./StorefrontHero.css";
 
 // Boxes on show in the windows on either side of the doors.
@@ -90,6 +91,8 @@ export default function StorefrontHero({ onEnter }) {
     if (!entrance) return;
     const { store, onDone } = entrance;
     setIsPlaying(true);
+    const isWalking = Boolean(store) && !prefersReducedMotion();
+    playSound("enter", { isWalking });
     if (prefersReducedMotion() && store) {
       gsap.to(store, { opacity: 1, duration: 0.4, onComplete: onDone });
       return;

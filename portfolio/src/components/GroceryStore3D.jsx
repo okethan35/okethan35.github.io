@@ -11,6 +11,7 @@ import { getLanding, getShelfFrame } from '../data/shelfFrames';
 import { prefersReducedMotion } from '../utils/deviceDetection';
 import { preloadProduct, warmLive3D } from '../utils/live3D';
 import { getOpenPosition, getPanelLayout, TURN_BUTTON_LEFT } from '../utils/openedLayout';
+import { playSound } from '../utils/playSound';
 import { textOn } from '../utils/textColor';
 import { useEscape } from '../utils/useEscape';
 import './GroceryStore3D.css';
@@ -162,6 +163,7 @@ export default function GroceryStore3D({ onAisleChange }) {
       return;
     }
     const duration = walkSeconds(Math.abs(distance));
+    playSound('walk', { seconds: duration });
     gsap.to(walk, { at: activeIdx, duration, ease: 'power2.inOut', overwrite: true, onUpdate: placeStore, onComplete: arrive });
     // The hanging sign swings as you pass under it
     gsap.timeline({ overwrite: true })
@@ -245,6 +247,7 @@ export default function GroceryStore3D({ onAisleChange }) {
     setStartPosition(getShelfPosition(item));
     setRotationImmediate(false);
     setRotationAngle(0);
+    playSound('pickUp');
     setSelectedItem(item);
     setBag((items) => [...items.filter((i) => i.id !== item.id), item]);
     gsap.to(dimOverlayRef.current, { opacity: 1, duration: 0.5, overwrite: true });
@@ -259,10 +262,12 @@ export default function GroceryStore3D({ onAisleChange }) {
 
     const card = focusedItemRef.current;
     if (!card) { // the spice rack is an overlay, with nothing to fly back
+      playSound('putBack');
       setSelectedItem(null);
       return;
     }
 
+    playSound('putBack', {}, prefersReducedMotion() ? 0 : 0.72); // as it lands
     setIsClosing(true);
     setRotationImmediate(false);
     setRotationAngle((angle) => Math.round(angle / 360) * 360); // turn to the front
@@ -302,6 +307,7 @@ export default function GroceryStore3D({ onAisleChange }) {
   // Show the next side, starting from whichever side is closest now.
   const handleTurn = () => {
     if (isClosingRef.current) return;
+    playSound('turn');
     setRotationImmediate(prefersReducedMotion());
     setRotationAngle((angle) => (Math.round(angle / 180) + 1) * 180);
   };

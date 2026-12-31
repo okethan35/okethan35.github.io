@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { gsap } from 'gsap';
+import { playSound } from '../utils/playSound';
 import { textOn } from '../utils/textColor';
 
 /** Details for one spice. The official site is a link inside; opening it never navigates away. */
@@ -15,6 +16,10 @@ export default function SpicePanel({ spice, accent, side = 'right', onClose }) {
       { x: 0, yPercent: -50, opacity: 1, scale: 1, duration: 0.45, ease: 'power2.out' }
     );
   }, [spice.id, fromX]);
+
+  useEffect(() => {
+    playSound('jar');
+  }, [spice.id]);
 
   // Take keyboard focus, and give it back to the jar on close.
   useEffect(() => {
