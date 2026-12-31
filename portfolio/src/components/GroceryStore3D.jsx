@@ -316,17 +316,18 @@ export default function GroceryStore3D({ onAisleChange }) {
       setSelectedItem(null);
       setIsClosing(false);
     };
-    const shelfCopy = itemRefs.current[selectedItem.id];
+    const shelfPicture = itemRefs.current[selectedItem.id].querySelector('.shelf-picture');
     if (prefersReducedMotion()) {
-      gsap.to(shelfCopy, { opacity: 1, duration: 0.2, overwrite: true });
+      gsap.to(shelfPicture, { opacity: 1, duration: 0.2 });
       gsap.to([card, modalRef.current], { opacity: 0, duration: 0.2, onComplete: finish });
       return;
     }
-    // The card stays solid until the shelf copy is fully there behind it. Fading both at
-    // once would let the empty slot show through.
+    // By now the card looks exactly like the shelf picture (see OpenedProduct), so they
+    // trade places in one frame. Overlapping them would double the shadow.
     const land = () => {
-      gsap.to(shelfCopy, { opacity: 1, duration: 0.1, ease: 'none', overwrite: true });
-      gsap.to(card, { opacity: 0, duration: 0.12, delay: 0.1, ease: 'none', onComplete: finish });
+      gsap.set(shelfPicture, { opacity: 1 });
+      gsap.set(card, { opacity: 0 });
+      finish();
     };
     gsap.to(modalRef.current, { ...getPanelOffset(), opacity: 0, scale: 0.9, delay: 0.2, duration: 0.4, ease: 'power2.out' });
     gsap.to(card, {

@@ -71,7 +71,7 @@ async function enterStore({ stills = false, size = { width: 1600, height: 900 },
     isOpen: async () => (await back.count()) > 0,
     // The shelf image is back: loaded and visible.
     isOnShelf: (title) => product(title).evaluate((el) => {
-      const slot = el.parentElement.parentElement;
+      const slot = el.closest('.shelf-picture');
       return getComputedStyle(slot).opacity === '1' && slot.querySelector('img').naturalWidth > 0;
     }),
     isLive: () => page.evaluate(() => {
@@ -229,7 +229,7 @@ const tests = {
     for (const title of ['Dayger', 'GROCERY STORE PORTFOLIO']) {
       const product = page.product(title);
       const watch = (action) => product.evaluate((el, name) => new Promise((resolve) => {
-        const slot = el.parentElement.parentElement;
+        const slot = el.closest('.shelf-picture');
         const seen = { solid: 1, start: null };
         const cardOf = () => document.querySelector('.cursor-grab')?.parentElement.parentElement;
         (name === 'open' ? el : document.querySelector('[role=dialog] button')).click();
@@ -239,6 +239,13 @@ const tests = {
           const opacity = Math.max(Number(getComputedStyle(slot).opacity), card ? Number(getComputedStyle(card).opacity) : 0);
           seen.solid = Math.min(seen.solid, opacity);
           if (card && seen.start === null) seen.start = card.getBoundingClientRect().width / 800;
+          // How far the shelf picture it wears is from the one on the shelf, and what shows
+          const worn = card && [...card.querySelectorAll('img')].find((img) => img.src.includes('_shelf'));
+          if (worn && Number(getComputedStyle(card).opacity) === 1) {
+            const [one, two] = [worn, slot.querySelector('img')].map((img) => img.getBoundingClientRect());
+            seen.offBy = Math.max(...['left', 'top', 'right', 'bottom'].map((side) => Math.abs(one[side] - two[side])));
+            seen.isDressed = getComputedStyle(worn.closest('.absolute.inset-0')).opacity === '1';
+          }
           if (performance.now() - begin < 1500) requestAnimationFrame(frame);
           else resolve(seen);
         };
@@ -249,6 +256,8 @@ const tests = {
       await page.waitForTimeout(1200);
       const closing = await watch('close');
       check(`${title}: closes`, await page.isOpen(), false);
+      check(`${title}: looks like the shelf picture before it lands`, closing.isDressed, true);
+      check(`${title}: lands within a pixel (${closing.offBy.toFixed(2)})`, closing.offBy < 1, true);
       check(`${title}: never disappears`, [opening.solid, closing.solid], [1, 1]);
     }
   },

@@ -1,6 +1,7 @@
-import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { memo, useLayoutEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
-import { getShelfFrame, getStillUrl } from '../data/shelfFrames';
+import ShelfStill from './ShelfStill';
+import { getShelfFrame } from '../data/shelfFrames';
 import { textOn } from '../utils/textColor';
 import { preloadProduct } from '../utils/live3D';
 
@@ -11,7 +12,7 @@ import { preloadProduct } from '../utils/live3D';
  */
 const ShelfProduct = memo(function ShelfProduct({ product, index, isOpen, isBrowsing, onOpen, onRegisterRef, isStanding = false }) {
   const [isHovered, setIsHovered] = useState(false);
-  const wrapperRef = useRef(null);
+  const pictureRef = useRef(null);
   const { width, height, hit } = getShelfFrame(product);
   const hasModel = Boolean(product.modelPath);
   const isDecor = Boolean(product.decorative);
@@ -19,16 +20,11 @@ const ShelfProduct = memo(function ShelfProduct({ product, index, isOpen, isBrow
 
   const itemScale = 'var(--shelf-item-scale, 1)'; // smaller in small windows (GroceryStore3D.css)
 
-  // Hide the shelf copy while the product is open. The spice rack stays visible, since
-  // it opens an overlay instead of zooming off the shelf.
-  useEffect(() => {
-    const el = wrapperRef.current;
-    if (!isOpen || product.kind === 'spice-rack') {
-      gsap.set(el, { opacity: 1, overwrite: true });
-      return undefined;
-    }
-    const tween = gsap.to(el, { opacity: 0, duration: 0.2, delay: 0.05, ease: 'power2.out' });
-    return () => tween.kill();
+  // Take the picture off the shelf in the same frame the opened product covers it, or
+  // their shadows add up. The price tag stays. So does the spice rack, which opens an
+  // overlay instead of leaving the shelf.
+  useLayoutEffect(() => {
+    gsap.set(pictureRef.current, { opacity: isOpen && product.kind !== 'spice-rack' ? 0 : 1, overwrite: true });
   }, [isOpen, product.kind]);
 
   const open = () => isBrowsing && onOpen(product);
@@ -52,10 +48,7 @@ const ShelfProduct = memo(function ShelfProduct({ product, index, isOpen, isBrow
 
   return (
     <div
-      ref={(el) => {
-        wrapperRef.current = el;
-        onRegisterRef(product.id, el);
-      }}
+      ref={(el) => onRegisterRef(product.id, el)}
       className="relative inline-block shrink-0"
       style={{
         width: `calc(${width}px * ${itemScale})`,
@@ -67,7 +60,19 @@ const ShelfProduct = memo(function ShelfProduct({ product, index, isOpen, isBrow
       }}
       {...(hasModel ? {} : interaction)}
     >
+      {/* Under the picture, whose shadow falls on it, just as when the product lands */}
+      {!isDecor && (product.placement !== 'hanging-left' || isStanding) && (
+        <span
+          className={`shelf-tag${isStanding ? ' shelf-tag-standing' : ''}`}
+          aria-hidden="true"
+          style={{ '--tag-color': product.color, '--tag-ink': textOn(product.color) }}
+        >
+          {isStanding ? product.subtitle : product.title}
+        </span>
+      )}
       <div
+        ref={pictureRef}
+        className="shelf-picture"
         style={{
           position: 'absolute',
           left: '50%',
@@ -99,49 +104,11 @@ const ShelfProduct = memo(function ShelfProduct({ product, index, isOpen, isBrow
           <ProductBox product={product} index={index} isActive={isActive} />
         )}
       </div>
-      {!isDecor && (product.placement !== 'hanging-left' || isStanding) && (
-        <span
-          className={`shelf-tag${isStanding ? ' shelf-tag-standing' : ''}`}
-          aria-hidden="true"
-          style={{ '--tag-color': product.color, '--tag-ink': textOn(product.color) }}
-        >
-          {isStanding ? product.subtitle : product.title}
-        </span>
-      )}
     </div>
   );
 });
 
 export default ShelfProduct;
-
-// Falls on the back panel, away from the light at the upper left.
-const CAST_SHADOW = 'drop-shadow(9px 4px 6px rgba(92, 38, 14, 0.42))';
-
-/** Photograph of the 3D model in its slot, captured by `npm run sprites`. */
-function ShelfStill({ product, isActive }) {
-  const frame = getShelfFrame(product);
-  return (
-    <>
-    {product.placement !== 'hanging-left' && <div className="shelf-contact" />}
-    <img
-      src={getStillUrl(product, 'shelf')}
-      alt=""
-      draggable={false}
-      width={frame.width}
-      height={frame.height}
-      style={{
-        display: 'block',
-        maxWidth: 'none',
-        position: 'relative',
-        filter: CAST_SHADOW,
-        transform: isActive ? frame.hover : 'none',
-        transformOrigin: frame.pivot,
-        transition: 'transform 0.3s cubic-bezier(0.215, 0.61, 0.355, 1)',
-      }}
-    />
-    </>
-  );
-}
 
 function useHoverLift(ref, isActive, scale) {
   useLayoutEffect(() => {

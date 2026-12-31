@@ -55,8 +55,10 @@ overlap. It needs `openedSize` from `shelfFrames.js`.
 Visitors who ask for reduced motion get short fades instead of the zoom and the aisle
 slide, and a fade into the store instead of the entrance.
 
-On the way back, the opened product stays solid until it lands, the shelf copy fades in
-behind it, and then it fades away. For that to look like one object, both must line up:
+A product leaves and lands wearing its shelf picture, shadow included (`ShelfStill`,
+used by both the shelf and `OpenedProduct`). It changes into the live model and back while
+it moves, because a change that small only shows when nothing else is moving. At touchdown
+the two pictures trade places in one frame. For that to be invisible they must line up:
 `LANDINGS` in `shelfFrames.js` has the measured numbers for each shape, and
 `npm run verify` checks them against the stills.
 
