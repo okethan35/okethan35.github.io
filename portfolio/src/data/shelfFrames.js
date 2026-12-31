@@ -33,10 +33,14 @@ const HANGING_FRAME = {
   openedSize: { width: 266, height: 382 },
 };
 
+// Racks are pictures of their own, about 2 to 1 (RackCaptureApp)
+const RACK_FRAME = { width: 360, height: 270 };
+
 // Bump after re-capturing, so browsers don't reuse cached images.
 const SPRITE_VERSION = 6;
 
 export function getShelfFrame(product) {
+  if (product.kind === 'spice-rack') return RACK_FRAME;
   return product.placement === 'hanging-left' ? HANGING_FRAME : ROW_FRAME;
 }
 

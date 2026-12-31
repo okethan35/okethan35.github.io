@@ -294,7 +294,8 @@
   z-index: 4;
 }
 
-/* Groceries on either side of Ethan's products, lit the same way. The name tags show
+/* Groceries on either side of Ethan's products, lit the same way. Their shadows are part
+   of the pictures (scripts/build-stock.mjs). The name tags show
    what can be opened. */
 .shelf-stock {
   position: absolute;
@@ -315,8 +316,6 @@
   position: relative;
   display: block;
   max-width: none;
-  /* Same shadow as CAST_SHADOW in ShelfProduct.jsx */
-  filter: brightness(0.98) drop-shadow(9px 4px 6px rgba(92, 38, 14, 0.42));
 }
 /* The next one in line, further into the shelf */
 .shelf-stock-item .shelf-stock-behind {
@@ -324,7 +323,6 @@
   bottom: 9px;
   transform: translateX(var(--slide)) scale(0.96);
   transform-origin: bottom center;
-  filter: brightness(0.55) saturate(0.85);
 }
 
 /* Name tag clipped to the front edge, under its product */

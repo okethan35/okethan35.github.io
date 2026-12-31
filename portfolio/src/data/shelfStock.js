@@ -33,7 +33,10 @@ export const STOCK_SIZE = {
   beans: 0.95, honey: 0.96, soy: 0.95, vinegar: 0.9, sugar: 0.88,
 };
 
+// Racks of ordinary spices beside Ethan's
+export const STOCK_RACKS = ['rack_a', 'rack_b'];
+
 // Bump after rebuilding the art, so browsers don't reuse cached images.
-const STOCK_VERSION = 2;
+const STOCK_VERSION = 3;
 
 export const getStockUrl = (name) => `/models/stock/${name}.webp?v=${STOCK_VERSION}`;

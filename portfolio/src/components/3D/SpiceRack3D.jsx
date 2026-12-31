@@ -119,6 +119,12 @@ function buildJar(baseScene, spice) {
       else tint(o.material);
     }
 
+    // Small on the shelf, a clear jar only shows a jumble of labels behind it.
+    if (o.name === 'Glass' && spice.isFull) {
+      Object.assign(o.material, { transparent: false, opacity: 1, depthWrite: true });
+      o.material.color.set(spice.contentsColor);
+    }
+
     // Render the lid lit + matte like the front label (which reads correctly),
     // so it keeps real shading. The washout it had came from the lights, not the
     // material — the up-facing cap got too much warm hemisphere + key fill, which
@@ -147,6 +153,7 @@ function Jar({
   baseScene,
   spice,
   position,
+  tilt,
   offset,
   normScale,
   dims,
@@ -258,7 +265,7 @@ function Jar({
   return (
     <group position={position}>
       {/* lean toward the camera — pivots at the jar base (y=0 after normalize) */}
-      <group rotation={[REST_TILT, 0, 0]}>
+      <group rotation={[tilt, 0, 0]}>
         <mesh
           position={[0, JAR_TARGET_HEIGHT / 2, 0]}
           onPointerOver={(e) => {
@@ -303,6 +310,7 @@ function JarGroup({
   modelPath,
   spices,
   positions,
+  tilt,
   interaction,
   hoveredId,
   selectedId,
@@ -339,6 +347,7 @@ function JarGroup({
           baseScene={scene}
           spice={spice}
           position={positions[spice.id]}
+          tilt={tilt}
           offset={offset}
           normScale={normScale}
           dims={dims}
@@ -355,13 +364,13 @@ function JarGroup({
   );
 }
 
-function CameraRig({ dist, elevation }) {
+function CameraRig({ dist, elevation, view }) {
   const camRef = useRef(null);
   useLayoutEffect(() => {
     if (camRef.current) camRef.current.lookAt(0, 0, 0);
   }, [dist, elevation]);
   // Camera on the -z side and slightly elevated so it looks down onto the lids.
-  return <PerspectiveCamera ref={camRef} makeDefault position={[0, elevation, -dist]} fov={45} />;
+  return <PerspectiveCamera ref={camRef} makeDefault position={view?.position ?? [0, elevation, -dist]} fov={view?.fov ?? 45} near={view?.near ?? 0.1} />;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -385,13 +394,13 @@ function RackBox({ args, position, rotation, color, outline = true }) {
 // a front lip, and two side cheeks. The rack is the only procedural geometry —
 // the jars are always the provided GLB.
 // ─────────────────────────────────────────────────────────────────────────────
-function SpiceRack({ rowYs, rowZs, cols }) {
+function SpiceRack({ rowYs, rowZs, cols, tilt, rise, spacing }) {
   const rows = rowYs.length;
   const ov = NOMINAL_JAR_WIDTH * 0.45; // overhang past the outermost slots
   const treadT = 0.12;
-  const gridW = cols * COL_SPACING;
+  const gridW = cols * spacing;
   const w = gridW + ov * 2;
-  const xs = Array.from({ length: cols + 1 }, (_, i) => (i - cols / 2) * COL_SPACING);
+  const xs = Array.from({ length: cols + 1 }, (_, i) => (i - cols / 2) * spacing);
   const totalDepth = rowZs[rows - 1] - rowZs[0] + TIER_DEPTH + ov;
   const centerZ = (rowZs[0] + rowZs[rows - 1]) / 2;
   const sideBottom = rowYs[0] - 0.18;
@@ -400,7 +409,7 @@ function SpiceRack({ rowYs, rowZs, cols }) {
   return (
     <group>
       {rowYs.map((y, r) => {
-        const riserH = r < rows - 1 ? TIER_RISE + 0.05 : 0.28;
+        const riserH = r < rows - 1 ? rise + 0.05 : 0.28;
         return (
           <group key={r}>
             {/* tread — the jars on this row rest here */}
@@ -409,7 +418,7 @@ function SpiceRack({ rowYs, rowZs, cols }) {
             {/* tilted slot dividers between columns (lean with the jars). No
                 outline so they don't add busy crossing lines on the tread. */}
             {xs.map((x, i) => (
-              <group key={i} position={[x, y, rowZs[r]]} rotation={[REST_TILT, 0, 0]}>
+              <group key={i} position={[x, y, rowZs[r]]} rotation={[tilt, 0, 0]}>
                 <RackBox
                   args={[0.05, SLOT_WALL_H, TIER_DEPTH * 0.9]}
                   position={[0, SLOT_WALL_H / 2, 0]}
@@ -444,33 +453,35 @@ function SpiceRack({ rowYs, rowZs, cols }) {
 // ─────────────────────────────────────────────────────────────────────────────
 // Scene — layout + lights + jars (grouped by model), all in the one canvas.
 // ─────────────────────────────────────────────────────────────────────────────
-function Scene({ spices, jarAssets, interaction, hoveredId, selectedId, onOver, onOut, onMoveClient, onSelect }) {
+// `view` replaces the camera and the spacing for the shelf photo (RackCaptureApp).
+export function Scene({ spices, jarAssets, interaction, hoveredId, selectedId, onOver, onOut, onMoveClient, onSelect, view }) {
   const { size } = useThree();
+  const { tilt = REST_TILT, rise = TIER_RISE, spacing = COL_SPACING } = view ?? {};
 
   // Tiered layout: rows step up (y) and back (z); jars lean individually.
   const layout = useMemo(() => {
     const cols = Math.max(...spices.map((s) => s.rackSlot?.col ?? 0)) + 1;
     const rows = Math.max(...spices.map((s) => s.rackSlot?.row ?? 0)) + 1;
-    const meanY = ((rows - 1) / 2) * TIER_RISE;
+    const meanY = ((rows - 1) / 2) * rise;
     const meanZ = ((rows - 1) / 2) * TIER_DEPTH;
     const positions = {};
     spices.forEach((s) => {
       const col = s.rackSlot?.col ?? 0;
       const row = s.rackSlot?.row ?? 0;
       positions[s.id] = [
-        (col - (cols - 1) / 2) * COL_SPACING,
-        row * TIER_RISE - meanY,
+        (col - (cols - 1) / 2) * spacing,
+        row * rise - meanY,
         row * TIER_DEPTH - meanZ,
       ];
     });
     const rowYs = [];
     const rowZs = [];
     for (let r = 0; r < rows; r += 1) {
-      rowYs.push(r * TIER_RISE - meanY);
+      rowYs.push(r * rise - meanY);
       rowZs.push(r * TIER_DEPTH - meanZ);
     }
     return { positions, rowYs, rowZs, cols, rows };
-  }, [spices]);
+  }, [spices, rise, spacing]);
 
   // Group spices by GLB so each distinct model loads once and normalizes itself.
   const groups = useMemo(() => {
@@ -500,7 +511,7 @@ function Scene({ spices, jarAssets, interaction, hoveredId, selectedId, onOver, 
 
   return (
     <>
-      <CameraRig dist={dist} elevation={elevation} />
+      <CameraRig dist={dist} elevation={elevation} view={view} />
 
       {/* Direct + ambient + hemisphere only — never an Environment preset.
           Hemisphere is kept low + neutral and the top key is eased back so the
@@ -514,7 +525,7 @@ function Scene({ spices, jarAssets, interaction, hoveredId, selectedId, onOver, 
 
       {/* Drop the whole tiered rack + jars a little so they sit lower in frame. */}
       <group position={[0, CONTENT_Y_OFFSET, 0]}>
-        <SpiceRack rowYs={layout.rowYs} rowZs={layout.rowZs} cols={layout.cols} />
+        <SpiceRack rowYs={layout.rowYs} rowZs={layout.rowZs} cols={layout.cols} tilt={tilt} rise={rise} spacing={spacing} />
 
         {Object.entries(groups).map(([path, list]) => (
           <JarGroup
@@ -522,6 +533,7 @@ function Scene({ spices, jarAssets, interaction, hoveredId, selectedId, onOver, 
             modelPath={path}
             spices={list}
             positions={layout.positions}
+            tilt={tilt}
             interaction={interaction}
             hoveredId={hoveredId}
             selectedId={selectedId}

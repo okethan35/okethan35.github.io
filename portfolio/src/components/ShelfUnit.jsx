@@ -1,18 +1,21 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import ShelfProduct from './ShelfProduct';
 import ShelfStock from './ShelfStock';
-import { SHELF_STOCK } from '../data/shelfStock';
+import { getShelfFrame } from '../data/shelfFrames';
+import { getStockUrl, SHELF_STOCK, STOCK_RACKS } from '../data/shelfStock';
 
 // Plank positions as a fraction of the shelf height (bottom edge of each plank)
 const PLANKS = [2 / 3, 1 / 3, 0];
 const SIDE_PANELS = 60; // both of them, 30px each
 const ITEM_WIDTH = 110; // a box on the shelf
 const MIN_GAP = 7;
-const RACK_WIDTH = 220;
-const RACK_MIN_SCALE = 0.87;
+const SLOT_WIDTH = getShelfFrame({}).width;
+const RACK_WIDTH = getShelfFrame({ kind: 'spice-rack' }).width;
+const RACK_RATIO = 2.16; // width to height of the pictures
+const BEAM_AND_PLANK = 46; // what a row loses to the wood above and below it
 const OVERLAP = 3; // neighboring cabinets share their outline
 
-const INITIAL = { itemScale: 1, pitch: 120, places: 9, racks: 5, rackScale: 0.98, planks: ['66%', '33%', '0px'], width: 1140, neighbors: 0 };
+const INITIAL = { itemScale: 1, pitch: 120, places: 9, racks: 3, rackScale: 0.95, rackGap: 18, planks: ['66%', '33%', '0px'], width: 1140, neighbors: 0 };
 
 /** The largest odd number of things that fit, so one is always in the middle. */
 const oddFit = (space, size) => {
@@ -26,14 +29,18 @@ function measure(el) {
   const width = el.offsetWidth;
   const inner = width - SIDE_PANELS;
   const places = oddFit(inner, ITEM_WIDTH * itemScale + MIN_GAP);
-  const racks = oddFit(inner, RACK_WIDTH * itemScale * RACK_MIN_SCALE);
+  // As big as the shelf's height allows
+  const rackWidth = Math.min(RACK_WIDTH, inner, (el.offsetHeight / 3 - BEAM_AND_PLANK) * RACK_RATIO);
+  const racks = Math.max(1, Math.floor(inner / rackWidth));
+  const rackScale = rackWidth / (RACK_WIDTH * itemScale);
   return {
     itemScale,
     width,
     places,
     pitch: inner / places,
     racks,
-    rackScale: inner / (racks * RACK_WIDTH * itemScale),
+    rackScale,
+    rackGap: (inner / racks - rackWidth) / rackScale,
     planks: PLANKS.map((plank) => `${Math.round(plank * el.offsetHeight)}px`),
     neighbors: Math.ceil((el.parentElement.offsetWidth - width) / 2 / width),
   };
@@ -55,16 +62,19 @@ function Cabinet({ children }) {
   );
 }
 
-/** Dimmed copies of a product, `count` on each side of the original. */
-const withCopies = (product, count) => Array.from({ length: 2 * count + 1 }, (_, i) => (
-  i === count ? product : { ...product, id: `${product.id}-copy-${i}`, decorative: true }
-));
+/** A full shelf of racks, with Ethan's near the middle of the middle cabinet. */
+const rackRow = (rack, count, side) => Array.from({ length: count }, (_, i) => {
+  const middle = Math.floor(count / 2);
+  if (side === 0 && i === middle) return rack;
+  const n = i > middle ? i - 1 : i; // so the racks beside Ethan's differ
+  return { ...rack, id: `rack-${side}-${i}`, decorative: true, previewImage: getStockUrl(STOCK_RACKS[n % STOCK_RACKS.length]) };
+});
 
 /** One aisle's shelves: the cabinet with Ethan's products, and more of the aisle beside it. */
 export default function ShelfUnit({ aisle, openId, isBrowsing, onOpen, onRegisterItemRef }) {
   const unitRef = useRef(null);
   const [layout, setLayout] = useState(INITIAL);
-  const { itemScale, pitch, places, racks, rackScale, planks, width, neighbors } = layout;
+  const { itemScale, pitch, places, racks, rackScale, rackGap, planks, width, neighbors } = layout;
 
   useLayoutEffect(() => {
     const el = unitRef.current;
@@ -94,11 +104,8 @@ export default function ShelfUnit({ aisle, openId, isBrowsing, onOpen, onRegiste
   // `side` is 0 for the middle cabinet, -1 for the one to its left, and so on.
   const renderRow = (row, ri, side) => {
     const isRacks = row[0]?.fillsRow;
-    let products = side === 0 ? row : [];
-    if (isRacks) {
-      products = withCopies(row[0], (racks - 1) / 2);
-      if (side !== 0) products = products.map((p) => ({ ...p, id: `${p.id}-side-${side}`, decorative: true }));
-    }
+    const ownProducts = side === 0 ? row : [];
+    const products = isRacks ? rackRow(row[0], racks, side) : ownProducts;
     return (
       <div key={ri}>
         <ShelfStock
@@ -115,8 +122,8 @@ export default function ShelfUnit({ aisle, openId, isBrowsing, onOpen, onRegiste
             className="shelf-product-row"
             style={{
               bottom: planks[ri],
-              // One place is left for stock between two products. Racks stand side by side.
-              gap: isRacks ? 0 : 2 * pitch - RACK_WIDTH * itemScale,
+              // One place is left for stock between two products.
+              gap: isRacks ? rackGap : 2 * pitch - SLOT_WIDTH * itemScale,
               transform: isRacks ? `scale(${rackScale})` : undefined,
             }}
           >

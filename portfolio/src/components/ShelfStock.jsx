@@ -26,7 +26,6 @@ const ShelfStock = memo(function ShelfStock({ stock, seed, shift, places, pitch,
       {slots.map((slot) => {
         // Two places each, with the middle one at the center of the list
         const name = stock[mod(Math.floor((slot + stock.length) / 2) + shift, stock.length)];
-        const url = getStockUrl(name);
         const n = seed * 31 + slot;
         const back = Math.max(0, wobble(n + 0.3)) * 5; // how far it was pushed in
         const style = {
@@ -37,9 +36,9 @@ const ShelfStock = memo(function ShelfStock({ stock, seed, shift, places, pitch,
         };
         return (
           <div key={slot} className="shelf-stock-item" style={style}>
-            <img className="shelf-stock-behind" src={url} alt="" draggable={false} width={220} height={270} style={{ '--slide': `${wobble(n + 0.9) * 9}px` }} />
+            <img className="shelf-stock-behind" src={getStockUrl(`${name}_behind`)} alt="" draggable={false} width={220} height={270} style={{ '--slide': `${wobble(n + 0.9) * 9}px` }} />
             <div className="shelf-contact" />
-            <img src={url} alt="" draggable={false} width={220} height={270} />
+            <img src={getStockUrl(name)} alt="" draggable={false} width={220} height={270} />
           </div>
         );
       })}

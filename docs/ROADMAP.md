@@ -87,8 +87,8 @@ The 4.7-second entrance stays: Ethan likes it.
 4. [x] **Empty shelves.** Everyday groceries fill every shelf around Ethan's products, made
        the same way so they blend in. Only the name tags show what opens. Each aisle sells one
        kind of thing: cereal, milk and juice, pantry goods.
-5. [ ] **Spice rack preview.** The shelf image is blurry, has visible background
-       squares and doesn't match the real rack. Render it from the actual 3D rack.
+5. [x] **Spice rack preview.** The shelf shows a photo of the real 3D rack, between racks of
+       ordinary spices.
 6. [x] **Shelf labels.** Each product has a name tag on the shelf edge.
 7. [ ] **Checkout.** Fill the empty counter and blank register keys, and make the
        magazine text readable.
@@ -105,10 +105,10 @@ do (see [3D_MODELS.md](3D_MODELS.md)). Every face needs art, since boxes turn.
 |---|---|---|---|---|---|
 | 1 | Boardify | Cereal box | No | [Built](design_specs/boardify-box.md) | |
 | 2 | Tunnl Vision | Cereal box | No | [Built](design_specs/tunnl-vision-box.md) | Ethan's approval |
-| 3 | hubIQ | Carton | No | Not written | Duties, dates, branding |
+| 3 | hubIQ | Carton | No | Not written | Duties, branding |
 | 4 | Flute Technologies | Carton | No | [Built](design_specs/experience-flute-carton.md) | |
 | 5 | UCLA Bionics Lab | Carton | No | [Built](design_specs/experience-bionics-lab-carton.md) | |
-| 6 | UCLA Law School | Carton | No | [Ready](design_specs/experience-ucla-law-carton.md) | End date |
+| 6 | UCLA Law School | Carton | No | [Ready](design_specs/experience-ucla-law-carton.md) | |
 | 7 | Break Through Tech | Carton | No | [Ready](design_specs/experience-btt-carton.md) | Keep it? It's not on the latest resume |
 | 8 | UCLA + OCC | Diploma box | Yes | [Ready](design_specs/experience-ucla-diploma.md) | |
 | 9 | Sous Chef | Stock carton | No | [Draft](design_specs/experience-sous-chef-box.md) | Dates, kitchen, duties |
@@ -143,8 +143,7 @@ appears only as About the Maker.
 
 | Item | Why |
 |---|---|
-| hubIQ start date, duties, tools and branding | The product only says "Software engineer at hubIQ" |
-| UCLA Law School end date, if it ended | The resume says "Present" but predates hubIQ |
+| hubIQ duties, tools and branding | The product only says "Software engineer at hubIQ" |
 | Sous Chef end date, kitchen and duties | The product has almost no copy |
 | Keep Break Through Tech? | It isn't on the latest resume, and its duties overlap with UCLA Law |
 | Add gocache or Customer Churn? | Both are on the resume but not in the store |

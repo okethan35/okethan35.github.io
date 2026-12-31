@@ -27,12 +27,13 @@ come from here. Do not invent anything; missing data = `TODO:` comment.**
 
 ## Professional experience
 
-- **hubIQ** — Software Engineer. **Current role** (stated by Ethan 2026-12-29).
-  TODO: start date, duties, tools, brand colors.
-- **UCLA Law School** — Student Assistant, from Sep 2025. Used AI tools to
+- **hubIQ** — Software Engineer. Dec 2026 to present (start stated by
+  Ethan 2026-12-31).
+  TODO: duties, tools, brand colors.
+- **UCLA Law School** — Student Assistant, Sep 2025 to present (resume,
+  confirmed by Ethan 2026-12-31). Used AI tools to
   streamline administrative workflows; data logging, validation and payroll;
-  Google Apps Script automations. TODO: end date. The resume says "Present" but
-  predates hubIQ, so confirm.
+  Google Apps Script automations.
 
 - **Flute Technologies** — Full Stack Intern, remote, Jul 2025 – Jan 2026.
   Frontend+backend integration; refactored/optimized existing codebase;

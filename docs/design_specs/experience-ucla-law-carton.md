@@ -38,7 +38,7 @@ Nutrition-facts panel:
 |------|-------|
 | Role | Student Assistant |
 | Institution | UCLA School of Law |
-| Dates | From Sep 2025 (TODO: end date) |
+| Dates | Sep 2025 to present |
 | Duties | Admin workflow automation · data logging, validation and payroll |
 | Tools | Google Apps Script, AI tools |
 

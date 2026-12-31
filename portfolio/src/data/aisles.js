@@ -18,6 +18,8 @@
  * Edit this file to add or update portfolio items.
  * Referenced exclusively by GroceryStore3D.jsx.
  */
+import { getStockUrl } from './shelfStock.js';
+
 export const AISLES = [
   {
     id: 'featured',
@@ -190,10 +192,11 @@ export const AISLES = [
         // TODO: no custom box art yet — generic ethan_cereal_box.glb.
         id: 'hubiq',
         title: 'hubIQ',
-        subtitle: 'Software Engineer · Current role',
+        subtitle: 'Software Engineer · Dec 2026 to now',
         color: '#1FA9A4',
         description:
-          'This is where I work now, as a software engineer.',
+          'This is where I work now, as a software engineer. I started in ' +
+          'December 2026.',
         tech: [], // TODO: owner to list tools used in the role
         shelfPosition: { row: 0, col: 0 },
         modelPath: '/models/ethan_cereal_box.glb',
@@ -240,12 +243,10 @@ export const AISLES = [
       },
       {
         // Facts: CONTENT_FACTS.md "Professional experience" — UCLA Law School.
-        // TODO: owner to confirm whether this ended at graduation. Only the
-        // start date is shown until then.
         // TODO: no custom box art yet — generic ethan_cereal_box.glb.
         id: 'ucla-law',
         title: 'UCLA LAW SCHOOL',
-        subtitle: 'Student Assistant · Started Sep 2025',
+        subtitle: 'Student Assistant · Sep 2025 to now',
         color: '#1FA9A4',
         description:
           'The office had a lot of repetitive work, so I automated it with ' +
@@ -339,12 +340,12 @@ export const AISLES = [
           'to see where I\'ve used it.',
         tech: [],
         shelfPosition: { row: 0, col: 0 },
-        fillsRow: true, // dimmed copies fill the rest of its shelf
+        fillsRow: true, // racks of ordinary spices fill the rest of its shelf
 
         // Shelf icon — a 2D preview image of the rack. Clicking it opens the
         // interactive 3D spice rack (SpiceRackFocus). The jar GLB is used only
         // inside that focus view (preloaded by SpiceRack3D), not on the shelf.
-        previewImage: '/models/spice_rack_preview.png',
+        previewImage: getStockUrl('rack_ethan'), // built with `npm run stock`
 
         // Shared jar assets — every jar uses the one `spice_jar.glb` template;
         // each spice's `labelTexture` / `lidTexture` is swapped onto the Label

@@ -34,7 +34,7 @@ A product renders in one of three ways:
 |---|---|
 | `modelPath` | Still image of the model; opens in 3D |
 | `previewImage` | Flat image, clickable |
-| `previewImage` and `decorative: true` | Flat image, dimmed, not clickable |
+| `previewImage` and `decorative: true` | Flat image, not clickable |
 
 ## Opening a product
 

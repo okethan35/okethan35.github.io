@@ -74,6 +74,8 @@ const ShelfProduct = memo(function ShelfProduct({ product, index, isOpen, isBrow
           bottom: 0,
           width,
           height,
+          display: 'flex',
+          alignItems: 'flex-end',
           transform: `translateX(-50%) scale(${itemScale})`,
           transformOrigin: 'bottom center',
         }}
@@ -92,7 +94,7 @@ const ShelfProduct = memo(function ShelfProduct({ product, index, isOpen, isBrow
             />
           </>
         ) : product.previewImage ? (
-          <ShelfPreviewImage product={product} isActive={isActive} dim={isDecor} />
+          <ShelfPreviewImage product={product} isActive={isActive} isDecor={isDecor} />
         ) : (
           <ProductBox product={product} index={index} isActive={isActive} />
         )}
@@ -147,38 +149,15 @@ function useHoverLift(ref, isActive, scale) {
   }, [ref, isActive, scale]);
 }
 
-/** Flat art, such as the spice rack and decorative stock. */
-function ShelfPreviewImage({ product, isActive, dim }) {
+/** A picture with its shadow included, such as a spice rack. */
+function ShelfPreviewImage({ product, isActive, isDecor }) {
   const ref = useRef(null);
-  useHoverLift(ref, isActive, 1.08);
+  const { width } = getShelfFrame(product);
+  useHoverLift(ref, isActive, 1.03);
 
   return (
-    <div
-      ref={ref}
-      className="flex items-center justify-center"
-      style={{
-        width: '220px',
-        height: '270px',
-        cursor: dim ? 'default' : 'pointer',
-        // Darken decorative copies so the clickable product stands out.
-        filter: dim ? 'saturate(0.75) brightness(0.88)' : undefined,
-      }}
-    >
-      <img
-        src={product.previewImage}
-        alt={dim ? '' : product.title}
-        draggable={false}
-        style={{
-          maxWidth: '100%',
-          maxHeight: '100%',
-          objectFit: 'contain',
-          // previewScale matches the art to its shelf mates; previewOffsetY sets how
-          // low it sits on the plank.
-          transform: `translateY(${product.previewOffsetY ?? 57}px) scale(${product.previewScale || 1})`,
-          transformOrigin: 'center bottom',
-          filter: CAST_SHADOW,
-        }}
-      />
+    <div ref={ref} style={{ width, cursor: isDecor ? 'default' : 'pointer' }}>
+      <img src={product.previewImage} alt="" draggable={false} style={{ width: '100%' }} />
     </div>
   );
 }
