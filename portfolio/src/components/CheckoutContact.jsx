@@ -25,7 +25,7 @@ const STAGES = {
 const BELT_PLACES = 5;
 const RECEIPT_ITEMS = 3;
 // On the belt when nothing has been opened yet
-const OTHER_GROCERIES = ['corn', 'milk', 'sweetcorn', 'honey', 'rice-bag'];
+const OTHER_GROCERIES = ['noodles', 'soymilk', 'coconut', 'honey', 'jasmine'];
 
 // How each kind of picture stands on the belt: its place, its size, and the empty space below it
 const BELT_FIT = {
