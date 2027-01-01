@@ -223,7 +223,7 @@
 }
 .cart-body:active { cursor: grabbing; }
 .cart-shadow { position: absolute; left: 16%; right: 10%; bottom: -3%; height: 12%; border-radius: 50%; background: rgba(43, 27, 23, 0.34); filter: blur(3px); }
-.cart-frame { --side: 1; position: absolute; inset: 0; transform: scaleX(var(--side)); }
+.cart-frame { position: absolute; inset: 0; }
 .cart-frame svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .cart-front { pointer-events: none; }
 .cart-wheel { rotate: var(--turn, 0deg); }
@@ -274,27 +274,66 @@ button.cart-label:focus-visible { outline: 3px solid var(--ink); outline-offset:
 
 /* ── Between aisles ── */
 
-/* A tiled column with a sign pointing each way. It fills the gap, so it is only on
-   screen while walking. */
+/* A tiled column that fills the gap, so it is only on screen while walking. Its front
+   stands out from the shelves. Eye level is the floor's (roomPerspective.js), or its base
+   would not stand on the tiles. */
 .aisle-end {
+  --depth: 165px;
   position: absolute;
   left: 100%;
   top: var(--ceiling-h);
   bottom: calc(var(--floor-h) - 40px);
   width: var(--aisle-gap);
   z-index: 6;
+  perspective: 1200px;
+  perspective-origin: var(--eye-x, 50%) calc(100% - 362px);
+}
+.aisle-end-face {
+  --grout: #E58A7C;
+  --tile: var(--deep);
+  --base: #6B1A15;
+  --cornice: var(--cream);
+  position: absolute;
+  inset: 0;
+  border: 3px solid var(--ink);
+  background:
+    /* a skirting board and a cornice */
+    linear-gradient(var(--ink), var(--ink)) 0 calc(100% - 30px) / 100% 3px no-repeat,
+    linear-gradient(var(--base), var(--base)) 0 100% / 100% 30px no-repeat,
+    linear-gradient(var(--ink), var(--ink)) 0 30px / 100% 3px no-repeat,
+    linear-gradient(var(--cornice), var(--cornice)) 0 0 / 100% 30px no-repeat,
+    linear-gradient(var(--grout) 3px, transparent 3px) 0 100% / 47px 47px,
+    linear-gradient(90deg, var(--grout) 3px, transparent 3px) 0 100% / 47px 47px,
+    var(--tile);
+}
+.aisle-end-side {
+  --grout: #B05A4E;
+  --tile: #8E241D;
+  --base: #4A110E;
+  --cornice: #D8C6A2;
+  right: auto;
+  width: var(--depth);
+  transform-origin: 0 50%;
+  transform: rotateY(-90deg);
+}
+.aisle-end-side-right { left: 100%; }
+.aisle-end-front {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 22px;
   padding-top: 96px;
-  border: solid var(--ink);
-  border-width: 0 3px 3px;
-  background:
-    linear-gradient(90deg, transparent 78%, var(--shade-soft) 78%),
-    linear-gradient(#E58A7C 3px, transparent 3px) 0 100% / 46px 46px,
-    linear-gradient(90deg, #E58A7C 3px, transparent 3px) 0 100% / 46px 46px,
-    var(--deep);
+  transform: translateZ(var(--depth));
+}
+/* Its shadow on the floor */
+.aisle-end-front::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 2%;
+  right: 2%;
+  height: 16px;
+  background: linear-gradient(rgba(43, 27, 23, 0.4), transparent);
 }
 .aisle-end-board {
   position: relative;

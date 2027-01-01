@@ -19,12 +19,11 @@ const MAX_LEAN = 9;
 export default function Cart({ ref, bag, isHere, isFirst, onCheckout }) {
   const [isNew, setIsNew] = useState(true);
   const cartRef = useRef(null);
-  const frameRef = useRef(null);
   const loadRef = useRef(null);
-  const motion = useRef({ x: null, side: 1 });
+  const motion = useRef({ x: null });
 
   useLayoutEffect(() => {
-    const parts = [cartRef.current, frameRef.current, loadRef.current];
+    const parts = [cartRef.current, loadRef.current];
     return () => gsap.killTweensOf(parts);
   }, []);
 
@@ -37,11 +36,6 @@ export default function Cart({ ref, bag, isHere, isFirst, onCheckout }) {
       if (!moved) return;
       cartRef.current.style.setProperty('--turn', `${(-360 * x) / WHEEL_PX}deg`);
       if (prefersReducedMotion()) return;
-      const side = Math.sign(moved);
-      if (side !== motion.current.side && Math.abs(moved) > 2) {
-        motion.current.side = side;
-        gsap.to(frameRef.current, { '--side': side, duration: 0.25, ease: 'power2.inOut', overwrite: true });
-      }
       const lean = Math.max(-MAX_LEAN, Math.min(MAX_LEAN, -moved * LEAN));
       gsap.timeline({ overwrite: true })
         .to(cartRef.current, { x: -lean * 5, rotation: -lean * 0.25, duration: 0.25, ease: 'power2.out', overwrite: true })
@@ -95,7 +89,7 @@ export default function Cart({ ref, bag, isHere, isFirst, onCheckout }) {
         {!isFirst && <span className="cart-arrow cart-arrow-left">←</span>}
         <span className="cart-arrow cart-arrow-right">→</span>
         <div className="cart-shadow" />
-        <div className="cart-frame" ref={frameRef}>
+        <div className="cart-frame">
           <svg viewBox="0 0 220 160"><path d="M56 42H196L178 102H70Z" fill="#8E241D" stroke="#2B1B17" strokeWidth="5" strokeLinejoin="round" /></svg>
         </div>
         <div className="cart-load" ref={loadRef}>

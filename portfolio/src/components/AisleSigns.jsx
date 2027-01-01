@@ -2,19 +2,26 @@ import { textOn } from '../utils/textColor';
 
 const colors = (aisle) => ({ '--sign-color': aisle.color, '--sign-ink': textOn(aisle.color) });
 
-/** The column between two aisles, passed on the way from one to the other. */
+/**
+ * The column between two aisles, passed on the way from one to the other. It is a solid
+ * block that stands out from the shelves, so you see its sides as you go by (placeStore).
+ */
 export function AisleEnd({ before, after }) {
   return (
     <div className="aisle-end" aria-hidden="true">
-      <div className="aisle-end-board" style={colors(after)}>
-        <span className="aisle-end-num">{after.num}</span>
-        <span>{after.label}</span>
-        <span className="aisle-end-arrow">→</span>
-      </div>
-      <div className="aisle-end-board" style={colors(before)}>
-        <span className="aisle-end-num">{before.num}</span>
-        <span>{before.label}</span>
-        <span className="aisle-end-arrow">←</span>
+      <div className="aisle-end-face aisle-end-side" />
+      <div className="aisle-end-face aisle-end-side aisle-end-side-right" />
+      <div className="aisle-end-face aisle-end-front">
+        <div className="aisle-end-board" style={colors(after)}>
+          <span className="aisle-end-num">{after.num}</span>
+          <span>{after.label}</span>
+          <span className="aisle-end-arrow">→</span>
+        </div>
+        <div className="aisle-end-board" style={colors(before)}>
+          <span className="aisle-end-num">{before.num}</span>
+          <span>{before.label}</span>
+          <span className="aisle-end-arrow">←</span>
+        </div>
       </div>
     </div>
   );

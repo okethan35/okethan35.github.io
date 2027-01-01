@@ -41,7 +41,6 @@ import { AISLES } from '../data/aisles.js';
 const AISLE_GAP = 240; // the column between two aisles, --aisle-gap in GroceryStore3D.css
 const WALL_SPEED = 0.85; // the wall is a little further away than the shelves
 const LINK_PAUSE_MS = 700; // a link to a product shows its shelf first
-const COLUMN_SPEED = 1.45; // the columns between aisles are nearer, so they pass faster
 const FAR_ENOUGH = 0.12; // of the way to the next aisle: a push this long goes there
 const FLICK = 0.25; // aisles per second: so does a push this quick
 const CART_PUSH = 0.4; // of the window: pushing the cart this far is a whole aisle
@@ -184,8 +183,9 @@ export default function GroceryStore3D({ onAisleChange }) {
     gsap.set(floorRef.current, { x: x % FLOOR_TILE, rotationX: 58 });
     gsap.set(ceilingRef.current, { x: x % CEILING_LAMP, rotationX: -58 });
     columnsRef.current ??= shelfStripRef.current.querySelectorAll('.aisle-end');
-    columnsRef.current.forEach((column, i) => {
-      gsap.set(column, { x: (i + 0.5 - walkRef.current.at) * (window.innerWidth + AISLE_GAP) * (COLUMN_SPEED - 1) });
+    columnsRef.current.forEach((column, i) => { // you look at them from the middle of the window
+      const left = (i + 1) * window.innerWidth + i * AISLE_GAP + x;
+      if (Math.abs(left) < 2 * window.innerWidth) column.style.setProperty('--eye-x', `${window.innerWidth / 2 - left}px`);
     });
     cartRef.current?.roll(x);
   }, []);
