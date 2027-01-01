@@ -12,6 +12,9 @@
 }
 @media (max-width: 1100px) { :root { --shelf-item-scale: 0.80; } }
 @media (min-width: 740px) and (max-width: 1100px) and (min-height: 960px) { :root { --shelf-item-scale: 1.05; } } /* upright tablets */
+/* Big monitors: bigger groceries on wider shelves (--shelf-width) */
+@media (min-width: 1500px) and (min-height: 1000px) { :root { --shelf-item-scale: 1.2; } }
+@media (min-width: 2000px) and (min-height: 1300px) { :root { --shelf-item-scale: 1.5; } }
 /* Stepwise ~h/900 (calc can't produce a unitless vh ratio cross-browser). */
 @media (max-height: 899px) and (min-width: 1101px) { :root { --shelf-item-scale: 0.95; } }
 @media (max-height: 854px) and (min-width: 1101px) { :root { --shelf-item-scale: 0.90; } }

@@ -45,7 +45,7 @@ function measure(el) {
   }[shape];
   const places = shape === 'phone' ? 3 : oddFit(inner, ITEM_WIDTH * itemScale + MIN_GAP);
   // As big as the shelf's height allows
-  const rackWidth = Math.min(RACK_WIDTH, inner, (rowHeight - BEAM_AND_PLANK) * RACK_RATIO);
+  const rackWidth = Math.min(RACK_WIDTH * Math.max(1, itemScale), Math.max(RACK_WIDTH, inner / 3), inner, (rowHeight - BEAM_AND_PLANK) * RACK_RATIO);
   const racks = Math.max(1, Math.floor(inner / rackWidth));
   const rackScale = rackWidth / (RACK_WIDTH * itemScale);
   return {

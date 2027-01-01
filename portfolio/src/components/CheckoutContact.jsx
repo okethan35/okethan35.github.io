@@ -17,7 +17,7 @@ import './CheckoutContact.css';
  * navBottom is the hanging sign plus some air, and sides the part of the width left free.
  */
 const STAGES = {
-  full: { width: 1140, height: 650, maxScale: 1.15, navBottom: 112, sides: 0.06 },
+  full: { width: 1140, height: 650, maxScale: 1.6, navBottom: 112, sides: 0.06 },
   phone: { width: 380, height: 552, maxScale: 1.3, navBottom: 110, sides: 0.06 },
   short: { width: 730, height: 322, maxScale: 1.15, navBottom: 52, sides: 0.19 },
 };

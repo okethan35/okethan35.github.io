@@ -279,7 +279,8 @@
 .receipt-contacts a { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
 .receipt-contacts a:hover { color: var(--deep); }
 .receipt-copy {
-  padding: 0 7px;
+  position: relative;
+  padding: 1px 10px;
   border: 1.5px solid var(--ink);
   border-radius: 3px;
   background: var(--cream);
@@ -287,6 +288,7 @@
   font-weight: 700;
   cursor: pointer;
 }
+.receipt-copy::after { content: ''; position: absolute; inset: -9px; } /* easier to hit */
 .receipt-copy:hover { background: var(--color-cereal-yellow); }
 .receipt-barcode {
   height: 20px;
