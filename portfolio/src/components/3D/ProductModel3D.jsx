@@ -53,9 +53,9 @@ function useImproveTextures(scene, anisotropyLevel = 16) {
  * it: until then it stands flat, just like the picture. `turnRef` lets the parent drag it
  * and `onMove` reports every new pose, both without React renders.
  */
-const ModelContent = memo(function ModelContent({ modelPath, position, scale, rotationAngle = 0, isLive = false, modelRotation = [0, 0, 0], anisotropy = 16, turnRef, onReady, onMove }) {
+const ModelContent = memo(function ModelContent({ modelPath, position, scale, rotationAngle = 0, isLive = false, isClose = false, modelRotation = [0, 0, 0], anisotropy = 16, turnRef, onReady, onMove }) {
   const { scene } = useGLTF(modelPath);
-  const { invalidate } = useThree();
+  const { invalidate, camera, gl, scene: stage } = useThree();
   const groupRef = useRef();
   const isReadyRef = useRef(false);
   const [heft] = useState(createHeft);
@@ -92,6 +92,7 @@ const ModelContent = memo(function ModelContent({ modelPath, position, scale, ro
 
   // Before paint, so it never shows a wrong side
   useLayoutEffect(() => {
+    heft.bringClose(isClose);
     if (isLive && !prefersReducedMotion()) {
       heft.turnTo(rotationAngle);
       move();
@@ -100,7 +101,7 @@ const ModelContent = memo(function ModelContent({ modelPath, position, scale, ro
     heft.place(rotationAngle);
     showPose();
     invalidate();
-  }, [rotationAngle, isLive, heft, move, showPose, invalidate]);
+  }, [rotationAngle, isLive, isClose, heft, move, showPose, invalidate]);
 
   useFrame((_, seconds) => {
     if (!isMovingRef.current) return;
@@ -132,13 +133,20 @@ const ModelContent = memo(function ModelContent({ modelPath, position, scale, ro
         heft.lookAt(x, y);
         move();
       },
+      // The caller resizes the canvas on the page by the same amount, so draw right now:
+      // a frame later, the product would wobble.
+      zoom: (amount) => {
+        camera.zoom = amount;
+        camera.updateProjectionMatrix();
+        gl.render(stage, camera);
+      },
       goHome: () => {
         heft.goHome();
         move();
       },
     };
     return () => { turnRef.current = null; };
-  }, [turnRef, heft, move]);
+  }, [turnRef, heft, move, camera, gl, stage]);
 
   // Tell the parent once the first frame has reached the screen.
   useFrame(() => {

@@ -36,7 +36,7 @@ export const AISLES = [
         subtitle: 'About the Maker',
         color: '#1FA9A4',
         description:
-          'Hey, I\'m Ethan. I\'m a software engineer at hubIQ, and I studied ' +
+          'Hey, I\'m Ethan. I\'m a software engineer at HubIQ, and I studied ' +
           'Linguistics and Computer Science at UCLA. I like working on ' +
           'software, accessibility and ML, and I\'m a big food nerd. So far ' +
           'I\'ve built reading tools for people with dyslexia, accessibility ' +
@@ -180,7 +180,7 @@ export const AISLES = [
         // Only confirmed facts are rendered.
         // TODO: no custom box art yet — uses Ethan's box, cereal_box_ethan.glb.
         id: 'hubiq',
-        title: 'hubIQ',
+        title: 'HubIQ',
         subtitle: 'Software Engineer · Dec 2026 to now',
         color: '#1FA9A4',
         description:

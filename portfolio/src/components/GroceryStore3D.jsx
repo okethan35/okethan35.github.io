@@ -10,7 +10,7 @@ import SpiceRackView from './SpiceRackView';
 import { getLanding, getShelfFrame } from '../data/shelfFrames';
 import { prefersReducedMotion } from '../utils/deviceDetection';
 import { preloadProduct, warmLive3D } from '../utils/live3D';
-import { getOpenPosition, getPanelLayout } from '../utils/openedLayout';
+import { getClosePosition, getOpenPosition, getPanelLayout } from '../utils/openedLayout';
 import { playSound } from '../utils/playSound';
 import { textOn } from '../utils/textColor';
 import { useEscape } from '../utils/useEscape';
@@ -94,6 +94,7 @@ export default function GroceryStore3D({ onAisleChange }) {
   const [selectedItem, setSelectedItem] = useState(null);
   const [isClosing, setIsClosing]     = useState(false);
   const [rotationAngle, setRotationAngle] = useState(0);
+  const [isClose, setIsClose] = useState(false); // held up close, to read
   const [startPosition, setStartPosition] = useState({ x: 0, y: 0, scaleX: 1, scaleY: 1 });
   const [panelLayout, setPanelLayout] = useState(getPanelLayout);
 
@@ -106,6 +107,9 @@ export default function GroceryStore3D({ onAisleChange }) {
   const walkRef        = useRef({ at: 0, isWalking: false, idx: 0, opensNext: null });
   const modalRef    = useRef(null);
   const focusedItemRef = useRef(null);
+  const lensRef = useRef(null); // zooms the opened product's camera, 0 to 1
+  const nearRef = useRef({ at: 0 }); // how far along a close look is
+  const isCloseRef = useRef(false);
   const dimOverlayRef  = useRef(null);
   const backButtonRef  = useRef(null);
   const isClosingRef   = useRef(false);
@@ -208,6 +212,7 @@ export default function GroceryStore3D({ onAisleChange }) {
 
   const selectedItemRef = useRef(null);
   useEffect(() => { selectedItemRef.current = selectedItem; }, [selectedItem]);
+  useEffect(() => { isCloseRef.current = isClose; }, [isClose]);
 
   // Keep the store in place when the window changes size (transforms are in px).
   useEffect(() => {
@@ -216,7 +221,7 @@ export default function GroceryStore3D({ onAisleChange }) {
       // Keep an opened product in place too, unless it is already flying back.
       setPanelLayout(getPanelLayout());
       if (focusedItemRef.current && selectedItemRef.current && !isClosingRef.current) {
-        gsap.set(focusedItemRef.current, { ...getOpenPosition(selectedItemRef.current), overwrite: true });
+        gsap.set(focusedItemRef.current, { ...(isCloseRef.current ? getClosePosition : getOpenPosition)(selectedItemRef.current), overwrite: true });
       }
     };
     window.addEventListener('resize', onResize);
@@ -283,12 +288,46 @@ export default function GroceryStore3D({ onAisleChange }) {
     setIsClosing(false);
     setStartPosition(getShelfPosition(item));
     setRotationAngle(0);
+    nearRef.current.at = 0;
     playSound('pickUp');
     setSelectedItem(item);
     setBag((items) => [...items.filter((i) => i.id !== item.id), item]);
     gsap.to(dimOverlayRef.current, { opacity: 1, duration: 0.5, overwrite: true });
   }, [getShelfPosition]);
   useLayoutEffect(() => { openRef.current = handleOpen; }, [handleOpen]);
+
+  // ── A close look: the product fills the window, and the panel makes way ──
+  const zoomTo = (near, duration) => {
+    if (nearRef.current.at === near) return;
+    gsap.to(nearRef.current, {
+      at: near,
+      duration: prefersReducedMotion() ? 0 : duration,
+      ease: 'power2.inOut',
+      overwrite: true,
+      onUpdate: () => lensRef.current?.(nearRef.current.at),
+    });
+  };
+
+  const handleLook = () => {
+    if (isClosingRef.current) return;
+    const isNear = !isClose;
+    const pace = prefersReducedMotion() ? 0 : 1;
+    playSound(isNear ? 'pickUp' : 'turn');
+    setIsClose(isNear);
+    // It may have stopped on a narrow side, which only makes sense up close
+    if (!isNear) setRotationAngle((angle) => (angle % 180 ? Math.round(angle / 180) * 180 : angle));
+    zoomTo(isNear ? 1 : 0, 0.55);
+    gsap.killTweensOf(modalRef.current);
+    gsap.to(focusedItemRef.current, {
+      ...(isNear ? getClosePosition : getOpenPosition)(selectedItem),
+      duration: 0.55 * pace,
+      ease: 'power2.inOut',
+      overwrite: true,
+    });
+    gsap.to(modalRef.current, isNear
+      ? { ...getPanelOffset(), autoAlpha: 0, duration: 0.25 * pace, ease: 'power2.in' }
+      : { x: 0, y: 0, scale: 1, autoAlpha: 1, duration: 0.35 * pace, delay: 0.2 * pace, ease: 'power2.out' });
+  };
 
   // ── Closing: fly back to the shelf slot ──────────────────────────
   const handleClose = () => {
@@ -305,6 +344,8 @@ export default function GroceryStore3D({ onAisleChange }) {
 
     playSound('putBack', {}, prefersReducedMotion() ? 0 : 0.72); // as it lands
     setIsClosing(true);
+    setIsClose(false);
+    zoomTo(0, 0.5);
     setRotationAngle((angle) => Math.round(angle / 360) * 360); // turn to the front
 
     // Stop the opening zoom first, or both animations fight over the card.
@@ -336,7 +377,8 @@ export default function GroceryStore3D({ onAisleChange }) {
   };
 
   useEscape(() => {
-    if (!isRackOpen) handleClose(); // the rack closes its own panel first
+    if (isClose) handleLook();
+    else if (!isRackOpen) handleClose(); // the rack closes its own panel first
   });
 
   // Show the next side, starting from whichever side is closest now.
@@ -417,7 +459,7 @@ export default function GroceryStore3D({ onAisleChange }) {
           zIndex: 50,
           pointerEvents: isBrowsing ? 'none' : 'auto',
         }}
-        onClick={handleClose}
+        onClick={isClose ? handleLook : handleClose}
       />
 
       {/* ── Whatever is open ── */}
@@ -444,8 +486,11 @@ export default function GroceryStore3D({ onAisleChange }) {
                     key={selectedItem.id}
                     product={selectedItem}
                     angle={rotationAngle}
+                    isClose={isClose}
                     isClosing={isClosing}
+                    lensRef={lensRef}
                     onTurn={handleTurn}
+                    onLook={handleLook}
                     onDrop={handleDrop}
                   />
                 </div>
@@ -465,16 +510,13 @@ export default function GroceryStore3D({ onAisleChange }) {
               {selectedItem.modelPath && !isClosing && (
                 <div
                   className="fixed -translate-x-1/2 flex flex-col items-center gap-1.5 text-cereal-cream"
-                  style={panelLayout.turnButton}
+                  style={isClose ? { left: '50%', bottom: 12 } : panelLayout.turnButton}
                 >
-                  <button
-                    type="button"
-                    onClick={handleTurn}
-                    className="pointer-events-auto px-4 py-2 bg-cereal-cream text-cereal-brown font-bold text-sm border-2 border-cereal-brown rounded-lg shadow-[3px_3px_0_#2B1B17] cursor-pointer hover:-translate-y-px transition-transform"
-                  >
-                    ↻ Turn it around
-                  </button>
-                  <span className="turn-caption text-xs font-semibold px-2 py-0.5 rounded bg-cereal-brown/80">or drag to turn</span>
+                  <div className="opened-buttons">
+                    <button type="button" onClick={handleTurn} className="opened-button">↻ Turn it around</button>
+                    <button type="button" onClick={handleLook} className="opened-button">{isClose ? '− Step back' : '+ Look closer'}</button>
+                  </div>
+                  {!isClose && <span className="turn-caption text-xs font-semibold px-2 py-0.5 rounded bg-cereal-brown/80">or drag to turn</span>}
                 </div>
               )}
             </div>

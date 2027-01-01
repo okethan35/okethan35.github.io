@@ -54,6 +54,26 @@ function getSidePanel(vw) {
   };
 }
 
+const CLOSE_TOP = 14;
+const CLOSE_BUTTONS = 66;   // the row of buttons under it
+const CLOSE_SIDE = 12;
+const PRINT = { width: 160, height: 240 }; // the printed face inside openedSize, facing you
+
+/** The same, but as large as the window allows, for reading the print. */
+export function getClosePosition(product) {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const isBag = product.placement === 'hanging-left';
+  const { width, height } = isBag ? getShelfFrame(product).openedSize : PRINT;
+  const top = getWindowShape() === 'phone' ? PHONE_TOP : CLOSE_TOP;
+  const bottom = vh - CLOSE_BUTTONS;
+  return {
+    x: 0,
+    y: (top + bottom) / 2 - vh / 2,
+    scale: Math.min((vw - 2 * CLOSE_SIDE) / width, (bottom - top) / height),
+  };
+}
+
 /** GSAP values that place the card, relative to the middle of the window. */
 export function getOpenPosition(product) {
   const vw = window.innerWidth;

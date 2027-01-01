@@ -22,6 +22,7 @@ const FACE_PULL = 25;           // a side this close to facing you swings into p
 const REAL_FLICK = 60;          // a flick that glides this far always stops on a side
 const MAX_DRAG_PITCH = 16;
 const TILT = { yaw: 9, pitch: 6 };
+const CLOSE_TILT = 0.2;         // up close it stands flat and nearly still, for reading
 const LEAN = 2.5;               // degrees it rolls into a fast turn
 const LIFT = 0.04;              // and how far it rises, in scene units
 const FULL_SPEED = 500;         // degrees a second at which lean and lift are full
@@ -29,8 +30,6 @@ const STEP = 1 / 240;           // seconds; small enough for the springs to stay
 
 const clamp = (min, value, max) => Math.min(max, Math.max(min, value));
 const isFront = (angle) => angle % 360 === 0;
-const isSide = (angle) => angle % 180 === 0;
-const restingYaw = (angle) => angle + (isSide(angle) ? (isFront(angle) ? REST.front : REST.back) : 0);
 
 export function createHeft() {
   const yaw = { at: 0, speed: 0, to: 0, spring: SETTLE };
@@ -40,6 +39,19 @@ export function createHeft() {
   const lean = { at: 0, speed: 0, to: 0, spring: FOLLOW };
   const parts = [yaw, pitch, tiltYaw, tiltPitch, lean];
   let isHeld = false;
+  let isClose = false;
+  let look = { x: 0, y: 0 };
+
+  // Up close the narrow sides have something to read too, so it can rest on those.
+  const faces = () => (isClose ? [0, 90, 180, 270] : [0, 180]);
+  const isFace = (angle) => angle % (isClose ? 90 : 180) === 0;
+  const restingYaw = (angle) => angle + (isFace(angle) && !isClose ? (isFront(angle) ? REST.front : REST.back) : 0);
+  const restingPitch = () => (isClose ? 0 : REST.pitch);
+  const follow = () => {
+    const share = isClose ? CLOSE_TILT : 1;
+    tiltYaw.to = TILT.yaw * look.x * share;
+    tiltPitch.to = TILT.pitch * look.y * share;
+  };
 
   const isStill = (part) => Math.abs(part.to - part.at) < 0.05 && Math.abs(part.speed) < 0.5;
 
@@ -56,7 +68,13 @@ export function createHeft() {
       if (yaw.to === to) return; // a flick is already on its way there
       const isTurn = Math.abs(to - yaw.at) > 45;
       Object.assign(yaw, { to, spring: isTurn ? TURN : SETTLE });
-      Object.assign(pitch, { to: REST.pitch, spring: SETTLE });
+      Object.assign(pitch, { to: restingPitch(), spring: SETTLE });
+    },
+    /** Hold it up close to read, or at arm's length again. Follow with turnTo. */
+    bringClose(isNear) {
+      isClose = isNear;
+      pitch.to = restingPitch();
+      follow();
     },
     /** Where it is now, to start a drag from. */
     grab() {
@@ -66,8 +84,8 @@ export function createHeft() {
     },
     hold(toYaw, toPitch) {
       Object.assign(yaw, { at: toYaw, to: toYaw, speed: 0 });
-      const push = toPitch - REST.pitch;
-      pitch.at = REST.pitch + MAX_DRAG_PITCH * Math.tanh(push / MAX_DRAG_PITCH); // gets stiffer
+      const push = toPitch - restingPitch();
+      pitch.at = restingPitch() + MAX_DRAG_PITCH * Math.tanh(push / MAX_DRAG_PITCH); // gets stiffer
       Object.assign(pitch, { to: pitch.at, speed: 0 });
     },
     /** Let go at a speed. Returns the angle it will stop at. */
@@ -75,18 +93,18 @@ export function createHeft() {
       isHeld = false;
       const glide = clamp(-MAX_FLICK, speed / FLICK.speed, MAX_FLICK);
       const stop = yaw.at + glide;
-      const side = [0, 180].map((face) => face + 360 * Math.round((stop - restingYaw(face)) / 360))
-        .find((angle) => Math.abs(stop - restingYaw(angle)) <= (Math.abs(glide) > REAL_FLICK ? 90 : FACE_PULL));
+      const side = faces().map((face) => face + 360 * Math.round((stop - restingYaw(face)) / 360))
+        .find((angle) => Math.abs(stop - restingYaw(angle)) <= (Math.abs(glide) > REAL_FLICK ? 180 / faces().length : FACE_PULL));
       const angle = side ?? stop;
       Object.assign(yaw, { speed: glide * FLICK.speed, to: restingYaw(angle), spring: FLICK });
       if (Math.abs(glide) < 20) yaw.spring = SETTLE; // barely moving: swing into place
-      Object.assign(pitch, { to: REST.pitch, spring: SETTLE });
+      Object.assign(pitch, { to: restingPitch(), spring: SETTLE });
       return angle;
     },
     /** Tilt toward the pointer: x and y run from -1 to 1 across the window. */
     lookAt(x, y) {
-      tiltYaw.to = TILT.yaw * clamp(-1, x, 1);
-      tiltPitch.to = TILT.pitch * clamp(-1, y, 1);
+      look = { x: clamp(-1, x, 1), y: clamp(-1, y, 1) };
+      follow();
     },
     /** Face front, flat, the short way round, for the flight back to the shelf. */
     goHome() {

@@ -190,7 +190,7 @@ The v1.0 narrative is still the goal for *what the products should say* once rea
 1. **Click** a shelf product. The shelf item's wrapper fades out (~50ms delay, 0.2s).
 2. A **pre-captured still** of the focused product (`FocusedProductSprite.jsx`) covers the full ~0.8s zoom animation — a cheap static composite instead of compositing a live WebGL layer during motion.
 3. After ~900ms, once the model is ready, the still swaps for the **live `FocusedProduct3D.jsx`** canvas. Because lighting/brightness are matched between sprite and live render, the swap is seamless (instant swap, no crossfade overlap → no dark dip).
-4. Visitors turn the model by clicking, dragging or using the "Turn it around" button, to read its back and sides.
+4. Visitors turn the model by clicking, dragging or using the "Turn it around" button, to read its back and sides. Clicking the back brings it up close.
 
 ## Exit
 - "Back to Shelf" tweens the focused card back toward the shelf position (`scale: 0.70`, `power2.inOut`, 0.8s), fades it out in the last 200ms, then restores the shelf item's opacity synchronously.

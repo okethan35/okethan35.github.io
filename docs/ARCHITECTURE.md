@@ -70,6 +70,15 @@ The numbers to tune are at the top of that file. `ProductModel3D` asks for frame
 until it comes to rest. With reduced motion it stands flat and only follows a drag. The
 stills that replace 3D on weak computers don't use any of this.
 
+### A closer look
+
+Clicking the front turns the product. Clicking the back, or "Look closer", brings it up to
+fill the window (`getClosePosition`). It stands flat there, and can also rest on its narrow
+sides. Escape, a click, or "Step back" returns it. The camera zooms in while the canvas
+shrinks on the page by the same amount, so the print gets several times the pixels without
+a bigger canvas. Text on a box should be at least 22px in its `box.html` to be readable
+up close on a small laptop.
+
 ## Changing aisles
 
 All four aisles sit side by side in one strip. GSAP slides the strip on the main

@@ -13,7 +13,7 @@ come from here. Do not invent anything; missing data = `TODO:` comment.**
 - LinkedIn: https://linkedin.com/in/ethan-tran-5748b025b/
 - Phone exists on resume but is NOT published on the site without owner
   approval (TODO: owner decision).
-- Resume PDF: TODO. The 2026-12-29 copy is out of date (no hubIQ) and prints
+- Resume PDF: TODO. The 2026-12-29 copy is out of date (no HubIQ) and prints
   his phone number, so don't host it.
 
 ## Education
@@ -27,7 +27,7 @@ come from here. Do not invent anything; missing data = `TODO:` comment.**
 
 ## Professional experience
 
-- **hubIQ** — Software Engineer. Dec 2026 to present (start stated by
+- **HubIQ** (capital H, stated by Ethan 2026-12-31) — Software Engineer. Dec 2026 to present (start stated by
   Ethan 2026-12-31).
   TODO: duties, tools, brand colors.
 - **UCLA Law School** — Student Assistant, Sep 2025 to present (resume,

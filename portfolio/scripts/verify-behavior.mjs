@@ -243,7 +243,7 @@ const tests = {
       const watch = (action) => product.evaluate((el, name) => new Promise((resolve) => {
         const slot = el.closest('.shelf-picture');
         const seen = { solid: 1, start: null };
-        const cardOf = () => document.querySelector('.cursor-grab')?.parentElement.parentElement;
+        const cardOf = () => document.querySelector('[data-product-handle]')?.parentElement.parentElement;
         (name === 'open' ? el : document.querySelector('[role=dialog] button')).click();
         const begin = performance.now();
         const frame = () => {
@@ -323,6 +323,41 @@ const tests = {
     check('flicks stop on the front or back within 4 seconds', stops, [true, true, true, true, true]);
   },
 
+  async 'a closer look'(page, check) {
+    const printHeight = () => page.locator('[data-product-handle]').evaluate((el) => Math.round(el.getBoundingClientRect().height));
+    const panel = page.getByRole('heading', { name: 'Dayger' });
+    await page.open('Dayger', 2300);
+    const normal = await printHeight();
+    const handle = page.locator('[data-product-handle]');
+    await handle.click();
+    await page.settle();
+    check('clicking the front turns it, no closer', await printHeight(), normal);
+    await handle.click();
+    await page.settle();
+    const near = await printHeight();
+    check('clicking the back brings it close', [near > normal * 1.3, await panel.isVisible()], [true, false]);
+    await page.shot('close-look');
+    await page.setViewportSize({ width: 1100, height: 700 });
+    await page.waitForTimeout(200);
+    check('still fits after resizing', await printHeight() < near * 0.8, true);
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(900);
+    check('Escape steps back first', [await page.isOpen(), await printHeight(), await panel.isVisible()], [true, normal, true]);
+    await page.getByRole('button', { name: /Look closer/ }).click();
+    await page.waitForTimeout(900);
+    await page.mouse.click(60, 860); // the dimmed store
+    await page.waitForTimeout(900);
+    check('so does clicking outside', [await page.isOpen(), await printHeight()], [true, normal]);
+    await page.getByRole('button', { name: /Look closer/ }).click();
+    await page.waitForTimeout(900);
+    await page.back.click();
+    await page.waitForTimeout(CLOSE_MS);
+    check('goes straight back to the shelf', [await page.isOpen(), await page.isOnShelf('Dayger'), await page.canvases()], [false, true, 0]);
+    await page.open('Dayger', 2300);
+    check('opens at the normal size next time', [await printHeight(), await panel.isVisible()], [normal, true]);
+  },
+
   async 'closing at awkward times'(page, check) {
     for (const wait of [80, 250, 450, 700, 950]) {
       await page.open('Boardify', wait);
@@ -355,7 +390,7 @@ const tests = {
       await page.keyboard.press('Tab');
       seen.push(await focused());
     }
-    check('Tab skips hidden aisles', seen.includes('View hubIQ'), false);
+    check('Tab skips hidden aisles', seen.includes('View HubIQ'), false);
     await page.product('ETHAN TRAN').focus();
     for (let i = 0; i < 12; i += 1) await page.keyboard.down('Enter'); // held down
     await page.keyboard.up('Enter');
@@ -385,7 +420,7 @@ const tests = {
     }
     await page.waitForTimeout(WALK_MS);
     await page.aisle('experience');
-    await page.open('hubIQ');
+    await page.open('HubIQ');
     check('product in another aisle is live', await page.isLive(), true);
     await page.back.click();
     await page.waitForTimeout(CLOSE_MS);
@@ -540,11 +575,11 @@ Object.assign(tests, {
       requestAnimationFrame(() => document.querySelector('[aria-label="Next aisle: CHECKOUT"]').previousElementSibling.click()); // and straight back
     });
     await page.waitForTimeout(100);
-    await page.evaluate(() => document.querySelector('[aria-label="View hubIQ"]').click());
+    await page.evaluate(() => document.querySelector('[aria-label="View HubIQ"]').click());
     await page.waitForTimeout(WALK_MS + 900);
     check('a product clicked on the way opens on arrival', await page.isOpen(), true);
     const card = await page.evaluate(() => {
-      const box = document.querySelector('.cursor-grab').parentElement.getBoundingClientRect();
+      const box = document.querySelector('[data-product-handle]').parentElement.getBoundingClientRect();
       return Math.abs((box.left + box.width / 2) / innerWidth - 0.28) < 0.03;
     });
     check('and lands in its place', card, true);
@@ -655,7 +690,7 @@ Object.assign(tests, {
 
   async 'reduced motion'(page, check) {
     await page.product('ETHAN TRAN').click();
-    const left = () => page.locator('.cursor-grab').evaluate((el) => Math.round(el.getBoundingClientRect().left));
+    const left = () => page.locator('[data-product-handle]').evaluate((el) => Math.round(el.getBoundingClientRect().left));
     const first = await left();
     await page.waitForTimeout(400);
     check('opens in place, without a zoom', await left(), first);
@@ -678,7 +713,7 @@ for (const [width, height] of [[960, 1080], [1024, 768], [1152, 864], [1280, 720
       await page.open(title, 1700);
       await page.shot(`${width}x${height}-${title.split(' ')[0]}`);
       const overlaps = await page.evaluate(([w, h]) => {
-        const card = document.querySelector('.cursor-grab').parentElement.getBoundingClientRect();
+        const card = document.querySelector('[data-product-handle]').parentElement.getBoundingClientRect();
         const scale = card.width / 800;
         const [x, y] = [card.left + card.width / 2, card.top + card.height / 2];
         const panel = document.querySelector('h2').closest('.max-h-\\[80vh\\]').getBoundingClientRect();
@@ -759,7 +794,7 @@ for (const [width, height] of PHONE_SIZES) {
       await page.shot(`phone-${width}-${title.split(' ')[0]}`);
       const problems = await page.evaluate(([w, h]) => {
         const rect = (el) => el.getBoundingClientRect();
-        const card = rect(document.querySelector('.cursor-grab').parentElement);
+        const card = rect(document.querySelector('[data-product-handle]').parentElement);
         const scale = card.width / 800;
         const [x, y] = [card.left + card.width / 2, card.top + card.height / 2];
         const product = { left: x - (w * scale) / 2, right: x + (w * scale) / 2, top: y - (h * scale) / 2, bottom: y + (h * scale) / 2 };

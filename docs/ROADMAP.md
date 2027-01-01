@@ -109,7 +109,7 @@ do (see [3D_MODELS.md](3D_MODELS.md)). Every face needs art, since boxes turn.
 |---|---|---|---|---|---|
 | 1 | Boardify | Cereal box | No | [Built](design_specs/boardify-box.md) | |
 | 2 | Tunnl Vision | Cereal box | No | [Built](design_specs/tunnl-vision-box.md) | Ethan's approval |
-| 3 | hubIQ | Carton | No | Not written | Duties, branding |
+| 3 | HubIQ | Carton | No | Not written | Duties, branding |
 | 4 | Flute Technologies | Carton | No | [Built](design_specs/experience-flute-carton.md) | |
 | 5 | UCLA Bionics Lab | Carton | No | [Built](design_specs/experience-bionics-lab-carton.md) | |
 | 6 | UCLA Law School | Carton | No | [Built](design_specs/experience-ucla-law-carton.md) | |
@@ -145,7 +145,7 @@ appears only as About the Maker.
 
 | Item | Why |
 |---|---|
-| hubIQ duties, tools and branding | The product only says "Software engineer at hubIQ" |
+| HubIQ duties, tools and branding | The product only says "Software engineer at HubIQ" |
 | Sous Chef end date, kitchen and duties | The product has almost no copy |
 | Add gocache or Customer Churn? | Both are on the resume but not in the store |
 | Current résumé PDF, with or without a phone number | The Résumé magazine stays off the rack until it has a link |

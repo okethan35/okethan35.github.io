@@ -7,7 +7,7 @@ import { isTouchScreen } from '../../utils/windowShape';
 // get more, up to 3x. Phones show the card smaller and have less memory, so 2x is plenty.
 const getDensity = () => (isTouchScreen() ? 2 : Math.min(3, 2 * Math.max(1, window.devicePixelRatio || 1)));
 
-const FocusedProduct3D = memo(function FocusedProduct3D({ product, rotationAngle = 0, isLive, turnRef, onReady, onMove, onContextLost }) {
+const FocusedProduct3D = memo(function FocusedProduct3D({ product, rotationAngle = 0, isLive, isClose, turnRef, onReady, onMove, onContextLost }) {
   if (!product.modelPath) {
     return null;
   }
@@ -72,6 +72,7 @@ const FocusedProduct3D = memo(function FocusedProduct3D({ product, rotationAngle
             scale={modelScale}
             rotationAngle={rotationAngle}
             isLive={isLive}
+            isClose={isClose}
             modelRotation={product.modelRotation}
             anisotropy={16}
             turnRef={turnRef}

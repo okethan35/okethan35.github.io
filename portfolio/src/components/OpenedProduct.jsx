@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { gsap } from 'gsap';
 import LoadBoundary from './LoadBoundary';
 import ShelfStill from './ShelfStill';
@@ -17,6 +17,7 @@ const DEGREES_PER_PX = 0.5;
 const PITCH_PER_PX = 0.2;
 const FLICK_MS = 80;            // the speed of a flick is measured over its last moments
 const LOUD_FLICK = 500;         // degrees a second that make a sound
+const ZOOMED_HEIGHT = 900;      // of the 1000px canvas, once the camera is zoomed in
 const STILL_DRAG_PX = 40;       // drag distance that flips a product shown as stills
 
 /**
@@ -27,10 +28,10 @@ const STILL_DRAG_PX = 40;       // drag distance that flips a product shown as s
  * On the shelf, a change of even a pixel or a shadow shows. In motion it doesn't.
  *
  * `angle` is the turn in degrees from the front. A click asks for the next side
- * (onTurn). A drag moves the product directly, and it keeps the speed it is let go at;
+ * (onTurn), or on the back, for a closer look (onLook). A drag moves the product directly, and it keeps the speed it is let go at;
  * onDrop gets the angle where it will stop.
  */
-export default function OpenedProduct({ product, angle, isClosing, onTurn, onDrop }) {
+export default function OpenedProduct({ product, angle, isClose, isClosing, lensRef, onTurn, onLook, onDrop }) {
   const [is3DAvailable, setIs3DAvailable] = useState(() => Boolean(product.modelPath) && canUseLive3D());
   const [isZoomDone, setIsZoomDone] = useState(false);
   const [isModelReady, setIsModelReady] = useState(false);
@@ -41,6 +42,8 @@ export default function OpenedProduct({ product, angle, isClosing, onTurn, onDro
   const shelfLookRef = useRef(null);
   const productRef = useRef(null);
   const shadowRef = useRef(null);
+  const liveRef = useRef(null);
+  const zoomRef = useRef(1);
   const [isPictureReady, setIsPictureReady] = useState(false);
 
   useEffect(() => {
@@ -86,6 +89,19 @@ export default function OpenedProduct({ product, angle, isClosing, onTurn, onDro
     showStills();
   }, [product.modelPath, showStills]);
 
+  // The product fills a quarter of its canvas. For a close look the camera zooms in and the
+  // canvas shrinks to match, so the same number of pixels go into the print.
+  const applyZoom = useCallback(() => {
+    if (!liveRef.current || !turnRef.current) return;
+    liveRef.current.style.transform = `scale(${1 / zoomRef.current})`;
+    turnRef.current.zoom(zoomRef.current);
+  }, []);
+  useImperativeHandle(lensRef, () => (share) => {
+    zoomRef.current = 1 + share * (ZOOMED_HEIGHT / getShelfFrame(product).openedSize.height - 1);
+    applyZoom();
+  }, [applyZoom, product]);
+  useEffect(() => { if (isLive) applyZoom(); }, [isLive, applyZoom]);
+
   // Closing ends any drag, and turns the product to its front from wherever it is.
   useEffect(() => {
     if (!isClosing) return;
@@ -121,6 +137,7 @@ export default function OpenedProduct({ product, angle, isClosing, onTurn, onDro
   // A turn requested during the zoom waits, so it plays on the live model where it can
   // be seen. If the model is slow or missing, the stills turn instead.
   const { openedSize } = getShelfFrame(product);
+  const isBack = Math.abs(Math.round(angle / 180)) % 2 === 1;
   const stillsTurn = !is3DAvailable || isWaitOver;
   const modelAngle = isLive || stillsTurn ? angle : 0;
 
@@ -157,7 +174,7 @@ export default function OpenedProduct({ product, angle, isClosing, onTurn, onDro
     const drag = dragRef.current;
     dragRef.current = null;
     if (!drag) return;
-    if (!drag.moved) onTurn();
+    if (!drag.moved) (isClose || isBack ? onLook : onTurn)();
     else if (drag.from) letGo(drag, e.timeStamp);
     else if (Math.abs(e.clientX - drag.x) > STILL_DRAG_PX) onTurn();
   };
@@ -176,13 +193,14 @@ export default function OpenedProduct({ product, angle, isClosing, onTurn, onDro
         </div>
       )}
       {is3DAvailable && (
-        <div className="absolute inset-0" style={{ opacity: isLive ? 1 : 0 }}>
+        <div ref={liveRef} className="absolute inset-0" style={{ opacity: isLive ? 1 : 0 }}>
           <LoadBoundary onError={handleLoadError}>
             <Suspense fallback={null}>
               <FocusedProduct3D
                 product={product}
                 rotationAngle={modelAngle}
                 isLive={isLive}
+                isClose={isClose}
                 turnRef={turnRef}
                 onReady={handleReady}
                 onMove={handleMove}
@@ -202,7 +220,8 @@ export default function OpenedProduct({ product, angle, isClosing, onTurn, onDro
       {/* The canvas is mostly empty, so only the area around the product takes the
           pointer. Clicks outside it reach the dimmed store and close the product. */}
       <div
-        className={`absolute cursor-grab active:cursor-grabbing ${isClosing ? '' : 'pointer-events-auto'}`}
+        data-product-handle
+        className={`absolute active:cursor-grabbing ${isClose ? 'cursor-zoom-out' : isBack ? 'cursor-zoom-in' : 'cursor-grab'} ${isClosing ? '' : 'pointer-events-auto'}`}
         style={{ inset: '290px 240px', touchAction: 'none' }}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
