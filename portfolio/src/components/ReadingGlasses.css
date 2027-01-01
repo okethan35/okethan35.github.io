@@ -1,0 +1,60 @@
+/* Reading glasses: panels in OpenDyslexic, with more room between the lines and words.
+   The browser only downloads the font once it is used. */
+@font-face { font-family: OpenDyslexic; font-weight: 400; font-display: swap; src: url(../../art/fonts/opendyslexic-400.woff2) format('woff2'); }
+@font-face { font-family: OpenDyslexic; font-weight: 700; font-display: swap; src: url(../../art/fonts/opendyslexic-700.woff2) format('woff2'); }
+
+.glasses .panel,
+.glasses .panel h2,
+.glasses .panel h3,
+.glasses .panel .visit-button { font-family: OpenDyslexic, var(--font-body) !important; }
+.glasses .panel [aria-hidden] { font-family: var(--font-body); } /* arrows */
+.glasses .panel h2 { font-size: 20px; line-height: 1.5; }
+.glasses .panel h3 { text-transform: none; }
+.glasses .panel p { font-size: 15px; line-height: 1.95; word-spacing: 0.14em; }
+
+.glasses-button { top: 70px; right: 20px; width: 40px; height: 40px; }
+.glasses-button[aria-pressed='true'] { background: #F4C542; }
+.glasses-note {
+  position: fixed;
+  z-index: 75;
+  top: 72px;
+  right: 72px;
+  max-width: calc(100vw - 84px);
+  padding: 8px 14px;
+  border-radius: 4px;
+  background: #2B1B17;
+  color: #FFF5E0;
+  font: 400 13px/1.5 OpenDyslexic, var(--font-body);
+  pointer-events: none;
+}
+.glasses-fly { position: fixed; z-index: 90; top: 50%; left: 50%; width: 220px; margin: -55px 0 0 -110px; pointer-events: none; }
+
+.read-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 5px 13px;
+  border: 2px solid var(--color-cereal-brown);
+  border-radius: 6px;
+  background: var(--color-cereal-teal);
+  box-shadow: 2px 2px 0 var(--color-cereal-brown);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.read-button:active { translate: 2px 2px; box-shadow: none; }
+.read-button:focus-visible { outline: 3px solid var(--color-cereal-brown); outline-offset: 3px; }
+.word-now { border-radius: 3px; background: #F4C542; box-shadow: 0 0 0 3px #F4C542; }
+
+@media (max-width: 639px) and (orientation: portrait) {
+  .glasses-button { top: 9px; right: 58px; width: 38px; height: 38px; }
+  .glasses-note { top: 56px; right: 12px; }
+  .nav-subhead { padding-right: 106px !important; }
+  .glasses .panel h2 { font-size: 17px; line-height: 1.3; }
+  .read-button { margin-bottom: 6px; padding: 3px 12px; }
+}
+@media (max-height: 499px) {
+  .glasses-button { top: 54px; right: 12px; width: 38px; height: 38px; }
+  .glasses-note { top: 56px; right: 60px; }
+}

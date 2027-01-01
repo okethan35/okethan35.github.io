@@ -1,4 +1,5 @@
 import PanelScroll from './PanelScroll';
+import ReadableText from './ReadableText';
 import VisitButton from './VisitButton';
 import { TECH_JARS } from '../data/aisles';
 import { textOn } from '../utils/textColor';
@@ -10,7 +11,7 @@ export default function ItemModal({ product, onClose, onVisitJar, smallHeight })
   const hasFooter = !isSmall || product.liveUrl || product.githubUrl;
 
   return (
-    <div className="bg-cereal-cream rounded-lg border-4 border-cereal-brown shadow-[12px_12px_0_rgba(43,27,23,0.3)] flex flex-col max-h-[80vh]" style={{ height: smallHeight }}>
+    <div className="panel bg-cereal-cream rounded-lg border-4 border-cereal-brown shadow-[12px_12px_0_rgba(43,27,23,0.3)] flex flex-col max-h-[80vh]" style={{ height: smallHeight }}>
       <PanelScroll className={`${isSmall ? 'p-4' : 'p-6'} pb-0`}>
       <div className={`${isSmall ? 'mb-2.5 pb-2' : 'mb-4 pb-4'} border-b-2 border-cereal-brown/30`}>
         <div className="inline-block px-3 py-1 rounded-full text-xs font-bold mb-2" style={{ backgroundColor: product.color, color: textOn(product.color) }}>
@@ -21,7 +22,7 @@ export default function ItemModal({ product, onClose, onVisitJar, smallHeight })
         </h2>
       </div>
       <div className={isSmall ? 'mb-4' : 'mb-6'}>
-        <p className="text-sm text-cereal-brown/90 leading-relaxed">{product.description}</p>
+        <ReadableText title={product.title} text={product.description} />
       </div>
       {product.tech?.length > 0 && (
         <div className="mb-6">

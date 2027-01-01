@@ -602,6 +602,32 @@ Object.assign(tests, {
     check('opened by hand, every jar stays in', await panelTitle(page), null);
   },
 
+  async 'reading glasses'(page, check) {
+    await page.evaluate(() => { // a voice that says every word at once
+      const said = [];
+      Object.defineProperty(window, 'speechSynthesis', { value: { said, cancel() {}, speak: (speech) => { said.push(speech); } } });
+    });
+    const glasses = page.getByRole('button', { name: 'Reading glasses' });
+    await glasses.click();
+    check('says what they do', await page.getByText('Glasses on.').count(), 1);
+    await page.open('Tunnl Vision');
+    await page.waitForTimeout(1200);
+    check('an easier font', await page.locator('.panel p').evaluate((el) => getComputedStyle(el).fontFamily.split(',')[0]), 'OpenDyslexic');
+    await page.getByRole('button', { name: 'Read it to me' }).click();
+    const word = await page.evaluate(async () => {
+      const { said } = window.speechSynthesis;
+      said[1].onboundary({ name: 'word', charIndex: 5 });
+      await new Promise((resolve) => { setTimeout(resolve, 100); });
+      return [said[0].text, document.querySelector('.word-now')?.textContent];
+    });
+    check('reads the title, then marks each word', word, ['Tunnl Vision', 'pages']);
+    await page.shot('glasses');
+    await page.evaluate(() => window.speechSynthesis.said.at(-1).onend());
+    check('stops at the end', [await page.locator('.word-now').count(), await page.getByRole('button', { name: 'Read it to me' }).count()], [0, 1]);
+    await glasses.click();
+    check('off again', await page.getByRole('button', { name: 'Read it to me' }).count(), 0);
+  },
+
   async 'phone panels say there is more'(_, check) {
     const page = await enterStore({ size: { width: 390, height: 664 }, touch: true });
     await page.product('Tunnl Vision').click();
@@ -898,7 +924,7 @@ for (const [width, height] of PHONE_SIZES) {
     };
     // Whatever takes taps is inside the window, big enough, and not under something else
     const untappable = () => page.evaluate(() => {
-      const targets = [...document.querySelectorAll('.world-aisle-cell:not([inert]) [role=button], .nav-item, .next-aisle, .sound-button')];
+      const targets = [...document.querySelectorAll('.world-aisle-cell:not([inert]) [role=button], .nav-item, .next-aisle, .sound-button, .glasses-button')];
       return targets.filter((el) => {
         const { left, top, right, bottom, width: w, height: h } = el.getBoundingClientRect();
         const isHit = [[0.5, 0.2], [0.5, 0.5], [0.5, 0.85]].every(([x, y]) => el.contains(document.elementFromPoint(left + w * x, top + h * y)));

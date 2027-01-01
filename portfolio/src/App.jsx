@@ -8,6 +8,7 @@ import { retryImport } from "./utils/retryImport";
 import LoadBoundary from "./components/LoadBoundary";
 import { findPlace } from "./utils/places";
 import SoundButton from "./components/SoundButton";
+import ReadingGlasses from "./components/ReadingGlasses";
 
 const loadShelfScreen = retryImport(() => import("./components/ShelfScreen"));
 const ShelfScreen = lazy(loadShelfScreen);
@@ -206,6 +207,7 @@ export default function App() {
         className="pointer-events-none fixed inset-0 bg-[#FFF5E0] z-50"
       />
       {!isInitialLoading && <SoundButton />}
+      {!showHero && <ReadingGlasses />}
       {isInitialLoading && <InitialLoadingScreen loadingRef={initialLoadingRef} progress={initialProgress} />}
     </div>
   );

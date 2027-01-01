@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import PanelScroll from './PanelScroll';
+import ReadableText from './ReadableText';
 import VisitButton from './VisitButton';
 import { USED_IN_PRODUCTS } from '../data/aisles';
 import { textOn } from '../utils/textColor';
@@ -16,7 +17,7 @@ export default function SpicePanel({ spice, smallHeight, onClose, onVisit }) {
       role="dialog"
       aria-label={spice.name}
       tabIndex={-1}
-      className="outline-none bg-cereal-cream rounded-lg border-4 border-cereal-brown shadow-[12px_12px_0_rgba(43,27,23,0.3)] flex flex-col max-h-[80vh]"
+      className="panel outline-none bg-cereal-cream rounded-lg border-4 border-cereal-brown shadow-[12px_12px_0_rgba(43,27,23,0.3)] flex flex-col max-h-[80vh]"
       style={{ height: smallHeight }}
     >
       <PanelScroll key={spice.id} className={`${isSmall ? 'p-4' : 'p-6'} pb-0`}>
@@ -28,7 +29,9 @@ export default function SpicePanel({ spice, smallHeight, onClose, onVisit }) {
             {spice.name}
           </h2>
         </div>
-        <p className={`text-sm text-cereal-brown/90 leading-relaxed ${isSmall ? 'mb-4' : 'mb-6'}`}>{spice.blurb}</p>
+        <div className={isSmall ? 'mb-4' : 'mb-6'}>
+          <ReadableText title={spice.name} text={spice.blurb} />
+        </div>
         <div className={isSmall ? 'mb-4' : 'mb-6'}>
           <h3 className="text-sm font-bold text-cereal-brown mb-3 uppercase tracking-wide">Used In</h3>
           <div className="flex flex-wrap gap-x-2.5 gap-y-2.5">

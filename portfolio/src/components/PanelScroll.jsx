@@ -23,7 +23,7 @@ export default function PanelScroll({ className, children }) {
 
   return (
     <div className="relative grow min-h-0 flex flex-col">
-      <div ref={ref} className={`${className} grow overflow-y-auto overscroll-contain`}>
+      <div ref={ref} data-panel-scroll className={`${className} grow overflow-y-auto overscroll-contain`}>
         <div ref={contentRef}>{children}</div>
       </div>
       {hasMore && (
