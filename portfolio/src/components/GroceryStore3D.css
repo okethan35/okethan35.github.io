@@ -170,78 +170,72 @@
   overflow: visible;
 }
 
-/* ── Hint bar ── */
-.hint-bar {
-  position: fixed;
-  bottom: 22px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: var(--ink);
-  border-radius: 4px;
-  padding: 7px 16px;
-  font-family: var(--font-body, 'Work Sans', sans-serif);
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--cream);
-  letter-spacing: 0.02em;
-  white-space: nowrap;
-  z-index: 10;
-  pointer-events: none;
-}
-
-/* ── Basket: takes the hint's place once something was picked up ── */
-.basket {
+/* ── The shopping cart, on the floor in front of the shelves ── */
+.cart {
+  --cart-h: clamp(96px, 23vh, 230px);
   position: fixed;
   bottom: 14px;
-  left: 50%;
-  transform: translateX(-50%);
+  left: max(27%, 330px); /* in front of groceries, not of Ethan's products */
+  translate: -50% 0;
   z-index: 10;
   display: flex;
   flex-direction: column;
   align-items: center;
-  cursor: pointer;
-  transition: translate 0.2s;
+  gap: 6px;
+  transition: translate 0.6s cubic-bezier(0.5, 0, 0.3, 1), opacity 0.3s 0.2s, visibility 0.6s;
 }
-.basket:hover { translate: 0 -3px; }
-.basket:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; border-radius: 6px; }
-.basket-pile {
+.cart-away { translate: calc(-50% + 40vw) 0; opacity: 0; visibility: hidden; }
+.cart-body {
   position: relative;
+  width: calc(var(--cart-h) * 1.375);
+  height: var(--cart-h);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.cart-body:active { cursor: grabbing; }
+.cart-shadow { position: absolute; left: 16%; right: 10%; bottom: -3%; height: 12%; border-radius: 50%; background: rgba(43, 27, 23, 0.34); filter: blur(3px); }
+.cart-frame { --side: 1; position: absolute; inset: 0; transform: scaleX(var(--side)); }
+.cart-frame svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.cart-front { pointer-events: none; }
+.cart-wheel { rotate: var(--turn, 0deg); }
+.cart-load {
+  position: absolute;
+  left: 25%;
+  right: 16%;
+  bottom: 50%;
   display: flex;
   justify-content: center;
   align-items: flex-end;
-  width: 132px;
-  height: 66px;
-  padding-bottom: 12px;
-  clip-path: inset(-80px -40px 0);
+  transform-origin: 50% 100%;
 }
-/* Low windows have little floor, so the boxes are smaller there, clear of the shelf's name tags */
-.basket-pile img { --width: clamp(40px, (16.5vh - 43px) / 1.7, 76px); width: var(--width); margin: 0 calc(var(--width) / -4) -8px; animation: drop-in 0.4s cubic-bezier(0.3, 0.8, 0.4, 1.3) backwards; }
-.basket-pile img.basket-rack { width: 84px; margin: 0 -14px; }
-.basket-pile img:nth-child(odd) { rotate: -5deg; }
-.basket-pile img:nth-child(even) { rotate: 6deg; }
-.basket-front { /* woven wire, in front of what it holds */
-  position: absolute;
-  inset: auto 0 0;
-  height: 32px;
-  border: 3px solid var(--ink);
-  border-radius: 4px 4px 14px 14px;
-  background:
-    linear-gradient(var(--deep) 7px, transparent 7px),
-    repeating-linear-gradient(90deg, rgba(43, 27, 23, 0.35) 0 2px, transparent 2px 11px),
-    var(--coral);
-}
-.basket-label {
-  margin-top: -3px;
-  padding: 3px 11px;
+.cart-load img { flex: none; width: 82%; max-width: none; margin: 0 -25% -3%; animation: drop-in 0.45s cubic-bezier(0.3, 0.8, 0.4, 1.3) backwards; }
+.cart-load .cart-rack { width: 90%; margin: 0 -20% 2%; }
+.cart-load img:nth-child(odd) { rotate: -7deg; }
+.cart-load img:nth-child(even) { rotate: 5deg; }
+.cart-label {
+  padding: 3px 12px;
   border-radius: 4px;
   background: var(--ink);
   color: var(--cream);
-  font: 600 12px/18px var(--font-body, 'Work Sans', sans-serif);
+  font: 600 13px/20px var(--font-body, 'Work Sans', sans-serif);
   white-space: nowrap;
-  z-index: 1;
 }
-@keyframes drop-in { from { translate: 0 -34px; opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .basket-pile img { animation: none; } }
+button.cart-label { cursor: pointer; }
+button.cart-label:hover { background: var(--deep); }
+button.cart-label:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+@keyframes drop-in { from { translate: 0 -40px; opacity: 0; } }
+
+/* ── Arriving: what stands or hangs on the shelves goes on a little ── */
+@media (prefers-reduced-motion: no-preference) {
+  .world-strip-shelf[data-stopped] .shelf-stock-item,
+  .world-strip-shelf[data-stopped] .shelf-product-row > * { animation: totter 0.75s ease-out; transform-origin: bottom center; }
+  .world-strip-shelf[data-stopped] .shelf-hanging-item { animation: swing 1.9s ease-out; transform-origin: 50% 12%; }
+  .world-strip-shelf { --tip: 2.6deg; --swing: 9deg; }
+  .world-strip-shelf[data-stopped='-1'] { --tip: -2.6deg; --swing: -9deg; }
+}
+@keyframes totter { 0% { rotate: 0deg; } 22% { rotate: calc(-1 * var(--tip)); } 50% { rotate: calc(0.55 * var(--tip)); } 76% { rotate: calc(-0.2 * var(--tip)); } 100% { rotate: 0deg; } }
+@keyframes swing { 0% { rotate: 0deg; } 16% { rotate: var(--swing); } 38% { rotate: calc(-0.6 * var(--swing)); } 60% { rotate: calc(0.32 * var(--swing)); } 80% { rotate: calc(-0.12 * var(--swing)); } 100% { rotate: 0deg; } }
 
 /* ── Between aisles ── */
 
@@ -424,7 +418,7 @@
   .nav-subhead { height: 42px; padding: 0 58px 0 12px; font-size: 11px; justify-content: flex-start; gap: 0.5em; }
   .nav-subhead b { display: block; font-weight: 600; letter-spacing: 0.02em; text-transform: none; font-size: 13px; color: var(--ink); }
   .nav-subhead-hint span { display: none; }
-  .hint-bar, .basket { display: none; }
+  .cart-label { display: none; }
   .turn-caption { display: none; }
   /* An opened product and its back button go over the sign */
   .nav-wrap-away { opacity: 0; transition: opacity 0.25s; }
@@ -438,14 +432,23 @@
   .nav-item { flex: 1 1 auto; flex-direction: column; gap: 4px; padding: 8px 2px 9px; }
   .nav-num { font-size: 10px; }
   .nav-label { font-size: clamp(8.5px, 2.65vw, 14px); letter-spacing: 0; }
-  .next-aisle { bottom: 12px; font-size: 12px; }
-  .next-aisle-left { left: 10px; }
-  .next-aisle-right { right: 10px; }
+  .cart { --cart-h: 78px; bottom: 10px; left: 50%; }
+  /* Arrows alone, so the cart has room between them. The sign names the aisles. */
+  .next-aisle { bottom: 12px; gap: 0; padding: 7px; font-size: 0; }
+  .next-aisle-arrow { width: 34px; height: 34px; }
+  .next-aisle-left { left: 12px; }
+  .next-aisle-right { right: 12px; padding: 7px; }
+}
+
+/* Upright tablets have Ethan's products all along the lowest shelf, so the cart stays on the floor */
+@media (min-width: 640px) and (orientation: portrait) {
+  .cart { --cart-h: clamp(64px, 16.5vh - 70px, 150px); left: 50%; }
 }
 
 /* Sideways: everything on one line, and arrows beside the shelf instead of below it */
 @media (max-height: 499px) {
   .shelf-background, .world-strip-viewport { --floor-h: 58px; --floor-px: 58px; --shelf-top: 58px; --ceiling-h: 24px; }
+  .cart { display: none; }
   .nav-wrap { left: 66px; right: 66px; transform: none; }
   .nav-hanging { align-items: center; }
   .nav-sign { border-top: 0; border-radius: 0 0 6px 6px; }

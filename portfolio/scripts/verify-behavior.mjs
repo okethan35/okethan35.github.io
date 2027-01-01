@@ -376,11 +376,11 @@ const tests = {
     check('each aisle and job too', await hash(), '#hubiq');
     await page.back.click();
     await page.waitForTimeout(CLOSE_MS);
-    const basket = page.getByRole('button', { name: /in your basket/ });
-    check('the basket fills up', await basket.textContent(), '2 in your basket');
-    await basket.click();
+    const cart = page.getByRole('button', { name: /in your cart/ });
+    check('the cart fills up', await cart.textContent(), '2 in your cart · Check out');
+    await cart.click();
     await page.waitForTimeout(WALK_MS);
-    check('and leads to the checkout', [await hash(), await basket.count()], ['#checkout', 0]);
+    check('and leads to the checkout', [await hash(), await cart.count()], ['#checkout', 0]);
     await page.goBack();
     await page.waitForTimeout(WALK_MS);
     await page.open('HubIQ');
@@ -600,6 +600,53 @@ Object.assign(tests, {
     await openRack(page);
     await page.waitForTimeout(600);
     check('opened by hand, every jar stays in', await panelTitle(page), null);
+  },
+
+  async 'pushing the cart'(page, check) {
+    const aisle = () => page.locator('.nav-item[aria-current]').getAttribute('aria-label');
+    const { width, height } = page.viewportSize();
+    const cart = await page.locator('.cart-body').boundingBox();
+    const y = height * 0.55;
+    const push = async (from, to, { at = y } = {}) => {
+      const steps = 8;
+      await page.mouse.move(from, at);
+      await page.mouse.down();
+      for (let i = 1; i <= steps; i++) await page.mouse.move(from + ((to - from) * i) / steps, at);
+      await page.waitForTimeout(200);
+      await page.mouse.up();
+      await page.waitForTimeout(WALK_MS);
+    };
+    // Sent from inside the page: a busy computer puts up to 200ms between Playwright's events
+    const flick = (from, to) => page.evaluate(([x0, x1, clientY]) => {
+      const send = (type, clientX, buttons) => document.elementFromPoint(x0, clientY)
+        .dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType: 'mouse', clientX, clientY, buttons }));
+      send('pointerdown', x0, 1);
+      for (let i = 1; i <= 4; i++) send('pointermove', x0 + ((x1 - x0) * i) / 4, 1);
+      send('pointerup', x1, 0);
+    }, [from, to, y]);
+    await push(width * 0.8, width * 0.75);
+    check('a small push rolls back', [await aisle(), await page.isOpen()], ['Go to FEATURED aisle', false]);
+    await push(width * 0.2, width * 0.7);
+    check('nothing before the first aisle', await aisle(), 'Go to FEATURED aisle');
+    await push(cart.x + cart.width / 2, cart.x + cart.width / 2 - 260, { at: cart.y + cart.height * 0.6 });
+    check('pushing the cart walks on', await aisle(), 'Go to EXPERIENCE aisle');
+    await flick(width * 0.6, width * 0.45);
+    await page.waitForTimeout(WALK_MS);
+    check('a flick too', await aisle(), 'Go to INGREDIENTS aisle');
+    await flick(width * 0.6, width * 0.75);
+    await page.waitForTimeout(150);
+    await push(width * 0.6, width * 0.62); // catches it on the way
+    const offCenter = await page.evaluate(() => Math.abs(document.querySelector('.world-aisle-cell:not([inert])').getBoundingClientRect().left));
+    check('caught halfway, it still arrives', offCenter < 1, true);
+    await page.aisle('FEATURED');
+    await page.mouse.move(width * 0.6, y);
+    await page.mouse.wheel(300, 0);
+    await page.waitForTimeout(WALK_MS);
+    check('a trackpad swipe walks one aisle', await aisle(), 'Go to EXPERIENCE aisle');
+    await page.open('HubIQ');
+    check('and a click still opens', await page.isOpen(), true);
+    await push(width * 0.9, width * 0.4, { at: height - 20 });
+    check('the store stays put behind an open product', await aisle(), 'Go to EXPERIENCE aisle');
   },
 
   async 'reading glasses'(page, check) {
