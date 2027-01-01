@@ -8,6 +8,7 @@ import { getStockUrl, SHELF_STOCK, STOCK_RACKS } from '../data/shelfStock';
 /** Plank positions as a fraction of the shelf height (bottom edge of each plank). */
 const getPlanks = (count) => Array.from({ length: count }, (_, i) => (count - 1 - i) / count);
 const ITEM_WIDTH = 110; // a box on the shelf
+const PLANK_TOPS = ['5px', '12px', '22px']; // how much of each plank's top shows, from the highest down
 const MIN_GAP = 7;
 const SLOT_WIDTH = getShelfFrame({}).width;
 const RACK_WIDTH = getShelfFrame({ kind: 'spice-rack' }).width;
@@ -63,6 +64,7 @@ function measure(el) {
 
 /** Which products stand on each shelf. Narrow shelves share them out evenly, with the tote among them. */
 function getRows(products, isToteHanging, rowCount) {
+  if (products.some((p) => p.fillsRow)) return Array.from({ length: rowCount }, (_, ri) => products.filter((p) => Math.min(p.shelfPosition.row, rowCount - 1) === ri));
   const standing = !isToteHanging ? [...products].sort((a, b) => Boolean(a.placement) - Boolean(b.placement)) : products.filter((p) => !p.placement);
   const perRow = Math.ceil(standing.length / rowCount);
   return Array.from({ length: rowCount }, (_, ri) => (isToteHanging
@@ -78,8 +80,9 @@ function Cabinet({ planks, children }) {
       <div className="shelf-panel-left" />
       <div className="shelf-panel-right" />
       <div className="shelf-top-beam" />
+      <div className="shelf-awning" />
       {planks.map((plank, i) => (
-        <div key={plank} className={`shelf-plank${i === planks.length - 1 ? ' shelf-plank-bottom' : ''}`} style={{ bottom: `${(100 * (planks.length - 1 - i)) / planks.length}%` }} />
+        <div key={plank} className={`shelf-plank${i === planks.length - 1 ? ' shelf-plank-bottom' : ''}`} style={{ bottom: `${(100 * (planks.length - 1 - i)) / planks.length}%`, '--top': PLANK_TOPS[i + 3 - planks.length] }} />
       ))}
       {children}
     </div>

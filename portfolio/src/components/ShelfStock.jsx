@@ -36,7 +36,7 @@ const ShelfStock = memo(function ShelfStock({ stock, seed, shift, places, pitch,
         };
         return (
           <div key={slot} className="shelf-stock-item" style={style}>
-            <img className="shelf-stock-behind" src={getStockUrl(`${name}_behind`)} alt="" draggable={false} width={220} height={270} style={{ '--slide': `${wobble(n + 0.9) * 9}px` }} />
+            <img className="shelf-stock-behind" src={getStockUrl(`${name}_behind`)} alt="" draggable={false} width={220} height={270} style={{ '--slide': `${7 + wobble(n + 0.9) * 3}px` }} />
             <div className="shelf-contact" />
             <img src={getStockUrl(name)} alt="" draggable={false} width={220} height={270} />
           </div>

@@ -18,10 +18,10 @@ export const SHELF_STOCK = {
     ['orange', 'apple', 'orange', 'apple', 'orange', 'apple', 'orange'],
     ['oat', 'milk', 'chocolate', 'strawberry', 'oat', 'milk', 'chocolate'],
   ],
-  // Pantry, under the spice racks: cans and jars, then bottles and bags
+  // Pantry, around the spice racks: cans and jars above, bottles and bags below
   ingredients: [
-    null,
     ['beans', 'tomatoes', 'beans', 'sweetcorn', 'honey', 'jam', 'pickles'],
+    null,
     ['vinegar', 'soy', 'oil', 'vinegar', 'flour', 'sugar', 'rice-bag'],
   ],
 };
@@ -37,6 +37,6 @@ export const STOCK_SIZE = {
 export const STOCK_RACKS = ['rack_a', 'rack_b'];
 
 // Bump after rebuilding the art, so browsers don't reuse cached images.
-const STOCK_VERSION = 3;
+const STOCK_VERSION = 4;
 
 export const getStockUrl = (name) => `/models/stock/${name}.webp?v=${STOCK_VERSION}`;

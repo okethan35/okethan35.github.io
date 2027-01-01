@@ -158,7 +158,8 @@ The v1.0 narrative is still the goal for *what the products should say* once rea
 ## 4.2 Shelf cabinet
 - One illustrated cabinet (`ShelfBackground.jsx`) with **three planks** (`PLANK_PCT = 66.6% / 33.3% / 0%`).
 - Products are absolutely positioned by `shelfPosition {row, col}` and computed to sit flush on the plank in pixels via `ResizeObserver`.
-- The floor and light stay with the window while the wall slides. Light comes from the upper left.
+- The floor, ceiling and light stay with the window while the wall slides. Light comes from the upper left, for the 3D models too.
+- Eye level is the spot where the floor's and the ceiling's lines meet. Planks show more of their tops the lower they are (`PLANK_TOPS`), and things seen from above, like the spice racks, don't go on the top shelf.
 - Models sit slightly below the wrapper's geometric center; the empirical correction is the named constant `SHELF_VISUAL_Y_OFFSET = 80`.
 
 ## 4.3 Aisle navigation **[BUILT]**

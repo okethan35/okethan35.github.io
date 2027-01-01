@@ -58,10 +58,10 @@ const FocusedProduct3D = memo(function FocusedProduct3D({ product, rotationAngle
         }}
       >
         <ambientLight intensity={0.7} />
-        <directionalLight position={[5, 5, 5]} intensity={0.8} />
-        <directionalLight position={[-5, 3, -5]} intensity={0.3} />
+        <directionalLight position={[-5, 5, 5]} intensity={0.8} />
+        <directionalLight position={[5, 3, -5]} intensity={0.3} />
         <directionalLight position={[0, 8, 0]} intensity={0.2} />
-        <pointLight position={[3, 3, 3]} intensity={0.1} distance={15} />
+        <pointLight position={[-3, 3, 3]} intensity={0.1} distance={15} />
         {/* Hemisphere light simulates warm sky/ground IBL without Environment's HLSL
             shader compilation (which caused GPU TDR context loss on Windows/Chrome ANGLE). */}
         <hemisphereLight color="#ffe0b0" groundColor="#3a2010" intensity={0.6} />

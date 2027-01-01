@@ -82,7 +82,7 @@ up close on a small laptop.
 ## Changing aisles
 
 All four aisles sit side by side in one strip. GSAP slides the strip on the main
-thread. One number (`walkRef.at`) places the shelves, floor and wall, and the wall moves at 85% of the
+thread. One number (`walkRef.at`) places the shelves, floor, ceiling and wall, and the wall moves at 85% of the
 speed for parallax.
 
 ## Sounds
@@ -133,7 +133,7 @@ so change them together.
   measures its zoomed size and vanishes when the window is resized.
 - **Keep the sprite swap instant.** Any crossfade shows both layers and flickers.
 - **Keep the lighting equal in `FocusedProduct3D`, `SpriteCaptureApp` and
-  `ShelfCaptureApp`**, then run `npm run sprites`. Otherwise the swap is visible.
+  `ShelfCaptureApp`**, then run `npm run sprites` and `npm run stock`. Otherwise the swap is visible.
 
 Failed approaches are described in full in
 [archive/PROJECT_NOTES_2026-08.md](archive/PROJECT_NOTES_2026-08.md).

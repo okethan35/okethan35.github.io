@@ -33,7 +33,8 @@ import { AISLES } from '../data/aisles.js';
  */
 
 const AISLE_GAP = 240; // the column between two aisles, --aisle-gap in GroceryStore3D.css
-const FLOOR_TILE = 124; // the pattern repeats this often, so the floor only has to move this far
+const CEILING_LAMP = 496; // the same, for the ceiling
+const FLOOR_TILE = 248; // the pattern repeats this often, so the floor only has to move this far
 const WALL_SPEED = 0.85; // the wall is a little further away than the shelves
 const SWIPE_PX = 45;
 const SCREEN_EDGE_PX = 24; // swipes from here belong to the browser (back and forward)
@@ -103,6 +104,7 @@ export default function GroceryStore3D({ onAisleChange }) {
   const shelfStripRef = useRef(null);
   const bgStripRef     = useRef(null);
   const floorRef       = useRef(null);
+  const ceilingRef     = useRef(null);
   const signRef        = useRef(null);
   const walkRef        = useRef({ at: 0, isWalking: false, idx: 0, opensNext: null });
   const modalRef    = useRef(null);
@@ -184,6 +186,7 @@ export default function GroceryStore3D({ onAisleChange }) {
     gsap.set(shelfStripRef.current, { x });
     gsap.set(bgStripRef.current, { x: x * WALL_SPEED });
     gsap.set(floorRef.current, { x: x % FLOOR_TILE, rotationX: 58 });
+    gsap.set(ceilingRef.current, { x: x % CEILING_LAMP, rotationX: -58 });
   }, []);
 
   useLayoutEffect(() => {
@@ -410,6 +413,9 @@ export default function GroceryStore3D({ onAisleChange }) {
             <ShelfBackground />
           </div>
         </div>
+        <div className="room-ceiling">
+          <div className="room-ceiling-tiles" ref={ceilingRef} />
+        </div>
         <div className="room-floor">
           <div className="room-floor-tiles" ref={floorRef} />
         </div>
@@ -453,7 +459,7 @@ export default function GroceryStore3D({ onAisleChange }) {
       {/* ── Dim overlay ── */}
       <div
         ref={dimOverlayRef}
-        className="absolute inset-0 bg-cereal-brown/80 cursor-pointer"
+        className="absolute inset-0 store-dimmer cursor-pointer"
         style={{
           opacity: 0,
           zIndex: 50,

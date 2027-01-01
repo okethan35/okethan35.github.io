@@ -68,7 +68,7 @@ async function save(name, png, { trimTo, isBehind } = {}) {
     // The shadow matches CAST_SHADOW in ShelfProduct.jsx, at this picture's density.
     const px = trimTo ? 2 : 3;
     ctx.filter = isBehind
-      ? 'brightness(0.55) saturate(0.85)'
+      ? 'brightness(0.68) saturate(0.85)'
       : `drop-shadow(${9 * px}px ${4 * px}px ${6 * px}px rgba(92, 38, 14, 0.42))`;
     ctx.drawImage(image, x, y, w, h, inset, 0, width - 2 * inset, height);
     const bytes = new Uint8Array(await (await canvas.convertToBlob({ type: 'image/webp', quality: 0.88 })).arrayBuffer());

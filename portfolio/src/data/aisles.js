@@ -307,7 +307,7 @@ export const AISLES = [
           'Everything I cook with. Hover a jar to see what it is, or click it ' +
           'to see where I\'ve used it.',
         tech: [],
-        shelfPosition: { row: 0, col: 0 },
+        shelfPosition: { row: 1, col: 0 },
         fillsRow: true, // racks of ordinary spices fill the rest of its shelf
 
         // Shelf icon — a 2D preview image of the rack. Clicking it opens the

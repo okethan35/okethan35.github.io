@@ -193,7 +193,7 @@
 .aisle-end {
   position: absolute;
   left: 100%;
-  top: 76px;
+  top: var(--ceiling-h);
   bottom: calc(var(--floor-h) - 40px);
   width: var(--aisle-gap);
   z-index: 6;
@@ -263,8 +263,10 @@
 
 /* The milk and juice case: cold and blue inside */
 .aisle-skills {
-  --butter: #D5EBEC;
-  --butter-lo: #9FCBD3;
+  --butter: #A9CDD2;
+  --butter-lo: #7FAFB8;
+  --shade-deep: rgba(14, 52, 70, 0.5);
+  --awning: var(--teal);
   --trim: rgba(31, 169, 164, 0.6);
   --shade: rgba(24, 72, 92, 0.32);
   --shade-soft: rgba(24, 72, 92, 0.17);
@@ -274,9 +276,15 @@
 }
 /* The pantry: kraft paper and mustard */
 .aisle-ingredients {
-  --butter: #EFD9B0;
-  --butter-lo: #D6B27C;
+  --butter: #CFAE78;
+  --butter-lo: #AE8850;
+  --awning: #DDA02A;
   --trim: rgba(214, 150, 20, 0.65);
+}
+
+/* Dims the store around an opened product, like a spotlight */
+.store-dimmer {
+  background: radial-gradient(ellipse 45% 75% at 28% 48%, rgba(43, 27, 23, 0.58), rgba(43, 27, 23, 0.84));
 }
 
 /* The open spice rack */
@@ -296,7 +304,7 @@
 
 /* Upright */
 @media (max-width: 639px) and (orientation: portrait) {
-  .shelf-background, .world-strip-viewport { --floor-h: max(16.5%, 124px); --shelf-top: 114px; }
+  .shelf-background, .world-strip-viewport { --floor-h: max(16.5%, 124px); --floor-px: max(16.5vh, 124px); --shelf-top: 124px; --ceiling-h: 50px; }
   .nav-wrap { left: 6px; right: 6px; top: 5px; transform: none; }
   .nav-hanging { align-items: stretch; }
   .nav-item { flex: 1 1 auto; flex-direction: column; gap: 4px; padding: 8px 2px 9px; }
@@ -311,7 +319,7 @@
 
 /* Sideways: everything on one line, and arrows beside the shelf instead of below it */
 @media (max-height: 499px) {
-  .shelf-background, .world-strip-viewport { --floor-h: 58px; --shelf-top: 58px; }
+  .shelf-background, .world-strip-viewport { --floor-h: 58px; --floor-px: 58px; --shelf-top: 58px; --ceiling-h: 24px; }
   .nav-wrap { left: 66px; right: 66px; transform: none; }
   .nav-hanging { align-items: center; }
   .nav-sign { border-top: 0; border-radius: 0 0 6px 6px; }

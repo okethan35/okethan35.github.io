@@ -9,8 +9,8 @@
   --ink:      #2B1B17;
   --cream:    #FFF5E0;
   --paper:    #FBE9C6;
-  --butter:   #F3CB74;
-  --butter-lo:#E3AF52;
+  --butter:   #DDAA55;
+  --butter-lo:#BF8A40;
   --coral:    #F0544F;
   --deep:     #C2352B;
   --teal:     #1FA9A4;
@@ -20,6 +20,8 @@
 
   --shade:       rgba(92, 38, 14, 0.30);
   --shade-soft:  rgba(92, 38, 14, 0.16);
+  --shade-deep:  rgba(70, 28, 10, 0.50);
+  --awning:      var(--deep);
   --trim:        rgba(194, 53, 43, 0.55); /* the gingham; each aisle has its own */
 
   /* Painted wood */
@@ -30,6 +32,8 @@
   --wood-shadow: #B98A50;
 
   --floor-h: 16.5%;
+  --floor-px: 16.5vh;   /* the same, where % means something else */
+  --ceiling-h: 74px;
   --shelf-top: 140px;
 }
 
@@ -83,28 +87,38 @@
   border-top: 4px solid var(--paper);
 }
 
-/* Striped awning along the top, with a scalloped edge */
-.room-awning {
-  --stripe: 64px;
+/* The ceiling is the floor's trick upside down. Both point at the same spot in the
+   distance, at eye level, which is what makes them one room. The floor's spot is 322px
+   above its back edge, and the ceiling's origin is set to match in any window. */
+.room-ceiling {
   position: absolute;
   top: 0;
   left: 0;
   right: 0;
-  height: 76px;
-  background: repeating-linear-gradient(90deg, var(--deep) 0 var(--stripe), var(--cream) var(--stripe) calc(2 * var(--stripe)));
-  mask:
-    linear-gradient(#000 0 0) top / 100% 46px no-repeat,
-    radial-gradient(circle at 50% 0, #000 30px, transparent 31px) 0 45px / var(--stripe) 31px repeat-x;
-  filter: brightness(0.98);
+  height: var(--ceiling-h);
+  border-bottom: 3px solid var(--ink);
+  box-shadow: 0 6px 0 var(--cream), 0 8px 0 var(--wood-edge), 0 16px 14px var(--shade); /* trim on the wall */
+  overflow: hidden;
+  perspective: 420px;
+  perspective-origin: 50% calc(100vh - var(--floor-px) - 584px);
+  background: #F4DDB2;
+  pointer-events: none;
 }
-.room-awning::after {
-  content: '';
+.room-ceiling-tiles {
   position: absolute;
-  inset: 0 0 auto;
-  height: 46px;
-  background: linear-gradient(to bottom, var(--shade), transparent 85%);
+  bottom: 0;
+  left: -496px; /* one lamp extra on each side, see placeStore */
+  right: -496px;
+  height: 900px;
+  transform-origin: 50% 100%;
+  background:
+    /* a long lamp, with its glow on the panels beside it */
+    linear-gradient(90deg, transparent 196px, var(--ink) 196px 200px, #FFFDF4 200px 296px, var(--ink) 296px 300px, transparent 300px) 50% 0 / 496px 100%,
+    linear-gradient(90deg, transparent 60px, rgba(255, 250, 225, 0.9) 196px 300px, transparent 436px) 50% 0 / 496px 100%,
+    linear-gradient(#D9B67E 4px, transparent 4px) 50% 100% / 124px 186px,
+    linear-gradient(90deg, #D9B67E 4px, transparent 4px) 50% 100% / 124px 186px,
+    #F1DDB4;
 }
-
 /* The floor stays put and only its tiles slide (see GroceryStore3D), or the
    perspective would skew toward the outer aisles. */
 .room-floor {
@@ -122,11 +136,11 @@
 .room-floor-tiles {
   position: absolute;
   top: 0;
-  left: -124px; /* one tile extra on each side, see placeStore */
-  right: -124px;
+  left: -248px; /* one repeat extra on each side, see placeStore */
+  right: -248px;
   height: 900px;
   transform-origin: 50% 0;
-  background: repeating-conic-gradient(var(--teal) 0 25%, var(--cream) 0 50%) 50% 0 / 124px 124px;
+  background: repeating-conic-gradient(var(--teal) 0 25%, var(--cream) 0 50%) 50% 0 / 248px 248px;
 }
 .room-floor::after {
   content: '';
@@ -242,18 +256,46 @@
   border-bottom: 2px solid var(--ink);
   z-index: 3;
 }
+
+/* An awning in front of the shelves. Its stripes come out even, so they run on across
+   the cabinets beside it. */
+.shelf-awning {
+  --stripe: calc(100% / 18);
+  --scallop: 20px;
+  position: absolute;
+  top: -38px;
+  left: 0;
+  right: 0;
+  height: 62px;
+  z-index: 12;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 0 var(--ink)) drop-shadow(5px 9px 5px var(--shade));
+}
+.shelf-awning::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.22), transparent 30%, rgba(60, 26, 12, 0.14) 66%, transparent 67%),
+    repeating-linear-gradient(90deg, var(--awning) 0 var(--stripe), var(--cream) var(--stripe) calc(2 * var(--stripe)));
+  border-top: 3px solid var(--ink);
+  mask:
+    linear-gradient(#000 0 0) top / 100% calc(100% - var(--scallop) + 1px) no-repeat,
+    radial-gradient(ellipse 50% 100% at 50% 0, #000 97%, transparent) 0 100% / var(--stripe) var(--scallop) repeat-x;
+}
 .shelf-top-beam::after {
   content: '';
   position: absolute;
   top: calc(100% + 2px);
   left: var(--side-panel);
   right: var(--side-panel);
-  height: 34px;
-  background: linear-gradient(to bottom, var(--shade), transparent);
+  height: 70px;
+  background: linear-gradient(to bottom, var(--shade-deep), transparent);
 }
 
-/* A plank seen slightly from above: ::before is the surface things stand on, the
-   element itself is its front edge, and ::after is the shadow it casts below. */
+/* ::before is the surface things stand on, the element itself is its front edge, and
+   ::after is the shadow it casts below. The lower a plank is under eye level, the more
+   of its top you see. */
 .shelf-plank {
   position: absolute;
   left: var(--side-panel);
@@ -270,7 +312,7 @@
   bottom: calc(100% + 2px);
   left: 0;
   right: 0;
-  height: 15px;
+  height: var(--top, 15px);
   background: linear-gradient(to bottom, var(--wood-shadow), var(--wood2));
 }
 .shelf-plank::after {
@@ -279,8 +321,8 @@
   top: calc(100% + 2px);
   left: 0;
   right: 0;
-  height: 38px;
-  background: linear-gradient(to bottom, var(--shade), var(--shade-soft) 45%, transparent);
+  height: 64px;
+  background: linear-gradient(to bottom, var(--shade-deep), var(--shade-soft) 50%, transparent);
   pointer-events: none;
 }
 .shelf-plank-bottom::after {
@@ -323,8 +365,8 @@
 /* The next one in line, further into the shelf */
 .shelf-stock-item .shelf-stock-behind {
   position: absolute;
-  bottom: 9px;
-  transform: translateX(var(--slide)) scale(0.96);
+  bottom: 13px;
+  transform: translateX(var(--slide)) scale(0.95);
   transform-origin: bottom center;
 }
 
@@ -391,6 +433,10 @@
   z-index: 0;
 }
 
+@media (max-height: 764px) {
+  .shelf-awning { height: 52px; }
+}
+
 /* ── Phones (src/utils/windowShape.js) ── */
 
 /* The tote stands on a shelf here. Its picture has 21px of air below the bag. */
@@ -407,9 +453,11 @@
 @media (max-width: 639px) and (orientation: portrait) {
   .shelf-unit,
   .shelf-neighbor { --shelf-width: 94vw; --side-panel: 16px; }
+  .shelf-awning { --stripe: calc(100% / 10); --scallop: 14px; top: -30px; height: 44px; }
   .shelf-tag { padding: 0 6px; font-size: clamp(8px, 2.3vw, 10px); letter-spacing: 0.02em; }
 }
 @media (max-height: 499px) {
   .shelf-unit,
   .shelf-neighbor { --shelf-width: min(1140px, 100vw - 132px); }
+  .shelf-awning { --scallop: 10px; top: -28px; height: 32px; }
 }

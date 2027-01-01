@@ -70,10 +70,10 @@ export default function ShelfCaptureApp() {
       >
         <ambientLight intensity={0.7} />
         <hemisphereLight color="#ffe0b0" groundColor="#3a2010" intensity={0.6} />
-        <directionalLight position={[5, 5, 5]} intensity={0.8} />
-        <directionalLight position={[-5, 3, -5]} intensity={0.3} />
+        <directionalLight position={[-5, 5, 5]} intensity={0.8} />
+        <directionalLight position={[5, 3, -5]} intensity={0.3} />
         <directionalLight position={[0, 8, 0]} intensity={0.2} />
-        <pointLight position={[3, 3, 3]} intensity={0.1} distance={15} />
+        <pointLight position={[-3, 3, 3]} intensity={0.1} distance={15} />
         <Suspense fallback={null}>
           <ShelfModel
             modelPath={params.get('modelPath')}
