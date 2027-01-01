@@ -1,691 +1,558 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Canvas, useThree } from '@react-three/fiber';
-import { Outlines, PerspectiveCamera, useGLTF } from '@react-three/drei';
+import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { Edges, useGLTF } from '@react-three/drei';
 import { gsap } from 'gsap';
 import * as THREE from 'three';
-import SpicePanel from '../SpicePanel';
-import { useEscape } from '../../utils/useEscape';
+import PickedSpice from '../PickedSpice';
+import { prefersReducedMotion } from '../../utils/deviceDetection';
 import { disposeUploads } from '../../utils/disposeUploads';
+import { createHeft, DEGREES_PER_PX, getFlickSpeed, PITCH_PER_PX } from '../../utils/heft';
+import { BOARD_BOTTOM, COLUMN, getRackView, JAR_HEIGHT, OPEN_RISE, SIDE } from '../../utils/rackView';
+import { usePickedSpice } from '../../utils/usePickedSpice';
 import { isTouchScreen } from '../../utils/windowShape';
 
 /**
- * SpiceRack3D — the Ingredients aisle "spice rack" focus view.
+ * The spice rack, out of its shelf. On the shelf it is a small stepped rack (a photo of this
+ * same model, see RackCaptureApp). Opened, it comes forward and its steps rise into three
+ * straight shelves, so every label can be read. A jar can be taken out, turned around like
+ * any other product, and put back.
  *
- * The Ingredients aisle has ONE focusable product (`kind: 'spice-rack'`). On the
- * shelf it renders as a single jar. Clicking it focuses into THIS full-screen
- * overlay, which renders every jar in ONE shared WebGL canvas (browsers cap
- * WebGL contexts — one canvas, many per-mesh interactions).
- *
- * Presentation: the jars sit CLUMPED together and TILTED back so the camera
- * looks down onto their lids. Hovering a jar lifts it — translating along the
- * jar's own (tilted) up-axis so it rises within the plane it is angled in,
- * keeping its lean — and scales it up, popping it out of the clump.
- *
- * Geometry comes entirely from the GLBs the author provides: each jar uses
- * `spice.modelPath` (per-jar GLB) when present, else the shared
- * `jarAssets.jarModel`. The models are rendered FAITHFULLY — materials are only
- * cloned (so per-jar hover-dim opacity is isolated), never restyled. Nothing is
- * generated procedurally here.
- *
- * Hard constraints honored (see docs/ARCHITECTURE.md):
- *  - No drei `Environment` preset (ANGLE/DirectX HLSL X4008 → context loss).
- *  - One shared canvas, frameloop="demand" + preserveDrawingBuffer.
+ * All jars share one canvas, since browsers limit how many there can be, and one model.
+ * It only draws pictures: real buttons over the jars take the pointer and the keyboard.
+ * No drei `Environment` (see docs/ARCHITECTURE.md).
  */
 
-const JAR_TARGET_HEIGHT = 1.2; // world units every jar is normalized to
-const START_TIMEOUT_MS = 4000;  // no canvas by then: show the flat rack
+const START_TIMEOUT_MS = 4000; // no canvas by then: show the flat rack
+const CLICK_SLOP_PX = 6;
+const PHOTO_WIDTH = 0.9;       // the rack's part of its shelf photo; the rest is shadow
 
-// ── Layout / tilt tuning (model-independent so 15 varied GLBs slot in).
-// A TIERED rack: rows step up and back, and each jar leans toward the camera by
-// REST_TILT, cradled in a slot on its tier.
-const NOMINAL_JAR_WIDTH = JAR_TARGET_HEIGHT * 0.5;
-const COL_SPACING = NOMINAL_JAR_WIDTH * 1.2;  // slot pitch across (x)
-const TIER_DEPTH = NOMINAL_JAR_WIDTH * 1.35;  // each tier steps back (z)
-const TIER_RISE = JAR_TARGET_HEIGHT * 0.46;   // each tier steps up (y)
-const SLOT_WALL_H = 0.34;  // height of the divider walls that cradle each jar
-const REST_TILT = -0.46; // radians; lid tips toward camera (-z). Flip sign if lids face away.
-const CONTENT_Y_OFFSET = -0.85; // shift the whole rack + jars down in the frame
-const CAMERA_PULLBACK = 1.1;    // push the rack slightly farther from the camera
+// The steps as they are on the shelf
+const STEP_RISE = 0.13;
+const STEP_DEPTH = 0.81;
+const STEP_TILT = -0.06;
+const SHELF_DEPTH = 0.68;
 
-// Cartoon styling — flat toon shading + bold ink outlines, retro portfolio palette.
-const RACK_FILL = '#F3DDB0';      // cream paint, like the shelves
-const RACK_FILL_DARK = '#C4894A'; // bare wood: sides, backs and dividers
-const RACK_BOARD = '#C9322B';     // the sign board on the front
+const PAINT = '#F3DDB0';  // cream, like the store's shelves
+const WOOD = '#C4894A';   // sides and backs
+const BOARD = '#C9322B';  // the sign board
+const INK = '#2B1B17';
+const SCRIM = '#1C0A04';
 const SIGN = { height: 0.2, width: 2 };
-const RACK_INK = '#2B1B17';       // outline ink (matches portfolio text ink)
-const RACK_OUTLINE = 0.024;       // outline thickness (world units)
 
-// Preload the shared jar geometry alongside the other shelf models.
-useGLTF.preload('/models/spice_jar.glb');
+const JAR_REST = { front: -7, back: -4, pitch: 4 };
 
-// Per-spice label / lid art is loaded on demand and cached. flipY:false matches
-// the glTF UV convention (the template's baked textures load that way), so the
-// swapped-in PNGs keep the same orientation. `onReady` lets the demand canvas
-// redraw once a texture finishes decoding.
-const _texLoader = new THREE.TextureLoader();
-const _texCache = new Map();
+const lerp = THREE.MathUtils.lerp;
+const pace = () => (prefersReducedMotion() ? 0 : 1);
+
+// flipY: false matches how the jar model's own textures are laid out. `onReady` lets the
+// canvas redraw once a picture has loaded.
+const loader = new THREE.TextureLoader();
+const textures = new Map();
 function getTexture(path, onReady) {
-  let entry = _texCache.get(path);
+  let entry = textures.get(path);
   if (!entry) {
-    entry = { tex: null, loaded: false, cbs: [] };
-    entry.tex = _texLoader.load(path, () => {
-      entry.loaded = true;
-      entry.cbs.splice(0).forEach((cb) => cb());
+    entry = { isLoaded: false, waiting: [] };
+    entry.texture = loader.load(path, () => {
+      entry.isLoaded = true;
+      entry.waiting.splice(0).forEach((callback) => callback());
     });
-    entry.tex.flipY = false;
-    entry.tex.colorSpace = THREE.SRGBColorSpace;
-    entry.tex.anisotropy = 8;
-    _texCache.set(path, entry);
+    Object.assign(entry.texture, { flipY: false, colorSpace: THREE.SRGBColorSpace, anisotropy: 8 });
+    textures.set(path, entry);
   }
-  if (onReady) {
-    if (entry.loaded) onReady();
-    else entry.cbs.push(onReady);
+  if (onReady && !entry.isLoaded) entry.waiting.push(onReady);
+  return entry.texture;
+}
+
+/** Download everything ahead of time, so opening the rack doesn't wait. No WebGL work. */
+// eslint-disable-next-line react-refresh/only-export-components -- shares the texture cache
+export function preloadSpiceRackAssets({ jarAssets, spices }) {
+  useGLTF.preload(jarAssets.jarModel);
+  getTexture(jarAssets.sign);
+  spices.forEach((spice) => [spice.labelTexture, spice.lidTexture].forEach((path) => getTexture(path)));
+}
+
+/** One jar in its own color, from the shared model. Materials are its own; shapes are shared. */
+function buildJar(model, spice, redraw) {
+  const jar = model.clone(true);
+  const parts = {};
+  jar.traverse((o) => {
+    if (!o.isMesh) return;
+    parts[o.name] = o;
+    o.material = o.material.clone();
+  });
+  const { Glass, Lid, Label, LidTop, Contents } = parts;
+  Contents.visible = false; // the jar is a solid color, like the cans around it
+  Glass.material.color.set(spice.color);
+  Object.assign(Glass.material, { transparent: false, opacity: 1, depthWrite: true, roughness: 0.55 });
+  Lid.material.color.set(spice.color).multiplyScalar(0.5); // darker, so it reads as a lid
+  Label.material.map = getTexture(spice.labelTexture, redraw);
+  LidTop.material.map = getTexture(spice.lidTexture, redraw);
+  if (spice.backTexture) { // the same label again, on the other side
+    const back = Label.clone();
+    back.material = Label.material.clone();
+    back.material.map = getTexture(spice.backTexture, redraw);
+    const turned = new THREE.Group();
+    turned.rotation.y = Math.PI;
+    turned.add(back);
+    jar.add(turned);
   }
-  return entry.tex;
+  return jar;
 }
 
-// Warm the jar GLB + every label/lid texture ahead of time so opening the focus
-// view doesn't pay the fetch/decode cost on click. Safe to call while idle — it
-// only fetches/decodes (no WebGL work) and populates the shared caches.
-// eslint-disable-next-line react-refresh/only-export-components -- preload helper is colocated with its texture cache
-export function preloadSpiceRackAssets(product) {
-  if (!product) return;
-  if (product.jarAssets?.jarModel) useGLTF.preload(product.jarAssets.jarModel);
-  (product.spices || []).forEach((s) => {
-    if (s.labelTexture) getTexture(s.labelTexture);
-    if (s.lidTexture) getTexture(s.lidTexture);
-  });
-  if (product.jarAssets?.sign) getTexture(product.jarAssets.sign);
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Clone a jar from the provided GLB. Geometry + materials are kept exactly as
-// authored; materials are merely cloned so each jar's hover-dim opacity tween is
-// independent of its siblings (which share the same source model).
-// ─────────────────────────────────────────────────────────────────────────────
-function buildJar(baseScene, spice) {
-  const root = baseScene.clone(true);
-  root.traverse((o) => {
-    if (!o.isMesh || !o.material) return;
-    o.material = Array.isArray(o.material)
-      ? o.material.map((m) => m.clone())
-      : o.material.clone();
-    // The visible jar moves on hover; a stationary proxy mesh owns pointer
-    // events instead, so disable raycasting on the model to avoid hover
-    // oscillation (jar lifts out from under the cursor → out → drop → over …).
-    o.raycast = () => null;
-    // A solid jar in a store color. Clear glass only showed a jumble of labels behind it.
-    if (o.name === 'Contents') o.visible = false;
-    if (o.name === 'Glass' || o.name === 'Lid') o.material.color.set(spice.color);
-    if (o.name === 'Lid') o.material.color.multiplyScalar(0.5); // a darker cap, so it reads as a lid
-    if (o.name === 'Glass') Object.assign(o.material, { transparent: false, opacity: 1, depthWrite: true, roughness: 0.55 });
-
-    // Render the lid lit + matte like the front label (which reads correctly),
-    // so it keeps real shading. The washout it had came from the lights, not the
-    // material — the up-facing cap got too much warm hemisphere + key fill, which
-    // is toned down in the Scene lighting below.
-    if (o.name === 'Lid' || o.name === 'LidTop') {
-      const matte = (m) => {
-        m.toneMapped = true;
-        if (m.roughness !== undefined) m.roughness = 0.5; // mirror the label material
-        if (m.metalness !== undefined) m.metalness = 0;
-        if (m.emissive) m.emissive.set('#000000');
-        m.emissiveMap = null;
-        m.needsUpdate = true;
-      };
-      if (Array.isArray(o.material)) o.material.forEach(matte);
-      else matte(o.material);
-    }
-  });
-  return root;
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// One jar — placement group → constant tilt group → lift group (rises along the
-// tilted up-axis) → normalize/offset → the provided model.
-// ─────────────────────────────────────────────────────────────────────────────
-function Jar({
-  baseScene,
-  spice,
-  position,
-  tilt,
-  offset,
-  normScale,
-  dims,
-  interaction,
-  raised,
-  dimmed,
-  onOver,
-  onOut,
-  onMoveClient,
-  onSelect,
-}) {
-  const liftRef = useRef(null);
+/**
+ * A jar in its slot, or held up if there is a `target`. `turnRef` is set while it is held.
+ * It moves without React renders: `out` runs from 0 (in its slot) to 1 (held up).
+ */
+function Jar({ model, fit, spice, slot, isRaised, target, angle = 0, turnRef }) {
   const { invalidate } = useThree();
+  const placeRef = useRef(null);
+  const poseRef = useRef(null);
+  const [heft] = useState(() => createHeft(JAR_REST));
+  const stateRef = useRef({ out: 0, raise: 0, isMoving: false, target: null });
+  const jar = useMemo(() => buildJar(model, spice, invalidate), [model, spice, invalidate]);
 
-  const object = useMemo(() => buildJar(baseScene, spice), [baseScene, spice]);
-
-  const materials = useMemo(() => {
-    const list = [];
-    object.traverse((o) => {
-      if (o.isMesh && o.material) {
-        o.material.userData.baseOpacity = o.material.transparent ? o.material.opacity : 1;
-        o.material.userData.baseTransparent = o.material.transparent;
-        list.push(o.material);
-      }
-    });
-    return list;
-  }, [object]);
-
-  // Hover: rise + scale. The lift group lives INSIDE the tilt group, so a local
-  // +y translation moves the jar along its angled up-axis (within the plane it
-  // is tilted in), not straight up — the lean is preserved as it pops out.
-  useEffect(() => {
-    if (!liftRef.current) return undefined;
-    const onUpdate = () => invalidate();
-    const dur = interaction.hoverRaiseDuration ?? 0.4;
-    const posTween = gsap.to(liftRef.current.position, {
-      y: raised ? interaction.hoverRaiseY ?? 0.6 : 0,
-      duration: dur,
-      ease: 'power2.out',
-      onUpdate,
-    });
-    const s = raised ? interaction.hoverScale ?? 1.08 : 1;
-    const scaleTween = gsap.to(liftRef.current.scale, {
-      x: s,
-      y: s,
-      z: s,
-      duration: dur,
-      ease: 'power2.out',
-      onUpdate,
-    });
-    return () => {
-      posTween.kill();
-      scaleTween.kill();
-    };
-  }, [raised, interaction, invalidate]);
-
-  // Dim non-hovered jars. Only force `transparent` while actually dimming, and
-  // restore the material's authored transparency once back to full opacity —
-  // otherwise opaque meshes stay in the transparency pass and pop during motion.
-  useEffect(() => {
-    const onUpdate = () => invalidate();
-    const target = dimmed ? interaction.dimOthers ?? 0.4 : 1;
-    const tweens = materials.map((m) => {
-      if (dimmed) m.transparent = true;
-      return gsap.to(m, {
-        opacity: (m.userData.baseOpacity ?? 1) * target,
-        duration: interaction.hoverRaiseDuration ?? 0.4,
-        ease: 'power2.out',
-        onUpdate,
-        onComplete: () => {
-          if (!dimmed) {
-            m.transparent = m.userData.baseTransparent ?? false;
-            m.needsUpdate = true;
-            invalidate();
-          }
-        },
-      });
-    });
-    return () => tweens.forEach((t) => t.kill());
-  }, [dimmed, materials, interaction, invalidate]);
-
-  // Swap this spice's label + lid art onto the template geometry (by mesh name).
-  useEffect(() => {
-    const applyMap = (meshName, path) => {
-      if (!path) return;
-      const tex = getTexture(path, () => invalidate());
-      object.traverse((o) => {
-        if (!o.isMesh || o.name !== meshName || !o.material) return;
-        const set = (m) => {
-          m.map = tex;
-          if (m.color) m.color.set('#ffffff');
-          m.needsUpdate = true;
-        };
-        if (Array.isArray(o.material)) o.material.forEach(set);
-        else set(o.material);
-      });
-    };
-    applyMap('Label', spice.labelTexture);
-    applyMap('LidTop', spice.lidTexture);
+  const place = useCallback(() => {
+    const { out, raise, target: aim } = stateRef.current;
+    const from = [slot[0], slot[1] + JAR_HEIGHT / 2 + raise * 0.13, slot[2] - raise * 0.1];
+    const to = aim ? aim.position : from;
+    placeRef.current.position.set(
+      lerp(from[0], to[0], out),
+      lerp(from[1], to[1], out) + Math.sin(Math.PI * out) * 0.2,
+      lerp(from[2], to[2], out),
+    );
+    placeRef.current.scale.setScalar(lerp(1 + raise * 0.05, aim?.scale ?? 1, out));
+    // We look from behind the scene's back, so tipping and leaning are mirrored
+    const { yaw, pitch, roll } = heft.pose();
+    poseRef.current.rotation.set(...[-pitch, yaw, -roll].map(THREE.MathUtils.degToRad));
     invalidate();
-  }, [object, spice.labelTexture, spice.lidTexture, invalidate]);
+  }, [slot, heft, invalidate]);
 
-  // Stationary hit box around the jar at rest. It owns pointer events, so hover stays
-  // stable as the visible jar lifts away from the cursor. Keep it no taller than the
-  // jar: a taller box covers the jar behind and opens the wrong one.
-  const proxyW = Math.max(dims.width, 0.25);
-  const proxyD = Math.max(dims.depth, 0.25);
+  const spin = useCallback(() => {
+    if (!stateRef.current.isMoving) stateRef.current.isMoving = 'starting';
+    invalidate();
+  }, [invalidate]);
+
+  useFrame((_, seconds) => {
+    if (!stateRef.current.isMoving) return;
+    stateRef.current.isMoving = heft.step(stateRef.current.isMoving === 'starting' ? 1 / 60 : seconds);
+    place();
+  });
+
+  useLayoutEffect(place, [place]);
+
+  // The canvas can go while a jar is still moving, such as when 3D is lost
+  useEffect(() => {
+    const state = stateRef.current;
+    return () => gsap.killTweensOf(state);
+  }, []);
+
+  useEffect(() => {
+    gsap.to(stateRef.current, { raise: isRaised ? 1 : 0, duration: 0.25 * pace(), ease: 'power2.out', overwrite: 'auto', onUpdate: place });
+  }, [isRaised, place]);
+
+  const isOut = Boolean(target);
+  useEffect(() => {
+    if (target) stateRef.current.target = target;
+    if (!stateRef.current.target) return;
+    gsap.to(stateRef.current, { out: isOut ? 1 : 0, duration: 0.6 * pace(), ease: 'power2.inOut', overwrite: 'auto', onUpdate: place });
+    if (!isOut) heft.goHome();
+    spin();
+  }, [isOut, target, heft, place, spin]);
+
+  useEffect(() => {
+    if (!isOut) return;
+    if (prefersReducedMotion()) {
+      heft.place(angle);
+      place();
+    } else {
+      heft.turnTo(angle);
+      spin();
+    }
+  }, [isOut, angle, heft, place, spin]);
+
+  useEffect(() => {
+    if (!isOut) return undefined;
+    const isCalm = prefersReducedMotion();
+    turnRef.current = {
+      grab: () => heft.grab(),
+      hold: (yaw, pitch) => {
+        if (isCalm) heft.place(yaw);
+        else heft.hold(yaw, pitch);
+        spin();
+      },
+      release: (speed) => {
+        const stop = isCalm ? heft.pose().yaw : heft.release(speed);
+        spin();
+        return stop;
+      },
+      lookAt: (x, y) => {
+        if (isCalm) return;
+        heft.lookAt(x, y);
+        spin();
+      },
+    };
+    return () => { turnRef.current = null; };
+  }, [isOut, heft, spin, turnRef]);
 
   return (
-    <group position={position}>
-      {/* lean toward the camera — pivots at the jar base (y=0 after normalize) */}
-      <group rotation={[tilt, 0, 0]}>
-        <mesh
-          position={[0, JAR_TARGET_HEIGHT / 2, 0]}
-          onPointerOver={(e) => {
-            e.stopPropagation();
-            onOver(spice.id);
-          }}
-          onPointerOut={(e) => {
-            e.stopPropagation();
-            onOut(spice.id);
-          }}
-          onPointerMove={(e) => {
-            e.stopPropagation();
-            onMoveClient(e.nativeEvent.clientX, e.nativeEvent.clientY);
-          }}
-          onClick={(e) => {
-            e.stopPropagation();
-            onSelect(spice);
-          }}
-        >
-          <boxGeometry args={[proxyW, JAR_TARGET_HEIGHT, proxyD]} />
-          <meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false} />
-        </mesh>
-
-        {/* lift group: local +y == the tilted up-axis (jar rises out of its slot) */}
-        <group ref={liftRef}>
-          <group scale={normScale}>
-            <group position={[-offset.x, -offset.y, -offset.z]}>
-              <primitive object={object} />
-            </group>
-          </group>
+    <group ref={placeRef}>
+      <group ref={poseRef}>
+        <group position={[0, -JAR_HEIGHT / 2, 0]} scale={fit.scale}>
+          <primitive object={jar} position={fit.offset} />
         </group>
       </group>
     </group>
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// JarGroup — one shared GLB → many jars. Computes size/offset from its own model
-// so each of the (eventually 15) different spice GLBs is normalized independently.
-// ─────────────────────────────────────────────────────────────────────────────
-function JarGroup({
-  modelPath,
-  spices,
-  positions,
-  tilt,
-  interaction,
-  hoveredId,
-  selectedId,
-  onOver,
-  onOut,
-  onMoveClient,
-  onSelect,
-}) {
-  const { scene } = useGLTF(modelPath);
-
-  // Models and textures stay cached; free this canvas's GPU copies when it closes.
-  useEffect(() => () => {
-    disposeUploads(scene);
-    _texCache.forEach(({ tex }) => tex.dispose());
-  }, [scene]);
-
-  const { offset, normScale, dims } = useMemo(() => {
-    const box = new THREE.Box3().setFromObject(scene);
-    const center = box.getCenter(new THREE.Vector3());
-    const sizeV = box.getSize(new THREE.Vector3());
-    const ns = JAR_TARGET_HEIGHT / (sizeV.y || 1);
-    return {
-      offset: { x: center.x, y: box.min.y, z: center.z },
-      normScale: ns,
-      dims: { width: sizeV.x * ns, depth: sizeV.z * ns },
-    };
-  }, [scene]);
-
+function Wood({ args, color = PAINT, ...props }) {
   return (
-    <>
-      {spices.map((spice) => (
-        <Jar
-          key={spice.id}
-          baseScene={scene}
-          spice={spice}
-          position={positions[spice.id]}
-          tilt={tilt}
-          offset={offset}
-          normScale={normScale}
-          dims={dims}
-          interaction={interaction}
-          raised={hoveredId === spice.id || selectedId === spice.id}
-          dimmed={Boolean(hoveredId) && hoveredId !== spice.id}
-          onOver={onOver}
-          onOut={onOut}
-          onMoveClient={onMoveClient}
-          onSelect={onSelect}
-        />
-      ))}
-    </>
-  );
-}
-
-function CameraRig({ dist, elevation, view }) {
-  const camRef = useRef(null);
-  useLayoutEffect(() => {
-    if (camRef.current) camRef.current.lookAt(0, 0, 0);
-  }, [dist, elevation]);
-  // Camera on the -z side and slightly elevated so it looks down onto the lids.
-  return <PerspectiveCamera ref={camRef} makeDefault position={view?.position ?? [0, elevation, -dist]} fov={view?.fov ?? 45} near={view?.near ?? 0.1} />;
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// A single cartoon-styled wood box: flat toon shading + optional ink outline.
-// Outline is opt-out so internal pieces (slot dividers) don't add busy crossing
-// lines where they intersect the treads.
-function RackBox({ args, position, rotation, color, outline = true }) {
-  return (
-    <mesh position={position} rotation={rotation}>
+    <mesh {...props}>
       <boxGeometry args={args} />
       <meshToonMaterial color={color} />
-      {outline && <Outlines thickness={RACK_OUTLINE} color={RACK_INK} />}
+      <Edges color={INK} lineWidth={1.6} />
     </mesh>
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// SpiceRack — a TIERED, cartoon-styled wooden rack. Each row is a step (tread)
-// that rises and recedes; between the jars on a tread sit tilted divider fins
-// that form angled slots cradling the leaning jars. Plus a back riser per step,
-// a front lip, and two side cheeks. The rack is the only procedural geometry —
-// the jars are always the provided GLB.
-// ─────────────────────────────────────────────────────────────────────────────
-function SpiceRack({ rowYs, rowZs, cols, tilt, rise, spacing, board = RACK_BOARD, sign }) {
+/**
+ * The rack and its jars. `openRef` gets a function that sets how far it is unfolded, from 0
+ * (steps, as on the shelf) to 1 (straight shelves). `baseY` is the lowest shelf when open.
+ */
+export function Rack({ spices, jarAssets, baseY = 0, openRef, startsAt = 0, raisedId, pickedId, target, angle, turnRef }) {
   const { invalidate } = useThree();
-  const signMap = useMemo(() => sign && getTexture(sign, () => invalidate()), [sign, invalidate]);
-  const rows = rowYs.length;
-  const ov = NOMINAL_JAR_WIDTH * 0.45; // overhang past the outermost slots
-  const treadT = 0.12;
-  const gridW = cols * spacing;
-  const w = gridW + ov * 2;
-  const xs = Array.from({ length: cols + 1 }, (_, i) => (i - cols / 2) * spacing);
-  const totalDepth = rowZs[rows - 1] - rowZs[0] + TIER_DEPTH + ov;
-  const centerZ = (rowZs[0] + rowZs[rows - 1]) / 2;
-  const sideBottom = rowYs[0] - 0.4;
-  const sideTop = rowYs[rows - 1] + 0.5;
+  const { scene: model } = useGLTF(jarAssets.jarModel);
+  const signMap = useMemo(() => jarAssets.sign && getTexture(jarAssets.sign, invalidate), [jarAssets.sign, invalidate]);
+  const rackRef = useRef(null);
+  const tierRefs = useRef([]);
+  const backRefs = useRef([]);
+  const sideRefs = useRef([]);
 
+  const columns = Math.max(...spices.map((s) => s.rackSlot.col)) + 1;
+  const rows = Math.max(...spices.map((s) => s.rackSlot.row)) + 1;
+  const width = columns * COLUMN + 2 * SIDE;
+
+  // The model and pictures stay cached; free this canvas's copies of them on the graphics card.
+  useEffect(() => () => {
+    disposeUploads(model);
+    textures.forEach(({ texture }) => texture.dispose());
+  }, [model]);
+
+  const fit = useMemo(() => {
+    const box = new THREE.Box3().setFromObject(model);
+    const center = box.getCenter(new THREE.Vector3());
+    return { scale: JAR_HEIGHT / box.getSize(new THREE.Vector3()).y, offset: [-center.x, -box.min.y, -center.z] };
+  }, [model]);
+  const slots = useMemo(() => Object.fromEntries(spices.map(({ id, rackSlot }) => [id, [((columns - 1) / 2 - rackSlot.col) * COLUMN, 0, 0]])), [spices, columns]);
+
+  // A held jar belongs to its shelf, so its target counts from there
+  const localTarget = useMemo(() => {
+    const row = spices.find((s) => s.id === pickedId)?.rackSlot.row;
+    if (row === undefined || !target) return null;
+    const { x, y, z } = target.position;
+    return { scale: target.scale, position: [x, y - baseY - row * OPEN_RISE, z] };
+  }, [spices, pickedId, target, baseY]);
+
+  const unfold = useCallback((open) => {
+    const rise = lerp(STEP_RISE, OPEN_RISE, open);
+    const step = lerp(STEP_DEPTH, 0, open);
+    rackRef.current.position.y = lerp(-0.45, baseY, open);
+    tierRefs.current.forEach((tier, row) => {
+      tier.position.set(0, row * rise, (row - (rows - 1) / 2) * step);
+      tier.rotation.x = lerp(STEP_TILT, 0, open);
+    });
+    backRefs.current.forEach((back, row) => {
+      const height = row < rows - 1 ? rise : lerp(0.28, 0.95, open);
+      back.scale.y = height;
+      back.position.y = height / 2;
+    });
+    const top = (rows - 1) * rise + lerp(0.5, 0.95, open);
+    sideRefs.current.forEach((side) => {
+      side.scale.set(1, top - BOARD_BOTTOM, SHELF_DEPTH + 0.1 + (rows - 1) * step);
+      side.position.y = (top + BOARD_BOTTOM) / 2;
+    });
+    invalidate();
+  }, [baseY, rows, invalidate]);
+
+  useLayoutEffect(() => {
+    if (openRef) openRef.current = unfold;
+    unfold(startsAt);
+  }, [unfold, openRef, startsAt]);
+
+  const frontZ = -SHELF_DEPTH / 2;
   return (
-    <group>
-      {rowYs.map((y, r) => {
-        const riserH = r < rows - 1 ? rise + 0.05 : 0.28;
-        return (
-          <group key={r}>
-            {/* tread — the jars on this row rest here */}
-            <RackBox args={[w, treadT, TIER_DEPTH]} position={[0, y - treadT / 2, rowZs[r]]} color={RACK_FILL} />
-
-            {/* tilted slot dividers between columns (lean with the jars). No
-                outline so they don't add busy crossing lines on the tread. */}
-            {xs.map((x, i) => (
-              <group key={i} position={[x, y, rowZs[r]]} rotation={[tilt, 0, 0]}>
-                <RackBox
-                  args={[0.05, SLOT_WALL_H, TIER_DEPTH * 0.9]}
-                  position={[0, SLOT_WALL_H / 2, 0]}
-                  color={RACK_FILL_DARK}
-                  outline={false}
-                />
-              </group>
-            ))}
-
-            {/* back riser stepping up to the next tier */}
-            <RackBox args={[w, riserH, 0.08]} position={[0, y + riserH / 2, rowZs[r] + TIER_DEPTH / 2]} color={RACK_FILL_DARK} />
-          </group>
-        );
-      })}
-
-      {/* front lip on the front (lowest) tier */}
-      <RackBox args={[w, 0.12, 0.06]} position={[0, rowYs[0] + 0.02, rowZs[0] - TIER_DEPTH / 2]} color={RACK_FILL} />
-
-      {/* sign board below it */}
-      <RackBox args={[w, 0.32, 0.08]} position={[0, rowYs[0] - 0.22, rowZs[0] - TIER_DEPTH / 2]} color={board} />
-      {signMap && (
-        // The texture is upside down, as the jars' model needs (flipY), so turn it back.
-        <mesh position={[0, rowYs[0] - 0.22, rowZs[0] - TIER_DEPTH / 2 - 0.05]} rotation={[0, Math.PI, 0]} scale={[1, -1, 1]}>
-          <planeGeometry args={[SIGN.width, SIGN.height]} />
-          <meshBasicMaterial map={signMap} transparent side={THREE.DoubleSide} toneMapped={false} />
-        </mesh>
-      )}
-
-      {/* side cheeks */}
-      {[-w / 2 + 0.04, w / 2 - 0.04].map((x, i) => (
-        <RackBox
-          key={i}
-          args={[0.1, sideTop - sideBottom, totalDepth]}
-          position={[x, (sideTop + sideBottom) / 2, centerZ]}
-          color={RACK_FILL_DARK}
-        />
+    <group ref={rackRef}>
+      {Array.from({ length: rows }, (_, row) => (
+        <group key={row} ref={(el) => { if (el) tierRefs.current[row] = el; }}>
+          <Wood args={[width, 0.1, SHELF_DEPTH]} position={[0, -0.05, 0]} />
+          <Wood args={[width, 0.14, 0.05]} position={[0, 0.02, frontZ]} />
+          <mesh ref={(el) => { if (el) backRefs.current[row] = el; }} position={[0, 0, SHELF_DEPTH / 2]}>
+            <boxGeometry args={[width, 1, 0.06]} />
+            <meshToonMaterial color={WOOD} />
+          </mesh>
+          {row === 0 && <Wood args={[width, 0.32, 0.07]} position={[0, -0.22, frontZ]} color={jarAssets.board ?? BOARD} />}
+          {row === 0 && signMap && (
+            // The picture is upside down, as the jars' model needs, so turn it back
+            <mesh position={[0, -0.22, frontZ - 0.045]} rotation={[0, Math.PI, 0]} scale={[1, -1, 1]}>
+              <planeGeometry args={[SIGN.width, SIGN.height]} />
+              <meshBasicMaterial map={signMap} transparent side={THREE.DoubleSide} toneMapped={false} />
+            </mesh>
+          )}
+          {spices.filter((spice) => spice.rackSlot.row === row).map((spice) => (
+            <Jar
+              key={spice.id}
+              model={model}
+              fit={fit}
+              spice={spice}
+              slot={slots[spice.id]}
+              isRaised={raisedId === spice.id}
+              target={pickedId === spice.id ? localTarget : null}
+              angle={pickedId === spice.id ? angle : 0}
+              turnRef={turnRef}
+            />
+          ))}
+        </group>
+      ))}
+      {[-1, 1].map((side, i) => (
+        <Wood key={side} args={[0.08, 1, 1]} position={[(side * width) / 2, 0, 0]} color={WOOD} ref={(el) => { if (el) sideRefs.current[i] = el; }} />
       ))}
     </group>
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Scene — layout + lights + jars (grouped by model), all in the one canvas.
-// ─────────────────────────────────────────────────────────────────────────────
-// `view` replaces the camera and the spacing for the shelf photo (RackCaptureApp).
-export function Scene({ spices, jarAssets, interaction, hoveredId, selectedId, onOver, onOut, onMoveClient, onSelect, view }) {
-  const { size } = useThree();
-  const { tilt = REST_TILT, rise = TIER_RISE, spacing = COL_SPACING } = view ?? {};
-
-  // Tiered layout: rows step up (y) and back (z); jars lean individually.
-  const layout = useMemo(() => {
-    const cols = Math.max(...spices.map((s) => s.rackSlot?.col ?? 0)) + 1;
-    const rows = Math.max(...spices.map((s) => s.rackSlot?.row ?? 0)) + 1;
-    const meanY = ((rows - 1) / 2) * rise;
-    const meanZ = ((rows - 1) / 2) * TIER_DEPTH;
-    const positions = {};
-    spices.forEach((s) => {
-      const col = s.rackSlot?.col ?? 0;
-      const row = s.rackSlot?.row ?? 0;
-      positions[s.id] = [
-        (col - (cols - 1) / 2) * spacing,
-        row * rise - meanY,
-        row * TIER_DEPTH - meanZ,
-      ];
-    });
-    const rowYs = [];
-    const rowZs = [];
-    for (let r = 0; r < rows; r += 1) {
-      rowYs.push(r * rise - meanY);
-      rowZs.push(r * TIER_DEPTH - meanZ);
-    }
-    return { positions, rowYs, rowZs, cols, rows };
-  }, [spices, rise, spacing]);
-
-  // Group spices by GLB so each distinct model loads once and normalizes itself.
-  const groups = useMemo(() => {
-    const map = {};
-    spices.forEach((s) => {
-      const path = s.modelPath || jarAssets.jarModel;
-      (map[path] = map[path] || []).push(s);
-    });
-    return map;
-  }, [spices, jarAssets.jarModel]);
-
-  // Frame the camera to the tiered assembly, pulled back a touch.
-  const { dist, elevation } = useMemo(() => {
-    const fov = 45;
-    const aspect = (size.width || 1) / (size.height || 1);
-    const t = Math.tan((fov * Math.PI) / 360);
-    const clusterH = (layout.rows - 1) * TIER_RISE + JAR_TARGET_HEIGHT + 0.4;
-    const clusterD = (layout.rows - 1) * TIER_DEPTH;
-    const worldW = layout.cols * COL_SPACING + 0.6;
-    const distV = clusterH / 2 / t;
-    const distH = worldW / 2 / aspect / t;
-    return {
-      dist: Math.max(distV, distH) * 1.12 + clusterD * 0.5 + 1.5 + CAMERA_PULLBACK,
-      elevation: clusterH * 0.2,
-    };
-  }, [layout, size]);
-
+/** Plain lights only, kept low from above so the lids aren't washed out. */
+export function RackLights() {
   return (
     <>
-      <CameraRig dist={dist} elevation={elevation} view={view} />
-
-      {/* Direct + ambient + hemisphere only — never an Environment preset.
-          Hemisphere is kept low + neutral and the top key is eased back so the
-          up-facing lids aren't washed out; the camera-side fill keeps the front
-          labels lit. */}
       <ambientLight intensity={0.8} />
       <hemisphereLight color="#ffffff" groundColor="#3a2010" intensity={0.28} />
       <directionalLight position={[0, 6, -6]} intensity={0.8} />
       <directionalLight position={[6, 5, -3]} intensity={0.4} />
       <directionalLight position={[-6, 3, -3]} intensity={0.3} />
-
-      {/* Drop the whole tiered rack + jars a little so they sit lower in frame. */}
-      <group position={[0, CONTENT_Y_OFFSET, 0]}>
-        <SpiceRack rowYs={layout.rowYs} rowZs={layout.rowZs} cols={layout.cols} tilt={tilt} rise={rise} spacing={spacing} board={jarAssets.board} sign={jarAssets.sign} />
-
-        {Object.entries(groups).map(([path, list]) => (
-          <JarGroup
-            key={path}
-            modelPath={path}
-            spices={list}
-            positions={layout.positions}
-            tilt={tilt}
-            interaction={interaction}
-            hoveredId={hoveredId}
-            selectedId={selectedId}
-            onOver={onOver}
-            onOut={onOut}
-            onMoveClient={onMoveClient}
-            onSelect={onSelect}
-          />
-        ))}
-      </group>
     </>
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// SpiceRackFocus — the full-screen overlay (canvas + hover modal + panel).
-// ─────────────────────────────────────────────────────────────────────────────
-export default function SpiceRackFocus({ product, onClose, onFailure }) {
-  const spices = product.spices || [];
-  const jarAssets = product.jarAssets || {};
-  const interaction = product.interaction || {};
+/** Uses the layout's camera, and says when the first picture is on the screen. */
+function Camera({ camera, onReady }) {
+  const { set, invalidate } = useThree();
+  const isReadyRef = useRef(false);
+  useLayoutEffect(() => {
+    set({ camera });
+    invalidate();
+  }, [camera, set, invalidate]);
+  useFrame(() => {
+    if (isReadyRef.current) return;
+    isReadyRef.current = true;
+    requestAnimationFrame(onReady);
+  });
+  return null;
+}
 
-  const [hoveredId, setHoveredId] = useState(null);
-  const [selected, setSelected] = useState(null);
-  const [cursor, setCursor] = useState(null); // null while a jar is picked by keyboard
-  const rootRef = useRef(null);
+/** Darkens the rack behind a held jar. */
+function Scrim({ isOn, position, quaternion, size }) {
+  const { invalidate } = useThree();
+  const ref = useRef(null);
+  useEffect(() => {
+    gsap.to(ref.current, { opacity: isOn ? 0.68 : 0, duration: 0.45 * pace(), overwrite: true, onUpdate: invalidate });
+  }, [isOn, invalidate]);
+  useEffect(() => {
+    const material = ref.current;
+    return () => gsap.killTweensOf(material);
+  }, []);
+  return (
+    <mesh position={position} quaternion={quaternion}>
+      <planeGeometry args={[size, size]} />
+      <meshBasicMaterial ref={ref} color={SCRIM} transparent opacity={0} depthWrite={false} toneMapped={false} />
+    </mesh>
+  );
+}
+
+const getSize = () => [window.innerWidth, window.innerHeight];
+
+/**
+ * The opened rack. `getShelfPicture` returns its photo on the shelf, which it leaves from and
+ * goes back to. `rackRef` gets `putAway(done)`.
+ */
+export default function SpiceRack3D({ product, onClose, onFailure, getShelfPicture, rackRef }) {
+  const { spices, jarAssets } = product;
+  const [size, setSize] = useState(getSize);
+  const [isOpen, setIsOpen] = useState(false); // unfolded, so the jars can be picked
+  const [raisedId, setRaisedId] = useState(null);
+  const [isLeaving, setIsLeaving] = useState(false);
+  const view = useMemo(() => getRackView(spices, ...size), [spices, size]);
+  const stageRef = useRef(null);
+  const openRef = useRef(null);
+  const turnRef = useRef(null);
+  const dragRef = useRef(null);
+  const buttonRefs = useRef({});
   const isStartedRef = useRef(false);
+  const [motion] = useState(() => ({ open: 0 }));
+  const { spice: picked, angle, setAngle, pick, step, turn, putBack } = usePickedSpice(spices, {
+    isEnabled: isOpen && !isLeaving,
+    onClose,
+    onPutBack: (last) => buttonRefs.current[last.id]?.focus({ preventScroll: true }),
+  });
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      if (!isStartedRef.current) onFailure();
-    }, START_TIMEOUT_MS);
-    return () => clearTimeout(timer);
+    const onResize = () => setSize(getSize());
+    window.addEventListener('resize', onResize);
+    const timer = setTimeout(() => { if (!isStartedRef.current) onFailure(); }, START_TIMEOUT_MS);
+    return () => {
+      window.removeEventListener('resize', onResize);
+      clearTimeout(timer);
+    };
   }, [onFailure]);
 
-  // Put the panel on the OPPOSITE side of the clicked jar. The camera views from
-  // -z, which mirrors x on screen — so a HIGH col appears on the screen LEFT and
-  // its panel goes RIGHT, and vice-versa.
-  const cols = Math.max(0, ...spices.map((s) => s.rackSlot?.col ?? 0)) + 1;
-  const panelSide = selected && (selected.rackSlot?.col ?? 0) >= Math.ceil(cols / 2) ? 'right' : 'left';
+  // Whatever happens, the rack is back on the shelf afterwards
+  useEffect(() => () => {
+    gsap.killTweensOf(motion);
+    const picture = getShelfPicture();
+    if (picture) gsap.set(picture, { opacity: 1 });
+  }, [getShelfPicture, motion]);
 
-  useLayoutEffect(() => {
-    if (rootRef.current) {
-      gsap.fromTo(rootRef.current, { opacity: 0 }, { opacity: 1, duration: 0.5, ease: 'power2.out' });
+  const getShelfSpot = () => {
+    const rect = getShelfPicture().querySelector('img').getBoundingClientRect();
+    const scale = (rect.width * PHOTO_WIDTH) / view.rackPx;
+    const [x, y] = view.center;
+    return {
+      x: rect.left + rect.width / 2 - size[0] / 2 - (x - size[0] / 2) * scale,
+      y: rect.top + rect.height / 2 - size[1] / 2 - (y - size[1] / 2) * scale,
+      scale,
+    };
+  };
+  const unfoldTo = (open, options) => gsap.to(motion, { open, overwrite: true, onUpdate: () => openRef.current?.(motion.open), ...options });
+
+  const handleReady = () => {
+    if (!stageRef.current) return;
+    if (prefersReducedMotion()) {
+      unfoldTo(1, { duration: 0, onComplete: () => setIsOpen(true) });
+      gsap.to(stageRef.current, { opacity: 1, duration: 0.2 });
+      return;
     }
-  }, []);
+    gsap.set(stageRef.current, { ...getShelfSpot(), opacity: 1 });
+    gsap.set(getShelfPicture(), { opacity: 0 });
+    gsap.to(stageRef.current, { x: 0, y: 0, scale: 1, duration: 0.75, ease: 'power2.inOut' });
+    unfoldTo(1, { duration: 0.75, delay: 0.3, ease: 'back.out(1.1)', onComplete: () => setIsOpen(true) });
+  };
 
-  const hovered = hoveredId ? spices.find((s) => s.id === hoveredId) : null;
+  useImperativeHandle(rackRef, () => ({
+    putAway(done) {
+      setIsLeaving(true);
+      putBack({ isQuiet: true });
+      if (prefersReducedMotion() || !getShelfPicture()) {
+        gsap.to(stageRef.current, { opacity: 0, duration: 0.2, overwrite: true, onComplete: done });
+        return;
+      }
+      const wait = picked ? 0.3 : 0;
+      unfoldTo(0, { duration: 0.5, delay: wait, ease: 'power2.inOut' });
+      gsap.to(stageRef.current, { ...getShelfSpot(), duration: 0.65, delay: wait + 0.1, ease: 'power2.inOut', overwrite: true, onComplete: done });
+    },
+  }));
 
-  useEscape(() => (selected ? setSelected(null) : onClose?.()));
+  // ── Holding a jar: the same feel as any opened product (OpenedProduct) ──
+  useEffect(() => {
+    if (!picked) return undefined;
+    const onMouse = (e) => {
+      if (e.pointerType !== 'mouse' || dragRef.current) return;
+      const reach = window.innerWidth * 0.4;
+      turnRef.current?.lookAt((e.clientX - view.picked.left) / reach, (e.clientY - view.picked.top) / reach);
+    };
+    window.addEventListener('pointermove', onMouse);
+    return () => window.removeEventListener('pointermove', onMouse);
+  }, [picked, view]);
 
-  const handleOver = (id) => setHoveredId(id);
-  const handleOut = (id) => setHoveredId((prev) => (prev === id ? null : prev));
-  const handleMove = (x, y) => setCursor({ x, y });
+  const handlePointerDown = (e) => {
+    if (e.button !== 0) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    dragRef.current = { x: e.clientX, y: e.clientY, from: null, trail: [{ time: e.timeStamp, x: e.clientX }] };
+  };
+  const handlePointerMove = (e) => {
+    const drag = dragRef.current;
+    if (!drag) return;
+    drag.trail.push({ time: e.timeStamp, x: e.clientX });
+    const [dx, dy] = [e.clientX - drag.x, e.clientY - drag.y];
+    if (!drag.from && Math.hypot(dx, dy) > CLICK_SLOP_PX) drag.from = turnRef.current?.grab();
+    if (drag.from) turnRef.current?.hold(drag.from.yaw + dx * DEGREES_PER_PX, drag.from.pitch + dy * PITCH_PER_PX);
+  };
+  const handlePointerEnd = (e) => {
+    const drag = dragRef.current;
+    dragRef.current = null;
+    if (!drag) return;
+    if (drag.from) setAngle(turnRef.current?.release(getFlickSpeed(drag.trail, e.timeStamp)) ?? angle);
+    else if (e.type === 'pointerup') turn();
+  };
 
+  const isPicking = isOpen && !picked && !isLeaving;
   return (
-    <div
-      ref={rootRef}
-      className="fixed inset-0 z-[60]"
-      style={{ pointerEvents: 'auto' }}
-      onClick={(e) => e.target === e.currentTarget && (selected ? setSelected(null) : onClose?.())}
-    >
-      <div className="rack-stage">
-      {/* Canvas mounts immediately — labels are PNG textures (not canvas-drawn),
-          so it no longer needs to wait on web fonts. */}
-      <Canvas
-        frameloop="demand"
-        dpr={[1, 1.5]}
-        gl={{
-          antialias: true,
-          alpha: true,
-          powerPreference: 'high-performance',
-          preserveDrawingBuffer: true,
-        }}
-        resize={{ scroll: false, debounce: { scroll: 0, resize: 0 } }}
-        onCreated={({ gl }) => {
-          isStartedRef.current = true;
-          gl.domElement.addEventListener('webglcontextlost', onFailure, { once: true });
-          gl.setClearColor('#000000', 0);
-          gl.toneMappingExposure = 1.8;
-        }}
-        onPointerMissed={() => {
-          if (selected) setSelected(null);
-          else onClose?.();
-        }}
-      >
-        <Scene
-          spices={spices}
-          jarAssets={jarAssets}
-          interaction={interaction}
-          hoveredId={hoveredId}
-          selectedId={selected?.id || null}
-          onOver={handleOver}
-          onOut={handleOut}
-          onMoveClient={handleMove}
-          onSelect={(s) => setSelected(s)}
-        />
-      </Canvas>
-      </div>
-
-      {/* The jars are drawn, not DOM, so these stand in for them for keyboards and
-          screen readers. Focusing one lifts its jar. */}
-      <ul className="sr-only" aria-label="Spices">
-        {spices.map((spice) => (
-          <li key={spice.id}>
-            <button
-              type="button"
-              onFocus={() => { setCursor(null); setHoveredId(spice.id); }}
-              onBlur={() => handleOut(spice.id)}
-              onClick={() => setSelected(spice)}
-            >
-              {spice.name}
-            </button>
-          </li>
-        ))}
-      </ul>
-
-      <div className="rack-title fixed top-28 whitespace-nowrap left-1/2 -translate-x-1/2 z-[65] text-center pointer-events-none">
-        <h2 className="text-xl text-cereal-brown font-bold px-4 py-1 bg-cereal-cream border-2 border-cereal-brown rounded-md shadow-[3px_3px_0_#2B1B17]" style={{ fontFamily: 'var(--font-display)' }}>
-          THE SPICE RACK
-        </h2>
-        <p className="text-xs text-cereal-cream mt-3" style={{ fontFamily: 'var(--font-body)' }}>
-          {isTouchScreen() ? 'Tap a jar for details' : 'Hover a jar to lift it · click for details'}
-        </p>
-      </div>
-
-      {hovered && !selected && (
-        <div
-          className="fixed z-[68] pointer-events-none px-3 py-1.5 rounded-md border-2 border-cereal-brown bg-cereal-cream shadow-[3px_3px_0_#2B1B17]"
-          style={cursor ? {
-            left: Math.min(cursor.x + 18, window.innerWidth - 180),
-            top: cursor.y + 18,
-          } : { left: '50%', bottom: 24, transform: 'translateX(-50%)' }}
+    <div className="fixed inset-0 z-[60] overflow-hidden">
+      <div ref={stageRef} className="absolute inset-0 pointer-events-none" style={{ opacity: 0 }}>
+        <Canvas
+          frameloop="demand"
+          dpr={[1, 2]}
+          gl={{ antialias: true, alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: true }}
+          resize={{ scroll: false, offsetSize: true, debounce: 0 }}
+          onCreated={({ gl }) => {
+            isStartedRef.current = true;
+            gl.domElement.addEventListener('webglcontextlost', onFailure, { once: true });
+            gl.setClearColor('#000000', 0);
+            gl.toneMappingExposure = 1.8;
+          }}
         >
-          <span className="text-sm font-bold text-cereal-brown" style={{ fontFamily: 'var(--font-display)' }}>
-            {hovered.name}
-          </span>
-          <span className="block text-[0.6rem] uppercase tracking-wide text-cereal-brown/60 font-bold">
-            {hovered.type}
-          </span>
-        </div>
-      )}
+          <RackLights />
+          <Rack
+            spices={spices}
+            jarAssets={jarAssets}
+            baseY={view.baseY}
+            openRef={openRef}
+            startsAt={isOpen ? 1 : 0}
+            raisedId={isPicking ? raisedId : null}
+            pickedId={picked?.id}
+            target={view.target}
+            angle={angle}
+            turnRef={turnRef}
+          />
+          <Scrim isOn={Boolean(picked)} {...view.scrim} />
+          <Camera camera={view.camera} onReady={handleReady} />
+        </Canvas>
+      </div>
 
-      {selected && (
-        <SpicePanel spice={selected} accent={selected.color} side={panelSide} onClose={() => setSelected(null)} />
+      <h2 className="sr-only">The spice rack</h2>
+      <div className="absolute inset-0 cursor-pointer" onClick={() => (picked ? putBack() : onClose())} />
+      <div inert={!isPicking}>
+        {isPicking && <div className="absolute" style={view.rackBox} />}
+        {spices.map((spice) => (
+          <button
+            key={spice.id}
+            ref={(el) => { buttonRefs.current[spice.id] = el; }}
+            type="button"
+            className="rack-jar"
+            style={view.jarBoxes[spice.id]}
+            onPointerEnter={(e) => e.pointerType === 'mouse' && setRaisedId(spice.id)}
+            onPointerLeave={() => setRaisedId(null)}
+            onFocus={(e) => e.target.matches(':focus-visible') && setRaisedId(spice.id)}
+            onBlur={() => setRaisedId(null)}
+            onClick={() => { setRaisedId(null); pick(spice); }}
+          >
+            <span className="sr-only">{spice.name}</span>
+          </button>
+        ))}
+      </div>
+      {isPicking && <p className="rack-hint">{isTouchScreen() ? 'Tap' : 'Click'} a jar to take it out</p>}
+
+      {picked && (
+        <>
+          <div
+            data-jar-handle
+            className="absolute cursor-grab active:cursor-grabbing"
+            style={{ ...view.picked, transform: 'translate(-50%, -50%)', touchAction: 'none' }}
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerEnd}
+            onPointerCancel={handlePointerEnd}
+          />
+          <PickedSpice spice={picked} onTurn={turn} onStep={step} onPutBack={putBack} />
+        </>
       )}
     </div>
   );

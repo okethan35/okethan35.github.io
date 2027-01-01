@@ -28,10 +28,23 @@ const LIFT = 0.04;              // and how far it rises, in scene units
 const FULL_SPEED = 500;         // degrees a second at which lean and lift are full
 const STEP = 1 / 240;           // seconds; small enough for the springs to stay exact
 
+// Dragging, in degrees per pixel
+export const DEGREES_PER_PX = 0.5;
+export const PITCH_PER_PX = 0.2;
+const FLICK_MS = 80;            // the speed of a flick is measured over its last moments
+
+/** How fast a drag was let go, in degrees a second. `trail` lists its points: { time, x }. */
+export function getFlickSpeed(trail, time) {
+  // From the last known point before those moments: a slow computer reports only a few
+  const from = trail.findLast((point) => time - point.time >= FLICK_MS) ?? trail[0];
+  return ((trail.at(-1).x - from.x) / (Math.max(time - from.time, 1) / 1000)) * DEGREES_PER_PX;
+}
+
 const clamp = (min, value, max) => Math.min(max, Math.max(min, value));
 const isFront = (angle) => angle % 360 === 0;
 
-export function createHeft() {
+/** `rest` replaces how it stands: a round jar needs less of a turn than a box. */
+export function createHeft(rest = REST) {
   const yaw = { at: 0, speed: 0, to: 0, spring: SETTLE };
   const pitch = { at: 0, speed: 0, to: 0, spring: SETTLE };
   const tiltYaw = { at: 0, speed: 0, to: 0, spring: FOLLOW };
@@ -45,8 +58,8 @@ export function createHeft() {
   // Up close the narrow sides have something to read too, so it can rest on those.
   const faces = () => (isClose ? [0, 90, 180, 270] : [0, 180]);
   const isFace = (angle) => angle % (isClose ? 90 : 180) === 0;
-  const restingYaw = (angle) => angle + (isFace(angle) && !isClose ? (isFront(angle) ? REST.front : REST.back) : 0);
-  const restingPitch = () => (isClose ? 0 : REST.pitch);
+  const restingYaw = (angle) => angle + (isFace(angle) && !isClose ? (isFront(angle) ? rest.front : rest.back) : 0);
+  const restingPitch = () => (isClose ? 0 : rest.pitch);
   const follow = () => {
     const share = isClose ? CLOSE_TILT : 1;
     tiltYaw.to = TILT.yaw * look.x * share;

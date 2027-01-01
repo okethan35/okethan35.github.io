@@ -7,7 +7,7 @@ import { useEscape } from '../utils/useEscape';
 const SpiceRack3D = lazy(loadSpiceRack);
 
 /** The open spice rack: 3D when it works, a grid of labels when it doesn't. */
-export default function SpiceRackView({ product, onClose }) {
+export default function SpiceRackView({ product, onClose, getShelfPicture, rackRef }) {
   const [is3D, setIs3D] = useState(canUseLive3D);
   const showFlat = useCallback(() => setIs3D(false), []);
   const handleLoadError = useCallback(() => {
@@ -19,7 +19,7 @@ export default function SpiceRackView({ product, onClose }) {
   return (
     <LoadBoundary onError={handleLoadError}>
       <Suspense fallback={<RackLoading onClose={onClose} />}>
-        <SpiceRack3D product={product} onClose={onClose} onFailure={showFlat} />
+        <SpiceRack3D product={product} onClose={onClose} onFailure={showFlat} getShelfPicture={getShelfPicture} rackRef={rackRef} />
       </Suspense>
     </LoadBoundary>
   );

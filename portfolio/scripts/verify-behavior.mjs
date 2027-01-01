@@ -7,7 +7,6 @@
  *   node scripts/verify-behavior.mjs [--out <dir for screenshots>] [--only <name>, or '!<name>' to skip] [--url <address>]
  */
 import { chromium } from 'playwright';
-import { PerspectiveCamera, Vector3 } from 'three';
 import { AISLES } from '../src/data/aisles.js';
 
 const arg = (name) => {
@@ -471,7 +470,7 @@ const tests = {
     await page.waitForTimeout(2200);
     await page.shot('rack');
     check('spice rack opens in 3D', await page.canvases(), 1);
-    await page.mouse.click(...jarPosition('python', page.viewportSize()));
+    await jar(page, 'Python').click();
     await page.waitForTimeout(900);
     await page.shot('rack-jar');
     check('a jar shows details', await page.getByText('Used In').count(), 1);
@@ -531,31 +530,12 @@ const tests = {
 
 const { spices } = AISLES.flatMap((aisle) => aisle.products ?? []).find((p) => p.kind === 'spice-rack');
 
-/** Where a jar's lid is on screen. Repeats the layout math in SpiceRack3D. */
-function jarPosition(id, { width, height }) {
-  const jar = 1.2;
-  const [column, tierDepth, tierRise, tilt] = [jar * 0.6, jar * 0.675, jar * 0.46, -0.46];
-  const slope = Math.tan((45 * Math.PI) / 360);
-  const clusterHeight = 2 * tierRise + jar + 0.4;
-  const distance = Math.max(clusterHeight / 2 / slope, (5 * column + 0.6) / 2 / (width / height) / slope)
-    * 1.12 + tierDepth + 1.5 + 1.1;
-  const camera = new PerspectiveCamera(45, width / height);
-  camera.position.set(0, clusterHeight * 0.2, -distance);
-  camera.lookAt(0, 0, 0);
-  camera.updateMatrixWorld();
-  const { row, col } = spices.find((s) => s.id === id).rackSlot;
-  const lid = new Vector3(
-    (col - 2) * column,
-    (row - 1) * tierRise - 0.85 + jar * 0.95 * Math.cos(tilt),
-    (row - 1) * tierDepth + jar * 0.95 * Math.sin(tilt),
-  ).project(camera);
-  return [((lid.x + 1) / 2) * width, ((1 - lid.y) / 2) * height];
-}
+const jar = (page, name) => page.getByRole('button', { name, exact: true });
 
 const openRack = async (page) => {
   await page.aisle('ingredients');
   await page.product('SPICE RACK').click();
-  await page.waitForTimeout(1500);
+  await page.locator('.rack-hint').waitFor(); // unfolded, so its jars can be picked
 };
 const panelTitle = (page) => page.locator('[role=dialog] [role=dialog]').getAttribute('aria-label', { timeout: 1500 }).catch(() => null);
 
@@ -563,12 +543,46 @@ Object.assign(tests, {
   async 'every jar opens its own details'(page, check) {
     await openRack(page);
     for (const spice of spices) {
-      await page.mouse.click(...jarPosition(spice.id, page.viewportSize()));
+      await jar(page, spice.name).click();
       check(spice.name, await panelTitle(page), spice.name);
       await page.keyboard.press('Escape');
       await page.waitForTimeout(120);
     }
     await page.shot('rack-all');
+  },
+
+  async 'holding a jar'(page, check) {
+    await openRack(page);
+    const isPhotoShown = () => page.product('SPICE RACK').evaluate((el) => getComputedStyle(el.querySelector('.shelf-picture')).opacity);
+    check('the rack left its shelf', await isPhotoShown(), '0');
+    await jar(page, 'React').click();
+    await page.waitForTimeout(1500);
+    const handle = page.locator('[data-jar-handle]');
+    const look = async () => (await handle.screenshot()).toString('base64');
+    const front = await look();
+    await page.getByRole('button', { name: /Turn it around/ }).click();
+    await page.waitForTimeout(1500);
+    check('it turns around', await look() !== front, true);
+    const { x, y, width, height } = await handle.boundingBox();
+    const back = await look();
+    await page.mouse.move(x + width / 2, y + height / 2);
+    await page.mouse.down();
+    await page.mouse.move(x + width / 2 + 90, y + height / 2, { steps: 5 });
+    check('dragging turns it', await look() !== back, true);
+    await page.mouse.up();
+    await page.getByRole('button', { name: 'Next jar' }).click();
+    check('on to the next jar', await panelTitle(page), 'Vite');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowLeft');
+    check('arrow keys go back', await panelTitle(page), 'HTML / CSS');
+    await page.mouse.click(20, 450);
+    await page.waitForTimeout(700);
+    check('a click beside it puts it back', [await panelTitle(page), await page.isOpen()], [null, true]);
+    await jar(page, 'Git').click();
+    await page.waitForTimeout(300);
+    await page.back.click();
+    await page.waitForTimeout(CLOSE_MS + 300);
+    check('Back to Shelf puts everything away', [await page.isOpen(), await page.canvases(), await isPhotoShown()], [false, 0, '1']);
   },
 
   async 'spice rack by keyboard, then losing 3D'(page, check) {

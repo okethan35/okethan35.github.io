@@ -1,12 +1,14 @@
 import { Suspense, use, useEffect, useMemo, useRef } from 'react';
+import { PerspectiveCamera } from '@react-three/drei';
 import { Canvas, useFrame } from '@react-three/fiber';
-import { Scene } from './components/3D/SpiceRack3D';
+import { Rack, RackLights } from './components/3D/SpiceRack3D';
 import { AISLES } from './data/aisles';
 
 const RACK = AISLES.flatMap((aisle) => aisle.products ?? []).find((p) => p.kind === 'spice-rack');
 
-// Eye level and far away with the jars upright, like everything else on the shelf
-const VIEW = { position: [0, 4.5, -30], fov: 9, near: 20, tilt: -0.06, rise: 0.13, spacing: 0.64 };
+// Eye level and far away, like everything else on the shelf
+const CAMERA = { position: [0, 4.5, -30], fov: 9, near: 20 };
+const lookAtRack = (camera) => camera?.lookAt(0, 0, 0);
 
 const GROCERY_SPICES = [
   ['Paprika', '#c2352b'], ['Turmeric', '#e39a24'], ['Oregano', '#5f7355'], ['Cinnamon', '#8a4a22'], ['Curry', '#d9a404'],
@@ -98,7 +100,9 @@ export default function RackCaptureApp() {
         }}
       >
         <Suspense fallback={null}>
-          <Scene spices={spices} jarAssets={mix === null ? RACK.jarAssets : { ...RACK.jarAssets, board: '#F3DDB0', sign: null }} interaction={RACK.interaction} hoveredId={null} selectedId={null} view={VIEW} />
+          <PerspectiveCamera makeDefault ref={lookAtRack} {...CAMERA} />
+          <RackLights />
+          <Rack spices={spices} jarAssets={mix === null ? RACK.jarAssets : { ...RACK.jarAssets, board: '#F3DDB0', sign: null }} />
           <Ready />
         </Suspense>
       </Canvas>

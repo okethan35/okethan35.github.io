@@ -131,8 +131,9 @@ so change them together.
 
 - **Don't hide the store before the entrance.** `App.jsx` keeps it at 0.2% opacity so
   it is drawn early. Hidden, its first drawing froze the reveal for 350 ms.
-- **Keep spice jar hit boxes no taller than the jar.** Taller ones cover the row
-  behind and open the wrong spice.
+- **Spice jars are picked with real buttons placed over the canvas.** `utils/rackView.js` works
+  out the camera and where every jar is, so change sizes there and both stay together. The rack
+  opens from its shelf photo, so keep the folded rack looking like the photo.
 - **Keep images near their display size.** Spice labels are 512 px wide and magazine
   covers 800 px.
 - **Never use a drei `Environment` preset.** It crashes the WebGL context on

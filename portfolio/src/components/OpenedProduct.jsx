@@ -5,6 +5,7 @@ import ShelfStill from './ShelfStill';
 import FocusedProductSprite from './3D/FocusedProductSprite';
 import { getLanding, getShelfFrame } from '../data/shelfFrames';
 import { prefersReducedMotion } from '../utils/deviceDetection';
+import { DEGREES_PER_PX, getFlickSpeed, PITCH_PER_PX } from '../utils/heft';
 import { playSound } from '../utils/playSound';
 import { canUseLive3D, forgetModel, loadFocusedProduct } from '../utils/live3D';
 
@@ -13,9 +14,6 @@ const FocusedProduct3D = lazy(loadFocusedProduct);
 const ZOOM_MS = 900;            // the still covers the whole zoom; swapping sooner flickers
 const PATIENCE_MS = 1600;       // after this, turn the stills instead of waiting for 3D
 const CLICK_SLOP_PX = 6;        // less movement than this is a click, not a drag
-const DEGREES_PER_PX = 0.5;
-const PITCH_PER_PX = 0.2;
-const FLICK_MS = 80;            // the speed of a flick is measured over its last moments
 const LOUD_FLICK = 500;         // degrees a second that make a sound
 const ZOOMED_HEIGHT = 900;      // of the 1000px canvas, once the camera is zoomed in
 const STILL_DRAG_PX = 40;       // drag distance that flips a product shown as stills
@@ -163,10 +161,7 @@ export default function OpenedProduct({ product, angle, isClose, isClosing, lens
     }
   };
   const letGo = (drag, time) => {
-    // From the last known point before those moments: a slow computer reports only a few
-    const from = drag.trail.findLast((point) => time - point.time >= FLICK_MS) ?? drag.trail[0];
-    const seconds = Math.max(time - from.time, 1) / 1000;
-    const speed = ((drag.trail.at(-1).x - from.x) / seconds) * DEGREES_PER_PX;
+    const speed = getFlickSpeed(drag.trail, time);
     if (Math.abs(speed) > LOUD_FLICK) playSound('turn');
     onDrop(turnRef.current?.release(speed) ?? angle);
   };

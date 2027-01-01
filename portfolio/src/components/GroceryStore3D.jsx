@@ -113,6 +113,7 @@ export default function GroceryStore3D({ onAisleChange }) {
   const walkRef        = useRef({ at: startPlace?.idx ?? 0, isWalking: false, idx: 0, opensNext: null });
   const modalRef    = useRef(null);
   const focusedItemRef = useRef(null);
+  const rackRef = useRef(null); // the opened 3D spice rack
   const lensRef = useRef(null); // zooms the opened product's camera, 0 to 1
   const nearRef = useRef({ at: 0 }); // how far along a close look is
   const isCloseRef = useRef(false);
@@ -128,6 +129,9 @@ export default function GroceryStore3D({ onAisleChange }) {
   const registerItemRef = useCallback((id, el) => {
     if (el) itemRefs.current[id] = el;
   }, []);
+
+  const rackId = isRackOpen ? selectedItem.id : null;
+  const getRackPicture = useCallback(() => itemRefs.current[rackId]?.querySelector('.shelf-picture'), [rackId]);
 
   useEffect(() => warmLive3D(), []);
 
@@ -347,9 +351,15 @@ export default function GroceryStore3D({ onAisleChange }) {
     gsap.to(dimOverlayRef.current, { opacity: 0, duration: 0.5, overwrite: true });
 
     const card = focusedItemRef.current;
-    if (!card) { // the spice rack is an overlay, with nothing to fly back
-      playSound('putBack');
-      setSelectedItem(null);
+    if (!card) { // the spice rack folds itself up; the flat one just goes
+      const finish = () => {
+        setSelectedItem(null);
+        setIsClosing(false);
+      };
+      playSound('putBack', {}, rackRef.current && !prefersReducedMotion() ? 0.65 : 0);
+      setIsClosing(true);
+      if (rackRef.current) rackRef.current.putAway(finish);
+      else finish();
       return;
     }
 
@@ -414,7 +424,7 @@ export default function GroceryStore3D({ onAisleChange }) {
 
   useEscape(() => {
     if (isClose) handleLook();
-    else if (!isRackOpen) handleClose(); // the rack closes its own panel first
+    else if (!isRackOpen) handleClose(); // the rack puts its jar back first
   });
 
   // Show the next side, starting from whichever side is closest now.
@@ -514,7 +524,7 @@ export default function GroceryStore3D({ onAisleChange }) {
             ← Back to Shelf
           </button>
 
-          {isRackOpen && <SpiceRackView product={selectedItem} onClose={handleClose} />}
+          {isRackOpen && <SpiceRackView product={selectedItem} onClose={handleClose} getShelfPicture={getRackPicture} rackRef={rackRef} />}
 
           {/* ── Opened product (left) and its info panel (right) ── */}
           {!isRackOpen && (

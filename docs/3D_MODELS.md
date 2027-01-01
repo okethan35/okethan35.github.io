@@ -35,7 +35,7 @@ The spice rack uses one jar model for 15 products and swaps the art at runtime. 
 products should work the same way: **one model per shape, one art file per product.**
 A copy change then means a new image, not a new export.
 
-- **Jars** swap two images, the label and the lid. Parts are found by mesh name
+- **Jars** swap three images: the label, the back label (the front one's mesh, turned around) and the lid. Parts are found by mesh name
   (`Glass`, `Contents`, `Lid`, `Label`, `LidTop`).
 - **Boxes and cartons** need art on every face, so each product gets one full atlas.
 
