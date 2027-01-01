@@ -18,6 +18,7 @@ import { CEILING_LAMP, FLOOR_TILE } from '../utils/roomPerspective';
 import { findJar, findPlace, findProduct } from '../utils/places';
 import { useStoreHistory } from '../utils/useStoreHistory';
 import { useEscape } from '../utils/useEscape';
+import { useTossing } from '../utils/useTossing';
 import { usePushing } from '../utils/usePushing';
 import { getWindowShape, isTouchScreen } from '../utils/windowShape';
 import './GroceryStore3D.css';
@@ -43,6 +44,7 @@ const LINK_PAUSE_MS = 700; // a link to a product shows its shelf first
 const COLUMN_SPEED = 1.45; // the columns between aisles are nearer, so they pass faster
 const FAR_ENOUGH = 0.12; // of the way to the next aisle: a push this long goes there
 const FLICK = 0.25; // aisles per second: so does a push this quick
+const CART_PUSH = 0.4; // of the window: pushing the cart this far is a whole aisle
 const PAST_THE_END = 0.22; // the first and last aisle give a little
 const walkSeconds = (aisles) => 0.55 + 0.2 * aisles;
 
@@ -109,6 +111,8 @@ export default function GroceryStore3D({ onAisleChange }) {
   const itemRefs    = useRef({});
   const storeRef = useRef(null);
   const cartRef = useRef(null);
+  const tossLayerRef = useRef(null);
+  const columnsRef = useRef(null);
   const shelfStripRef = useRef(null);
   const bgStripRef     = useRef(null);
   const floorRef       = useRef(null);
@@ -179,7 +183,8 @@ export default function GroceryStore3D({ onAisleChange }) {
     gsap.set(bgStripRef.current, { x: x * WALL_SPEED });
     gsap.set(floorRef.current, { x: x % FLOOR_TILE, rotationX: 58 });
     gsap.set(ceilingRef.current, { x: x % CEILING_LAMP, rotationX: -58 });
-    shelfStripRef.current.querySelectorAll('.aisle-end').forEach((column, i) => {
+    columnsRef.current ??= shelfStripRef.current.querySelectorAll('.aisle-end');
+    columnsRef.current.forEach((column, i) => {
       gsap.set(column, { x: (i + 0.5 - walkRef.current.at) * (window.innerWidth + AISLE_GAP) * (COLUMN_SPEED - 1) });
     });
     cartRef.current?.roll(x);
@@ -213,33 +218,51 @@ export default function GroceryStore3D({ onAisleChange }) {
       .to(signRef.current, { rotation: 0, duration: 1.4, ease: 'elastic.out(1, 0.4)' });
   }, [activeIdx, placeStore, arrive]);
 
+  const putInCart = (item) => setBag((items) => [...items.filter((i) => i.id !== item.id), item]);
+  const tossing = useTossing(tossLayerRef, cartRef, putInCart);
+  const tossingRef = useRef(tossing);
+
   // ── Pushing: the store follows the hand, then rolls on to the next aisle or back ──
   usePushing(storeRef, {
-    onGrab: () => {
+    onLift: (el, x, y) => {
+      const product = activeAisle.products.find((p) => p.id === el.dataset.toss);
+      return Boolean(product) && isBrowsing && !walkRef.current.isWalking && tossing.lift(product, el, x, y);
+    },
+    onCarry: tossing.carry,
+    onToss: tossing.toss,
+    onGrab: (by) => {
       const walk = walkRef.current;
       if (!isBrowsing) return false;
       gsap.killTweensOf(walk);
       delete shelfStripRef.current.dataset.stopped;
-      Object.assign(walk, { isWalking: true, isPushed: true, opensNext: null, from: walk.at });
+      // The store goes the way it is dragged. The cart goes the way it is pushed, so the
+      // store passes it the other way.
+      const pxPerAisle = by === 'cart' ? -CART_PUSH * window.innerWidth : window.innerWidth + AISLE_GAP;
+      Object.assign(walk, { isWalking: true, isPushed: true, opensNext: null, from: walk.at, by, pxPerAisle });
       playSound('cart');
       return true;
     },
     onPush: (px) => {
       const walk = walkRef.current;
-      const at = walk.from - px / (window.innerWidth + AISLE_GAP);
+      const at = walk.from - px / walk.pxPerAisle;
       const inside = Math.max(0, Math.min(AISLES.length - 1, at));
       walk.at = inside + (at - inside) * PAST_THE_END;
       placeStore();
+      if (walk.by === 'cart') cartRef.current.follow(px);
     },
     onLetGo: (pxPerSecond) => {
       const walk = walkRef.current;
-      const speed = -pxPerSecond / (window.innerWidth + AISLE_GAP);
+      cartRef.current.follow(null);
+      const speed = -pxPerSecond / walk.pxPerAisle;
       const way = walk.at - activeIdx;
       let idx = activeIdx;
-      if (Math.abs(speed) > FLICK) idx = speed > 0 ? Math.floor(walk.at) + 1 : Math.ceil(walk.at) - 1;
-      else if (Math.abs(way) > FAR_ENOUGH) idx += Math.sign(way) * Math.max(1, Math.round(Math.abs(way)));
+      if (Math.abs(speed) > FLICK) {
+        const isOnward = Math.sign(speed) === Math.sign(walk.at - walk.from || speed);
+        idx = Math.round(walk.from) + (isOnward ? Math.sign(speed) : 0);
+      } else if (Math.abs(way) > FAR_ENOUGH) idx += Math.sign(way) * Math.max(1, Math.round(Math.abs(way)));
+      idx = Math.max(0, Math.min(AISLES.length - 1, idx));
       const next = AISLES[idx];
-      if (next && idx !== activeIdx) {
+      if (idx !== activeIdx) {
         handleAisleChange(next.id, idx);
         return;
       }
@@ -323,6 +346,7 @@ export default function GroceryStore3D({ onAisleChange }) {
   }, []);
 
   const handleOpen = useCallback((item) => {
+    if (tossingRef.current.isOut(item)) return; // nothing there to open
     const walk = walkRef.current;
     if (walk.isWalking) { // open it once the shelf stands still
       if (AISLES[walk.idx].products.includes(item)) walk.opensNext = item;
@@ -615,7 +639,8 @@ export default function GroceryStore3D({ onAisleChange }) {
         </div>
       )}
 
-      <Cart ref={cartRef} bag={bag} isHere={isBrowsing && activeAisle.id !== 'contact'} onCheckout={() => handleAisleChange(AISLES.at(-1).id, AISLES.length - 1)} />
+      <div className="toss-layer" ref={tossLayerRef} aria-hidden="true" />
+      <Cart ref={cartRef} bag={bag} isFirst={!activeIdx} isHere={isBrowsing && activeAisle.id !== 'contact'} onCheckout={() => handleAisleChange(AISLES.at(-1).id, AISLES.length - 1)} />
     </div>
   );
 }

@@ -50,6 +50,7 @@ const ShelfProduct = memo(function ShelfProduct({ product, index, isOpen, isBrow
   return (
     <div
       ref={(el) => onRegisterRef(product.id, el)}
+      data-toss={isDecor || product.fillsRow ? undefined : product.id}
       className="relative inline-block shrink-0"
       style={{
         width: `calc(${width}px * ${itemScale})`,

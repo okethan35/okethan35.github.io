@@ -84,6 +84,11 @@ const SOUNDS = {
     play.noise({ t, filter: 'bandpass', pitch: 340, slideTo: 620, loud: 0.16, attack: 0.08, length: 0.45 });
     [0.05, 0.24].forEach((delay, i) => play.tone({ t: t + delay, wave: 'triangle', pitch: vary(1850 + 260 * i), slideTo: 2250 - 200 * i, loud: 0.025, attack: 0.03, length: 0.11 }));
   },
+  // A box drops into a wire cart
+  caught(play, t) {
+    play.tone({ t, pitch: vary(150), slideTo: 62, loud: 0.26, length: 0.14 });
+    [0, 0.05, 0.13].forEach((delay, i) => play.noise({ t: t + delay, filter: 'bandpass', pitch: vary(3100 - 500 * i), width: 7, loud: 0.3 / (1 + i), length: 0.12 }));
+  },
   pickUp(play, t) {
     play.noise({ t, filter: 'bandpass', pitch: vary(1100), loud: 0.2, length: 0.06 });
     play.tone({ t: t + 0.02, wave: 'triangle', pitch: vary(230), slideTo: 460, loud: 0.13, length: 0.12 });

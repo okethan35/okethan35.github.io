@@ -122,6 +122,7 @@
 /* ── World strip container ── */
 /* Taps and swipes, without the zoom on a double tap or the menu on a long press */
 .world-strip-viewport {
+  cursor: grab;
   touch-action: pan-y pinch-zoom;
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
@@ -176,20 +177,47 @@
   position: fixed;
   bottom: 14px;
   left: max(27%, 330px); /* in front of groceries, not of Ethan's products */
-  translate: -50% 0;
+  translate: calc(-50% + var(--push, 0px)) 0;
   z-index: 10;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 6px;
-  transition: translate 0.6s cubic-bezier(0.5, 0, 0.3, 1), opacity 0.3s 0.2s, visibility 0.6s;
+  transition: translate 0.6s cubic-bezier(0.5, 0, 0.3, 1), opacity 0.3s 0.2s, visibility 0.6s, scale 0.3s cubic-bezier(0.3, 1.6, 0.5, 1);
 }
+.cart[data-pushed] { transition: none; }
+.cart-arrow {
+  position: absolute;
+  top: 34%;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: #F4C542;
+  color: var(--ink);
+  font: 700 17px/1 var(--font-body);
+  opacity: 0;
+  transition: opacity 0.2s;
+  pointer-events: none;
+}
+.cart-arrow-left { right: calc(100% + 4px); }
+.cart-arrow-right { left: calc(100% + 4px); }
+.cart-new .cart-arrow, .cart-body:hover .cart-arrow, .cart[data-pushed] .cart-arrow { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .cart-new .cart-arrow-right { animation: point 1.1s ease-in-out infinite alternate; }
+  .cart-new .cart-arrow-left { animation: point 1.1s ease-in-out infinite alternate-reverse; }
+}
+@keyframes point { from { translate: -3px 0; } to { translate: 5px 0; } }
+.cart[data-ready] { scale: 1.1; transform-origin: 50% 100%; }
 .cart-away { translate: calc(-50% + 40vw) 0; opacity: 0; visibility: hidden; }
 .cart-body {
   position: relative;
   width: calc(var(--cart-h) * 1.375);
   height: var(--cart-h);
   cursor: grab;
+  transform-origin: 50% 100%;
   touch-action: none;
   user-select: none;
 }
@@ -225,6 +253,13 @@ button.cart-label { cursor: pointer; }
 button.cart-label:hover { background: var(--deep); }
 button.cart-label:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 @keyframes drop-in { from { translate: 0 -40px; opacity: 0; } }
+
+.world-strip-viewport:active, .world-strip-viewport:active * { cursor: grabbing !important; }
+
+/* ── Products on their way to the cart ── */
+.toss-layer { position: fixed; inset: 0; z-index: 30; pointer-events: none; overflow: clip; }
+.tossed { position: absolute; max-width: none; will-change: transform; }
+.shelf-unit [data-toss], .shelf-unit [data-toss] * { touch-action: pinch-zoom; }
 
 /* ── Arriving: what stands or hangs on the shelves goes on a little ── */
 @media (prefers-reduced-motion: no-preference) {
@@ -419,6 +454,7 @@ button.cart-label:focus-visible { outline: 3px solid var(--ink); outline-offset:
   .nav-subhead b { display: block; font-weight: 600; letter-spacing: 0.02em; text-transform: none; font-size: 13px; color: var(--ink); }
   .nav-subhead-hint span { display: none; }
   .cart-label { display: none; }
+  .cart-arrow { display: none; } /* there are arrows on both sides already */
   .turn-caption { display: none; }
   /* An opened product and its back button go over the sign */
   .nav-wrap-away { opacity: 0; transition: opacity 0.25s; }

@@ -628,9 +628,15 @@ Object.assign(tests, {
     check('a small push rolls back', [await aisle(), await page.isOpen()], ['Go to FEATURED aisle', false]);
     await push(width * 0.2, width * 0.7);
     check('nothing before the first aisle', await aisle(), 'Go to FEATURED aisle');
-    await push(cart.x + cart.width / 2, cart.x + cart.width / 2 - 260, { at: cart.y + cart.height * 0.6 });
-    check('pushing the cart walks on', await aisle(), 'Go to EXPERIENCE aisle');
-    await flick(width * 0.6, width * 0.45);
+    const [middle, at] = [cart.x + cart.width / 2, cart.y + cart.height * 0.6];
+    check('it says what it is for', await page.locator('.cart-label').textContent(), 'Push the cart to walk, or click a product');
+    await push(middle, middle + 200, { at });
+    check('pushing the cart right walks right', await aisle(), 'Go to EXPERIENCE aisle');
+    check('it rolls back to its place', Math.abs((await page.locator('.cart-body').boundingBox()).x - cart.x) < 2, true);
+    await push(middle, middle - 200, { at });
+    check('and left walks left', await aisle(), 'Go to FEATURED aisle');
+    await page.aisle('EXPERIENCE');
+    await flick(width * 0.75, width * 0.6); // between products, which would come along
     await page.waitForTimeout(WALK_MS);
     check('a flick too', await aisle(), 'Go to INGREDIENTS aisle');
     await flick(width * 0.6, width * 0.75);
@@ -640,13 +646,88 @@ Object.assign(tests, {
     check('caught halfway, it still arrives', offCenter < 1, true);
     await page.aisle('FEATURED');
     await page.mouse.move(width * 0.6, y);
-    await page.mouse.wheel(300, 0);
+    // A trackpad: a quick swipe, and the long tail it goes on with by itself
+    const swipe = (size, axis = 'deltaX') => page.evaluate(async ([top, name]) => {
+      for (let i = 0; i < 45; i++) {
+        const value = top * (i < 5 ? (i + 1) / 5 : 0.9 ** (i - 4));
+        document.querySelector('.world-strip-viewport').dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, [name]: value }));
+        await new Promise((resolve) => { setTimeout(resolve, 16); });
+      }
+    }, [size, axis]);
+    await swipe(60);
     await page.waitForTimeout(WALK_MS);
     check('a trackpad swipe walks one aisle', await aisle(), 'Go to EXPERIENCE aisle');
+    await swipe(60);
+    await swipe(60); // before the first one has run out
+    await page.waitForTimeout(WALK_MS);
+    check('two walk two', await aisle(), 'Go to CHECKOUT aisle');
+    await swipe(-60, 'deltaY');
+    await page.waitForTimeout(WALK_MS);
+    check('scrolling up walks back', await aisle(), 'Go to INGREDIENTS aisle');
+    await page.mouse.wheel(0, -100);
+    await page.waitForTimeout(WALK_MS);
+    check('so does one notch of a mouse wheel', await aisle(), 'Go to EXPERIENCE aisle');
     await page.open('HubIQ');
     check('and a click still opens', await page.isOpen(), true);
     await push(width * 0.9, width * 0.4, { at: height - 20 });
     check('the store stays put behind an open product', await aisle(), 'Go to EXPERIENCE aisle');
+  },
+
+  async 'throwing products in the cart'(page, check) {
+    /** Carries a product somewhere with the mouse, and lets go once it hangs still. */
+    const drop = async (title, x, y) => {
+      const box = await page.product(title).boundingBox();
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(x, y, { steps: 6 });
+      await page.waitForTimeout(250);
+      const isOff = !(await page.isOnShelf(title));
+      await page.mouse.up();
+      return isOff;
+    };
+    const label = (on) => on.locator('.cart-label').textContent();
+    const after = async (title) => [await page.locator('.tossed').count(), await page.isOnShelf(title), await page.isOpen()];
+    const cart = await page.locator('.cart-body').boundingBox();
+
+    check('it leaves the shelf', await drop('Dayger', cart.x + cart.width / 2, cart.y - 120), true);
+    await page.waitForTimeout(1800);
+    check('lands in the cart', await label(page), '1 in your cart · Check out');
+    check('and is restocked', await after('Dayger'), [0, true, false]);
+
+    await drop('Boardify', 1450, 300);
+    await page.waitForTimeout(3200);
+    check('a miss goes back', [await label(page), ...await after('Boardify')], ['1 in your cart · Check out', 0, true, false]);
+
+    await drop('Boardify', 1450, 300);
+    await page.aisle('EXPERIENCE'); // while it falls
+    await page.waitForTimeout(2000);
+    await page.aisle('FEATURED');
+    check('even from another aisle', await after('Boardify'), [0, true, false]);
+    await page.open('Boardify');
+    check('a click still opens it', await page.isOpen(), true);
+    await page.back.click();
+    await page.waitForTimeout(CLOSE_MS);
+    await page.getByRole('button', { name: /in your cart/ }).click();
+    await page.waitForTimeout(WALK_MS + 1500);
+    check('they are on the receipt', await page.locator('.receipt').evaluate((el) => ['Dayger', 'Boardify'].every((title) => el.textContent.includes(title))), true);
+
+    const phone = await enterStore({ size: { width: 390, height: 664 }, touch: true });
+    const touch = await phone.context().newCDPSession(phone);
+    const finger = async (title, dx, dy) => {
+      const box = await phone.product(title).boundingBox();
+      const point = (part) => [{ x: box.x + box.width / 2 + dx * part, y: box.y + box.height / 2 + dy * part }];
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: point(0) });
+      for (const part of [0.1, 0.25, 0.5, 0.75, 1]) await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: point(part) });
+      await phone.waitForTimeout(250);
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await phone.waitForTimeout(1800);
+    };
+    await finger('Dayger', 60, 110);
+    check('phone: dragging down takes it', await phone.locator('.cart-load img').count(), 1);
+    await finger('Tunnl Vision', -220, 10);
+    check('phone: dragging sideways walks', [await phone.locator('.cart-load img').count(), await phone.locator('.nav-item[aria-current]').getAttribute('aria-label')], [1, 'Go to EXPERIENCE aisle']);
+    check('phone: no page errors', phone.problems, []);
+    await phone.close();
   },
 
   async 'reading glasses'(page, check) {
