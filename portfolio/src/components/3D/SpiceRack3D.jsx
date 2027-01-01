@@ -356,7 +356,7 @@ const getSize = () => [window.innerWidth, window.innerHeight];
  * The opened rack. `getShelfPicture` returns its photo on the shelf, which it leaves from and
  * goes back to. `rackRef` gets `putAway(done)`.
  */
-export default function SpiceRack3D({ product, onClose, onHold, onVisit, onFailure, getShelfPicture, rackRef }) {
+export default function SpiceRack3D({ product, startId, onClose, onHold, onVisit, onFailure, getShelfPicture, rackRef }) {
   const { spices } = product;
   const [size, setSize] = useState(getSize);
   const [isOpen, setIsOpen] = useState(false); // unfolded, so the jars can be picked
@@ -372,6 +372,7 @@ export default function SpiceRack3D({ product, onClose, onHold, onVisit, onFailu
   const [motion] = useState(() => ({ open: 0 }));
   const { spice: picked, angle, setAngle, pick, step, turn, putBack } = usePickedSpice(spices, {
     isEnabled: isOpen && !isLeaving,
+    startId,
     onClose,
     onHold,
     onPutBack: (last) => buttonRefs.current[last.id]?.focus({ preventScroll: true }),

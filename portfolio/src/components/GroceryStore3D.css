@@ -359,7 +359,7 @@
   background: radial-gradient(ellipse 45% 75% at 28% 48%, rgba(43, 27, 23, 0.58), rgba(43, 27, 23, 0.84));
 }
 
-/* A jar's panel: on to a project it was used in */
+/* In a panel: on to a project that used this jar, or to the jar */
 .visit-button {
   padding: 5px 11px;
   border: 2px solid var(--ink);

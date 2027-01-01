@@ -4,9 +4,10 @@ import { useEscape } from './useEscape';
 
 /**
  * Which jar is out of the rack and how it is turned, for the 3D rack and the flat one.
+ * With a `startId`, that jar comes out by itself.
  * Arrow keys go to the next jar. Escape puts the jar back, then closes the rack.
  */
-export function usePickedSpice(spices, { isEnabled = true, onClose, onPutBack, onHold }) {
+export function usePickedSpice(spices, { isEnabled = true, startId, onClose, onPutBack, onHold }) {
   const [spice, setSpice] = useState(null);
   const [angle, setAngle] = useState(0); // 0 is the front, 180 the back
   const lastRef = useRef(null);
@@ -27,6 +28,14 @@ export function usePickedSpice(spices, { isEnabled = true, onClose, onPutBack, o
     if (!isQuiet) playSound('putBack');
     setSpice(null);
   };
+
+  const isStartedRef = useRef(false);
+  const start = useEffectEvent(() => {
+    const first = spices.find(({ id }) => id === startId);
+    if (first && !isStartedRef.current) pick(first);
+    isStartedRef.current = true;
+  });
+  useEffect(() => { if (isEnabled) start(); }, [isEnabled]);
 
   // Keyboard focus goes back to the jar that was out, once its button can take it
   const handlePutBack = useEffectEvent((last) => onPutBack?.(last));

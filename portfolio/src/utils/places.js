@@ -18,3 +18,9 @@ export const getHash = (idx, product) => `#${toSlug(product?.title ?? AISLES[idx
 
 /** @returns {{ idx: number, product: object } | undefined} */
 export const findProduct = (id) => [...PLACES.values()].find(({ product }) => product?.id === id);
+
+/** Where a jar is: its rack, with `jarId` to take out of it. */
+export const findJar = (jarId) => {
+  const place = [...PLACES.values()].find(({ product }) => product?.spices?.some(({ id }) => id === jarId));
+  return place && { ...place, jarId };
+};

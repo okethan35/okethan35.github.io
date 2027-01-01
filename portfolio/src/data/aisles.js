@@ -409,3 +409,18 @@ export const USED_IN_PRODUCTS = {
   'Bionics Lab': 'bionics-lab',
   'UCLA coursework': 'education',
 };
+
+/** And back: the jar each `tech` name on a product leads to. */
+export const TECH_JARS = {
+  React: 'react',
+  'React 19': 'react',
+  'Tailwind CSS v4': 'tailwind',
+  Vite: 'vite',
+  Express: 'express',
+  'Node.js': 'node',
+  PostgreSQL: 'sql',
+  Firebase: 'firebase',
+  'Google Cloud Vision': 'cloud',
+  Python: 'python',
+  TypeScript: 'typescript',
+};

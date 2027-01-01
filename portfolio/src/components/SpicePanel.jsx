@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import PanelScroll from './PanelScroll';
+import VisitButton from './VisitButton';
 import { USED_IN_PRODUCTS } from '../data/aisles';
 import { textOn } from '../utils/textColor';
 
@@ -32,9 +33,7 @@ export default function SpicePanel({ spice, smallHeight, onClose, onVisit }) {
           <h3 className="text-sm font-bold text-cereal-brown mb-3 uppercase tracking-wide">Used In</h3>
           <div className="flex flex-wrap gap-x-2.5 gap-y-2.5">
             {spice.usedIn.map((place) => (USED_IN_PRODUCTS[place] ? (
-              <button key={place} type="button" className="visit-button" aria-label={`Go to ${place}`} onClick={() => onVisit(USED_IN_PRODUCTS[place])}>
-                {place} <span aria-hidden="true">→</span>
-              </button>
+              <VisitButton key={place} name={place} onClick={() => onVisit(USED_IN_PRODUCTS[place])} />
             ) : (
               <span key={place} className="py-1.5 text-xs text-cereal-brown font-semibold">{place}</span>
             )))}

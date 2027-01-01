@@ -7,7 +7,7 @@
  *   node scripts/verify-behavior.mjs [--out <dir for screenshots>] [--only <name>, or '!<name>' to skip] [--url <address>]
  */
 import { chromium } from 'playwright';
-import { AISLES, USED_IN_PRODUCTS } from '../src/data/aisles.js';
+import { AISLES, TECH_JARS, USED_IN_PRODUCTS } from '../src/data/aisles.js';
 
 const arg = (name) => {
   const i = process.argv.indexOf(`--${name}`);
@@ -581,11 +581,34 @@ Object.assign(tests, {
     check('names without a product are not buttons', await page.getByRole('button', { name: /^Go to (?!.* aisle)/ }).count(), 0);
   },
 
+  async 'projects lead back to jars'(page, check) {
+    const products = AISLES.flatMap((aisle) => aisle.products ?? []);
+    const techs = new Set(products.flatMap((p) => p.tech ?? []));
+    for (const [tech, id] of Object.entries(TECH_JARS)) check(`${tech}: on a product and in the rack`, [techs.has(tech), spices.some((s) => s.id === id)], [true, true]);
+    await page.open('Dayger');
+    await page.waitForTimeout(1200);
+    await page.getByRole('button', { name: 'Go to React', exact: true }).click();
+    const panel = page.locator('[role=dialog] [role=dialog][aria-label="React"]');
+    await panel.waitFor({ timeout: 12000 });
+    check('the jar is out', [await panelTitle(page), await page.evaluate(() => window.location.hash)], ['React', '#spice-rack']);
+    await page.waitForTimeout(1200);
+    await page.getByRole('button', { name: 'Go to Boardify' }).click();
+    await page.locator('[role=dialog][aria-label="Boardify"]').waitFor({ state: 'attached', timeout: 12000 });
+    await page.waitForTimeout(1200);
+    await page.back.click();
+    await page.waitForTimeout(CLOSE_MS);
+    await openRack(page);
+    await page.waitForTimeout(600);
+    check('opened by hand, every jar stays in', await panelTitle(page), null);
+  },
+
   async 'phone panels say there is more'(_, check) {
     const page = await enterStore({ size: { width: 390, height: 664 }, touch: true });
     await page.product('Tunnl Vision').click();
     const more = page.getByRole('button', { name: /^More/ });
     await more.click();
+    await page.waitForTimeout(900);
+    if (await more.count()) await more.click(); // two at most
     await page.waitForTimeout(900);
     check('until the end is in view', [await more.count(), await page.getByText('Google Text-to-Speech').isVisible()], [0, true]);
     check('no page errors', page.problems, []);

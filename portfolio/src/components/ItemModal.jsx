@@ -1,8 +1,10 @@
 import PanelScroll from './PanelScroll';
+import VisitButton from './VisitButton';
+import { TECH_JARS } from '../data/aisles';
 import { textOn } from '../utils/textColor';
 
 /** Info panel beside an opened product. Phones give it a fixed height, and it saves space there. */
-export default function ItemModal({ product, onClose, smallHeight }) {
+export default function ItemModal({ product, onClose, onVisitJar, smallHeight }) {
   const isSmall = Boolean(smallHeight);
   // On phones, the back button right above does what Close does.
   const hasFooter = !isSmall || product.liveUrl || product.githubUrl;
@@ -25,9 +27,11 @@ export default function ItemModal({ product, onClose, smallHeight }) {
         <div className="mb-6">
           <h3 className="text-sm font-bold text-cereal-brown mb-3 uppercase tracking-wide">Tech Stack</h3>
           <div className="flex flex-wrap gap-2">
-            {product.tech.map((tech, idx) => (
-              <span key={idx} className="px-3 py-1.5 border-2 border-cereal-brown/40 rounded-md text-xs text-cereal-brown font-semibold bg-cereal-cream/50">{tech}</span>
-            ))}
+            {product.tech.map((tech) => (TECH_JARS[tech] ? (
+              <VisitButton key={tech} name={tech} onClick={() => onVisitJar(TECH_JARS[tech])} />
+            ) : (
+              <span key={tech} className="px-3 py-1.5 border-2 border-cereal-brown/40 rounded-md text-xs text-cereal-brown font-semibold bg-cereal-cream/50">{tech}</span>
+            )))}
           </div>
         </div>
       )}

@@ -15,7 +15,7 @@ import { getClosePosition, getOpenPosition, getPanelLayout } from '../utils/open
 import { playSound, setRoomSound } from '../utils/playSound';
 import { textOn } from '../utils/textColor';
 import { CEILING_LAMP, FLOOR_TILE } from '../utils/roomPerspective';
-import { findPlace, findProduct } from '../utils/places';
+import { findJar, findPlace, findProduct } from '../utils/places';
 import { useStoreHistory } from '../utils/useStoreHistory';
 import { useEscape } from '../utils/useEscape';
 import { getWindowShape, isTouchScreen } from '../utils/windowShape';
@@ -123,6 +123,8 @@ export default function GroceryStore3D({ onAisleChange }) {
   const backButtonRef  = useRef(null);
   const isClosingRef   = useRef(false);
   const openRef        = useRef(null);
+  const wantsJarRef    = useRef(null); // to take out of the rack once it opens
+  const [startJarId, setStartJarId] = useState(null);
   const goesNextRef    = useRef(null); // where Back or Forward leads after a product closes
 
   const activeAisle = AISLES[activeIdx];
@@ -146,6 +148,7 @@ export default function GroceryStore3D({ onAisleChange }) {
     if (onAisleChange) onAisleChange(aisleId);
     AISLES[idx].products?.filter((p) => p.kind === 'spice-rack').forEach(preloadProduct);
     Object.assign(walkRef.current, { isWalking: true, idx, opensNext: null });
+    wantsJarRef.current = null;
     setActiveIdx(idx);
   }, [activeIdx, isBrowsing, onAisleChange]);
 
@@ -307,6 +310,8 @@ export default function GroceryStore3D({ onAisleChange }) {
     setRotationAngle(0);
     nearRef.current.at = 0;
     playSound('pickUp');
+    setStartJarId(wantsJarRef.current);
+    wantsJarRef.current = null;
     setSelectedItem(item);
     setBag((items) => [...items.filter((i) => i.id !== item.id), item]);
     gsap.to(dimOverlayRef.current, { opacity: 1, duration: 0.5, overwrite: true });
@@ -399,11 +404,11 @@ export default function GroceryStore3D({ onAisleChange }) {
     });
   };
 
-  // From a jar to a project that used it: the rack folds up, then you walk over and it opens
-  const handleVisit = (id) => {
+  // From a jar to a project that used it, or back: what is open goes away, then you walk over
+  const visit = (place) => {
     if (isClosingRef.current) return;
-    goesNextRef.current = findProduct(id);
-    preloadProduct(goesNextRef.current.product);
+    goesNextRef.current = place;
+    preloadProduct(place.product);
     handleClose();
   };
 
@@ -424,6 +429,7 @@ export default function GroceryStore3D({ onAisleChange }) {
     if (place.idx !== activeIdx) {
       handleAisleChange(AISLES[place.idx].id, place.idx);
       walkRef.current.opensNext = place.product;
+      wantsJarRef.current = place.jarId ?? null;
     } else handleOpen(place.product);
   }, [selectedItem, activeIdx, handleAisleChange, handleOpen]);
   useEffect(() => {
@@ -535,7 +541,7 @@ export default function GroceryStore3D({ onAisleChange }) {
             ← Back to {putJarBack ? 'Rack' : 'Shelf'}
           </button>
 
-          {isRackOpen && <SpiceRackView product={selectedItem} onClose={handleClose} onHold={handleHoldJar} onVisit={handleVisit} getShelfPicture={getRackPicture} rackRef={rackRef} />}
+          {isRackOpen && <SpiceRackView product={selectedItem} onClose={handleClose} onHold={handleHoldJar} startId={startJarId} onVisit={(id) => visit(findProduct(id))} getShelfPicture={getRackPicture} rackRef={rackRef} />}
 
           {/* ── Opened product (left) and its info panel (right) ── */}
           {!isRackOpen && (
@@ -564,7 +570,7 @@ export default function GroceryStore3D({ onAisleChange }) {
                   className={`w-full ${isClosing ? '' : 'pointer-events-auto'}`}
                   style={{ willChange: 'transform, opacity' }}
                 >
-                  <ItemModal product={selectedItem} onClose={handleClose} smallHeight={panelLayout.height} />
+                  <ItemModal product={selectedItem} onClose={handleClose} onVisitJar={(id) => visit(findJar(id))} smallHeight={panelLayout.height} />
                 </div>
               </div>
               {selectedItem.modelPath && !isClosing && (
