@@ -37,6 +37,6 @@ export const STOCK_SIZE = {
 export const STOCK_RACKS = ['rack_a', 'rack_b'];
 
 // Bump after rebuilding the art, so browsers don't reuse cached images.
-const STOCK_VERSION = 5;
+const STOCK_VERSION = 7;
 
 export const getStockUrl = (name) => `/models/stock/${name}.webp?v=${STOCK_VERSION}`;

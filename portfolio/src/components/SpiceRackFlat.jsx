@@ -33,7 +33,7 @@ export default function SpiceRackFlat({ product, onClose }) {
         <div onClick={(e) => e.stopPropagation()}>
           <SpicePanel
             spice={selected}
-            accent={product.color}
+            accent={selected.color}
             side={(selected.rackSlot?.col ?? 0) < 2 ? 'right' : 'left'}
             onClose={() => setSelected(null)}
           />

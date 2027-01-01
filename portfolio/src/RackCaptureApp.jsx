@@ -45,14 +45,18 @@ function grocerySpice([name, color], i) {
     ctx.fillText(name.toUpperCase(), 256, 530, 470);
   });
   const lidTexture = draw(512, 512, (ctx) => {
-    ctx.fillStyle = '#1a1a1a';
+    ctx.fillStyle = color;
     ctx.fillRect(0, 0, 512, 512);
+    ctx.fillStyle = '#fff5e0';
+    ctx.beginPath();
+    ctx.arc(256, 256, 214, 0, 7);
+    ctx.fill();
     ctx.fillStyle = color;
     ctx.beginPath();
-    ctx.arc(256, 256, 150, 0, 7);
+    ctx.ellipse(256, 256, 60, 140, 0.6, 0, 7);
     ctx.fill();
   });
-  return { id: name, name, isFull: true, contentsColor: color, labelTexture, lidTexture, rackSlot: { row: Math.floor(i / 5), col: i % 5 } };
+  return { id: name, name, color, labelTexture, lidTexture, rackSlot: { row: Math.floor(i / 5), col: i % 5 } };
 }
 
 function Ready() {
@@ -73,7 +77,7 @@ export default function RackCaptureApp() {
   use(labelFont);
   const mix = new URLSearchParams(location.search).get('mix');
   const spices = useMemo(() => {
-    if (mix === null) return RACK.spices.map((spice) => ({ ...spice, isFull: true }));
+    if (mix === null) return RACK.spices;
     const start = Number(mix);
     return GROCERY_SPICES.map((_, i) => grocerySpice(GROCERY_SPICES[(i * 4 + start) % GROCERY_SPICES.length], i));
   }, [mix]);
@@ -94,7 +98,7 @@ export default function RackCaptureApp() {
         }}
       >
         <Suspense fallback={null}>
-          <Scene spices={spices} jarAssets={RACK.jarAssets} interaction={RACK.interaction} hoveredId={null} selectedId={null} view={VIEW} />
+          <Scene spices={spices} jarAssets={mix === null ? RACK.jarAssets : { ...RACK.jarAssets, board: '#F3DDB0', sign: null }} interaction={RACK.interaction} hoveredId={null} selectedId={null} view={VIEW} />
           <Ready />
         </Suspense>
       </Canvas>

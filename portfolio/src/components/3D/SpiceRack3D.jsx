@@ -48,10 +48,12 @@ const CONTENT_Y_OFFSET = -0.85; // shift the whole rack + jars down in the frame
 const CAMERA_PULLBACK = 1.1;    // push the rack slightly farther from the camera
 
 // Cartoon styling — flat toon shading + bold ink outlines, retro portfolio palette.
-const RACK_FILL = '#5E351A';      // darker warm stylized wood
-const RACK_FILL_DARK = '#412411'; // side cheeks (subtle contrast)
+const RACK_FILL = '#F3DDB0';      // cream paint, like the shelves
+const RACK_FILL_DARK = '#C4894A'; // bare wood: sides, backs and dividers
+const RACK_BOARD = '#C9322B';     // the sign board on the front
+const SIGN = { height: 0.2, width: 2 };
 const RACK_INK = '#2B1B17';       // outline ink (matches portfolio text ink)
-const RACK_OUTLINE = 0.016;       // outline thickness (world units)
+const RACK_OUTLINE = 0.024;       // outline thickness (world units)
 
 // Preload the shared jar geometry alongside the other shelf models.
 useGLTF.preload('/models/spice_jar.glb');
@@ -93,6 +95,7 @@ export function preloadSpiceRackAssets(product) {
     if (s.labelTexture) getTexture(s.labelTexture);
     if (s.lidTexture) getTexture(s.lidTexture);
   });
+  if (product.jarAssets?.sign) getTexture(product.jarAssets.sign);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -111,20 +114,11 @@ function buildJar(baseScene, spice) {
     // events instead, so disable raycasting on the model to avoid hover
     // oscillation (jar lifts out from under the cursor → out → drop → over …).
     o.raycast = () => null;
-    // Natural spice tint on the inner Contents only — overrides the GLB's baked
-    // color so the rack reads as a row of real spices. Everything else renders
-    // faithfully. Remove once the provided models carry their own contents color.
-    if (o.name === 'Contents' && spice.contentsColor) {
-      const tint = (m) => m.color && m.color.set(spice.contentsColor);
-      if (Array.isArray(o.material)) o.material.forEach(tint);
-      else tint(o.material);
-    }
-
-    // Small on the shelf, a clear jar only shows a jumble of labels behind it.
-    if (o.name === 'Glass' && spice.isFull) {
-      Object.assign(o.material, { transparent: false, opacity: 1, depthWrite: true });
-      o.material.color.set(spice.contentsColor);
-    }
+    // A solid jar in a store color. Clear glass only showed a jumble of labels behind it.
+    if (o.name === 'Contents') o.visible = false;
+    if (o.name === 'Glass' || o.name === 'Lid') o.material.color.set(spice.color);
+    if (o.name === 'Lid') o.material.color.multiplyScalar(0.5); // a darker cap, so it reads as a lid
+    if (o.name === 'Glass') Object.assign(o.material, { transparent: false, opacity: 1, depthWrite: true, roughness: 0.55 });
 
     // Render the lid lit + matte like the front label (which reads correctly),
     // so it keeps real shading. The washout it had came from the lights, not the
@@ -395,7 +389,9 @@ function RackBox({ args, position, rotation, color, outline = true }) {
 // a front lip, and two side cheeks. The rack is the only procedural geometry —
 // the jars are always the provided GLB.
 // ─────────────────────────────────────────────────────────────────────────────
-function SpiceRack({ rowYs, rowZs, cols, tilt, rise, spacing }) {
+function SpiceRack({ rowYs, rowZs, cols, tilt, rise, spacing, board = RACK_BOARD, sign }) {
+  const { invalidate } = useThree();
+  const signMap = useMemo(() => sign && getTexture(sign, () => invalidate()), [sign, invalidate]);
   const rows = rowYs.length;
   const ov = NOMINAL_JAR_WIDTH * 0.45; // overhang past the outermost slots
   const treadT = 0.12;
@@ -404,7 +400,7 @@ function SpiceRack({ rowYs, rowZs, cols, tilt, rise, spacing }) {
   const xs = Array.from({ length: cols + 1 }, (_, i) => (i - cols / 2) * spacing);
   const totalDepth = rowZs[rows - 1] - rowZs[0] + TIER_DEPTH + ov;
   const centerZ = (rowZs[0] + rowZs[rows - 1]) / 2;
-  const sideBottom = rowYs[0] - 0.18;
+  const sideBottom = rowYs[0] - 0.4;
   const sideTop = rowYs[rows - 1] + 0.5;
 
   return (
@@ -423,20 +419,30 @@ function SpiceRack({ rowYs, rowZs, cols, tilt, rise, spacing }) {
                 <RackBox
                   args={[0.05, SLOT_WALL_H, TIER_DEPTH * 0.9]}
                   position={[0, SLOT_WALL_H / 2, 0]}
-                  color={RACK_FILL}
+                  color={RACK_FILL_DARK}
                   outline={false}
                 />
               </group>
             ))}
 
             {/* back riser stepping up to the next tier */}
-            <RackBox args={[w, riserH, 0.08]} position={[0, y + riserH / 2, rowZs[r] + TIER_DEPTH / 2]} color={RACK_FILL} />
+            <RackBox args={[w, riserH, 0.08]} position={[0, y + riserH / 2, rowZs[r] + TIER_DEPTH / 2]} color={RACK_FILL_DARK} />
           </group>
         );
       })}
 
       {/* front lip on the front (lowest) tier */}
-      <RackBox args={[w, 0.16, 0.06]} position={[0, rowYs[0] + 0.06, rowZs[0] - TIER_DEPTH / 2]} color={RACK_FILL} />
+      <RackBox args={[w, 0.12, 0.06]} position={[0, rowYs[0] + 0.02, rowZs[0] - TIER_DEPTH / 2]} color={RACK_FILL} />
+
+      {/* sign board below it */}
+      <RackBox args={[w, 0.32, 0.08]} position={[0, rowYs[0] - 0.22, rowZs[0] - TIER_DEPTH / 2]} color={board} />
+      {signMap && (
+        // The texture is upside down, as the jars' model needs (flipY), so turn it back.
+        <mesh position={[0, rowYs[0] - 0.22, rowZs[0] - TIER_DEPTH / 2 - 0.05]} rotation={[0, Math.PI, 0]} scale={[1, -1, 1]}>
+          <planeGeometry args={[SIGN.width, SIGN.height]} />
+          <meshBasicMaterial map={signMap} transparent side={THREE.DoubleSide} toneMapped={false} />
+        </mesh>
+      )}
 
       {/* side cheeks */}
       {[-w / 2 + 0.04, w / 2 - 0.04].map((x, i) => (
@@ -526,7 +532,7 @@ export function Scene({ spices, jarAssets, interaction, hoveredId, selectedId, o
 
       {/* Drop the whole tiered rack + jars a little so they sit lower in frame. */}
       <group position={[0, CONTENT_Y_OFFSET, 0]}>
-        <SpiceRack rowYs={layout.rowYs} rowZs={layout.rowZs} cols={layout.cols} tilt={tilt} rise={rise} spacing={spacing} />
+        <SpiceRack rowYs={layout.rowYs} rowZs={layout.rowZs} cols={layout.cols} tilt={tilt} rise={rise} spacing={spacing} board={jarAssets.board} sign={jarAssets.sign} />
 
         {Object.entries(groups).map(([path, list]) => (
           <JarGroup
@@ -652,11 +658,11 @@ export default function SpiceRackFocus({ product, onClose, onFailure }) {
         ))}
       </ul>
 
-      <div className="rack-title fixed top-24 whitespace-nowrap left-1/2 -translate-x-1/2 z-[65] text-center pointer-events-none">
-        <h2 className="text-2xl text-cereal-cream font-bold" style={{ fontFamily: 'var(--font-display)' }}>
+      <div className="rack-title fixed top-28 whitespace-nowrap left-1/2 -translate-x-1/2 z-[65] text-center pointer-events-none">
+        <h2 className="text-xl text-cereal-brown font-bold px-4 py-1 bg-cereal-cream border-2 border-cereal-brown rounded-md shadow-[3px_3px_0_#2B1B17]" style={{ fontFamily: 'var(--font-display)' }}>
           THE SPICE RACK
         </h2>
-        <p className="text-xs text-cereal-cream/80 mt-1" style={{ fontFamily: 'var(--font-body)' }}>
+        <p className="text-xs text-cereal-cream mt-3" style={{ fontFamily: 'var(--font-body)' }}>
           {isTouchScreen() ? 'Tap a jar for details' : 'Hover a jar to lift it · click for details'}
         </p>
       </div>
@@ -679,7 +685,7 @@ export default function SpiceRackFocus({ product, onClose, onFailure }) {
       )}
 
       {selected && (
-        <SpicePanel spice={selected} accent={product.color} side={panelSide} onClose={() => setSelected(null)} />
+        <SpicePanel spice={selected} accent={selected.color} side={panelSide} onClose={() => setSelected(null)} />
       )}
     </div>
   );

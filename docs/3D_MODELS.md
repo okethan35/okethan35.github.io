@@ -6,7 +6,7 @@
 |---|---|---:|---|---|
 | `carton_hubiq.glb`, `carton_sous_chef.glb` | HubIQ, Sous Chef | 118 KB, 95 KB | 2048² | Only confirmed facts. Art: `art/hubiq/`, `art/sous_chef/` |
 | `cereal_box_ethan.glb` | About the Maker | 236 KB | 2048² | Final. Art: `art/ethan/` |
-| `cereal_box_dayger.glb` | Dayger | 553 KB | 4096² | Final, texture too large |
+| `cereal_box_dayger.glb` | Dayger | 212 KB | 2048² | Redrawn from the original. Art: `art/dayger/` |
 | `cereal_box_boardify.glb` | Boardify | 218 KB | 2048² | Final |
 | `cereal_box_kaylin.glb` | Kaylin Tran | 178 KB | 2048² | New art, waiting for approval |
 | `cereal_box_tunnl_vision.glb` | Tunnl Vision | 216 KB | 2048² | Waiting for approval |
@@ -15,7 +15,7 @@
 | `carton_ucla_law.glb` | UCLA Law School | 140 KB | 2048² | Final |
 | `carton_ucla_occ.glb` | UCLA + OCC | 160 KB | 2048² | Final |
 | `bag_tote.glb` | This site | 435 KB | 2048² | Final |
-| `spice_jar.glb` | 15 jars | 70 KB | Swapped per jar | Final |
+| `spice_jar.glb` | 15 jars | 70 KB | Swapped per jar | Final. Labels, lids and the sign: `npm run spices`, logos in `art/spices/logos/` |
 
 Files live in `portfolio/public/models/`. The list of models still to make is in
 [ROADMAP.md](ROADMAP.md#phase-3-finish-the-products).

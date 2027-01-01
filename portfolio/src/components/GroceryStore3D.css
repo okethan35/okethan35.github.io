@@ -213,7 +213,7 @@
   height: 66px;
   padding-bottom: 12px;
 }
-.basket-pile img { width: 96px; margin: 0 -28px; animation: drop-in 0.4s cubic-bezier(0.3, 0.8, 0.4, 1.3) backwards; }
+.basket-pile img { width: 76px; margin: 0 -19px; animation: drop-in 0.4s cubic-bezier(0.3, 0.8, 0.4, 1.3) backwards; }
 .basket-pile img.basket-rack { width: 84px; margin: 0 -14px; }
 .basket-pile img:nth-child(odd) { rotate: -5deg; }
 .basket-pile img:nth-child(even) { rotate: 6deg; }
