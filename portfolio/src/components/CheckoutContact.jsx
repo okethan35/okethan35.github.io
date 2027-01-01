@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import StoreView from './StoreView';
 import { getStillUrl } from '../data/shelfFrames';
 import { getStockUrl } from '../data/shelfStock';
 import { prefersReducedMotion } from '../utils/deviceDetection';
@@ -133,7 +134,7 @@ function Receipt({ checkout, bag }) {
   );
 }
 
-export default function CheckoutContact({ checkout, bag, isHere }) {
+export default function CheckoutContact({ checkout, bag, isHere, aisleIndex, aisleGap }) {
   const sceneRef = useRef(null);
   const [{ shape, scale }, setLayout] = useState({ shape: 'full', scale: 1 });
 
@@ -159,6 +160,8 @@ export default function CheckoutContact({ checkout, bag, isHere }) {
   const { width, height } = STAGES[shape];
 
   return (
+    <>
+    <StoreView aisleIndex={aisleIndex} aisleGap={aisleGap} />
     <div className={`checkout checkout-${shape}${isHere ? ' checkout-here' : ''}`} ref={sceneRef}>
       <div className="checkout-stage" style={{ width, height, transform: `translateX(-50%) scale(${scale})` }}>
         <MagazineRack magazines={checkout.magazines.filter((m) => m.href)} />
@@ -174,5 +177,6 @@ export default function CheckoutContact({ checkout, bag, isHere }) {
         </div>
       </div>
     </div>
+    </>
   );
 }

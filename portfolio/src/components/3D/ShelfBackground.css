@@ -370,6 +370,20 @@
   transform-origin: bottom center;
 }
 
+/* Small price cards, quiet enough that Ethan's name tags stand out */
+.shelf-price {
+  position: absolute;
+  top: 4px;
+  transform: translateX(-50%);
+  padding: 0 5px;
+  border: 1px solid rgba(43, 27, 23, 0.55);
+  border-radius: 1px;
+  background: #FFFDF6;
+  color: var(--deep);
+  font: 600 8px/11px var(--font-body, 'Work Sans', sans-serif);
+  white-space: nowrap;
+}
+
 /* Name tag clipped to the front edge, under its product */
 .shelf-tag {
   position: absolute;

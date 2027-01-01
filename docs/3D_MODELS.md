@@ -4,7 +4,8 @@
 
 | File | Used by | Size | Texture | Status |
 |---|---|---:|---|---|
-| `cereal_box_ethan.glb` | About the Maker, **and HubIQ and Sous Chef, which have no art yet** | 236 KB | 2048² | Final for About only. Art: `art/ethan/` |
+| `carton_hubiq.glb`, `carton_sous_chef.glb` | HubIQ, Sous Chef | 118 KB, 95 KB | 2048² | Only confirmed facts. Art: `art/hubiq/`, `art/sous_chef/` |
+| `cereal_box_ethan.glb` | About the Maker | 236 KB | 2048² | Final. Art: `art/ethan/` |
 | `cereal_box_dayger.glb` | Dayger | 553 KB | 4096² | Final, texture too large |
 | `cereal_box_boardify.glb` | Boardify | 218 KB | 2048² | Final |
 | `cereal_box_kaylin.glb` | Kaylin Tran | 178 KB | 2048² | New art, waiting for approval |

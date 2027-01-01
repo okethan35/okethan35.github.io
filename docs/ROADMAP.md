@@ -109,12 +109,12 @@ do (see [3D_MODELS.md](3D_MODELS.md)). Every face needs art, since boxes turn.
 |---|---|---|---|---|---|
 | 1 | Boardify | Cereal box | No | [Built](design_specs/boardify-box.md) | |
 | 2 | Tunnl Vision | Cereal box | No | [Built](design_specs/tunnl-vision-box.md) | Ethan's approval |
-| 3 | HubIQ | Carton | No | Not written | Duties, branding |
+| 3 | HubIQ | Carton | Yes, from known facts | Built | Duties, branding |
 | 4 | Flute Technologies | Carton | No | [Built](design_specs/experience-flute-carton.md) | |
 | 5 | UCLA Bionics Lab | Carton | No | [Built](design_specs/experience-bionics-lab-carton.md) | |
 | 6 | UCLA Law School | Carton | No | [Built](design_specs/experience-ucla-law-carton.md) | |
 | 7 | UCLA + OCC | Carton | No | [Built](design_specs/experience-ucla-occ-carton.md) | |
-| 8 | Sous Chef | Stock carton | No | [Draft](design_specs/experience-sous-chef-box.md) | Dates, kitchen, duties |
+| 8 | Sous Chef | Carton | Yes, from known facts | [Draft](design_specs/experience-sous-chef-box.md) | Dates, kitchen, duties |
 
 Optional additions from the latest resume: [Customer Churn](design_specs/customer-churn-can.md)
 as a can, and **gocache**, the Go key-value store, which has no brief yet.

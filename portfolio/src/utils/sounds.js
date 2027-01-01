@@ -118,6 +118,39 @@ const SOUNDS = {
   },
 };
 
+/**
+ * The quiet room itself: air, and a hum beside the fridge. It loops until the context stops.
+ * @returns {(name: 'store' | 'fridge') => void} changes the room
+ */
+export function startRoom(ctx, output) {
+  const air = ctx.createBufferSource();
+  air.buffer = ctx.createBuffer(1, ctx.sampleRate * 4, ctx.sampleRate);
+  const samples = air.buffer.getChannelData(0);
+  for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+  air.loop = true;
+  const soft = ctx.createBiquadFilter();
+  soft.type = 'lowpass';
+  soft.frequency.value = 420;
+  const airLevel = ctx.createGain();
+  airLevel.gain.setValueAtTime(0, ctx.currentTime);
+  airLevel.gain.linearRampToValueAtTime(0.022, ctx.currentTime + 3);
+  air.connect(soft).connect(airLevel).connect(output);
+  air.start();
+
+  const hum = ctx.createGain();
+  hum.gain.value = 0;
+  hum.connect(output);
+  [[60, 1], [120, 0.7], [240.7, 0.16]].forEach(([pitch, loud]) => {
+    const tone = ctx.createOscillator();
+    const level = ctx.createGain();
+    tone.frequency.value = pitch;
+    level.gain.value = loud;
+    tone.connect(level).connect(hum);
+    tone.start();
+  });
+  return (name) => hum.gain.setTargetAtTime(name === 'fridge' ? 0.03 : 0, ctx.currentTime, 0.4);
+}
+
 export const SOUND_NAMES = Object.keys(SOUNDS);
 
 /** Schedules a sound on any audio context, live or offline. */

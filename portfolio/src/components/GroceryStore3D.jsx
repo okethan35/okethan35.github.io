@@ -1,6 +1,7 @@
 import { useState, useRef, useLayoutEffect, useEffect, useCallback } from 'react';
 import { gsap } from 'gsap';
 import ShelfBackground from './3D/ShelfBackground';
+import Basket from './Basket';
 import CheckoutContact from './CheckoutContact';
 import { AisleEnd, NextAisleSigns } from './AisleSigns';
 import ItemModal from './ItemModal';
@@ -11,8 +12,11 @@ import { getLanding, getShelfFrame } from '../data/shelfFrames';
 import { prefersReducedMotion } from '../utils/deviceDetection';
 import { preloadProduct, warmLive3D } from '../utils/live3D';
 import { getClosePosition, getOpenPosition, getPanelLayout } from '../utils/openedLayout';
-import { playSound } from '../utils/playSound';
+import { playSound, setRoomSound } from '../utils/playSound';
 import { textOn } from '../utils/textColor';
+import { CEILING_LAMP, FLOOR_TILE } from '../utils/roomPerspective';
+import { findPlace } from '../utils/places';
+import { useStoreHistory } from '../utils/useStoreHistory';
 import { useEscape } from '../utils/useEscape';
 import { getWindowShape, isTouchScreen } from '../utils/windowShape';
 import './GroceryStore3D.css';
@@ -33,9 +37,8 @@ import { AISLES } from '../data/aisles.js';
  */
 
 const AISLE_GAP = 240; // the column between two aisles, --aisle-gap in GroceryStore3D.css
-const CEILING_LAMP = 496; // the same, for the ceiling
-const FLOOR_TILE = 248; // the pattern repeats this often, so the floor only has to move this far
 const WALL_SPEED = 0.85; // the wall is a little further away than the shelves
+const LINK_PAUSE_MS = 700; // a link to a product shows its shelf first
 const SWIPE_PX = 45;
 const SCREEN_EDGE_PX = 24; // swipes from here belong to the browser (back and forward)
 const walkSeconds = (aisles) => 0.55 + 0.2 * aisles;
@@ -89,8 +92,9 @@ const getPanelOffset = () => (getWindowShape() === 'phone' ? { x: 0, y: 80 } : {
 // Main component
 // ─────────────────────────────────────────────────────────────────────────────
 export default function GroceryStore3D({ onAisleChange }) {
-  const [activeIdx, setActiveIdx]     = useState(0);
-  const [arrivedIdx, setArrivedIdx]   = useState(0); // where the last walk ended
+  const [startPlace] = useState(() => findPlace(window.location.hash)); // a link to somewhere inside
+  const [activeIdx, setActiveIdx]     = useState(startPlace?.idx ?? 0);
+  const [arrivedIdx, setArrivedIdx]   = useState(startPlace?.idx ?? 0); // where the last walk ended
   const [bag, setBag]                 = useState([]); // products opened so far, for the checkout
   const [selectedItem, setSelectedItem] = useState(null);
   const [isClosing, setIsClosing]     = useState(false);
@@ -106,7 +110,7 @@ export default function GroceryStore3D({ onAisleChange }) {
   const floorRef       = useRef(null);
   const ceilingRef     = useRef(null);
   const signRef        = useRef(null);
-  const walkRef        = useRef({ at: 0, isWalking: false, idx: 0, opensNext: null });
+  const walkRef        = useRef({ at: startPlace?.idx ?? 0, isWalking: false, idx: 0, opensNext: null });
   const modalRef    = useRef(null);
   const focusedItemRef = useRef(null);
   const lensRef = useRef(null); // zooms the opened product's camera, 0 to 1
@@ -116,6 +120,7 @@ export default function GroceryStore3D({ onAisleChange }) {
   const backButtonRef  = useRef(null);
   const isClosingRef   = useRef(false);
   const openRef        = useRef(null);
+  const goesNextRef    = useRef(null); // where Back or Forward leads after a product closes
 
   const activeAisle = AISLES[activeIdx];
   const isBrowsing = !selectedItem;
@@ -125,6 +130,9 @@ export default function GroceryStore3D({ onAisleChange }) {
   }, []);
 
   useEffect(() => warmLive3D(), []);
+
+  // The fridge hums
+  useEffect(() => setRoomSound(activeAisle.id === 'skills' ? 'fridge' : 'store'), [activeAisle.id]);
 
   // ── Aisle switching ──────────────────────────────────────────────
   const handleAisleChange = useCallback((aisleId, idx) => {
@@ -379,6 +387,31 @@ export default function GroceryStore3D({ onAisleChange }) {
     });
   };
 
+  // ── Links, and the browser's Back and Forward ────────────────────
+  useStoreHistory({ idx: activeIdx, product: isClosing ? null : selectedItem }, ({ idx, product }) => {
+    if (selectedItem) {
+      goesNextRef.current = idx !== activeIdx || product ? { idx, product } : null;
+      handleClose();
+    } else if (idx !== activeIdx) {
+      handleAisleChange(AISLES[idx].id, idx);
+      walkRef.current.opensNext = product;
+    } else if (product) handleOpen(product);
+  });
+  useEffect(() => { // once a closed product is back, carry on
+    const place = goesNextRef.current;
+    if (selectedItem || !place) return;
+    goesNextRef.current = null;
+    if (place.idx !== activeIdx) {
+      handleAisleChange(AISLES[place.idx].id, place.idx);
+      walkRef.current.opensNext = place.product;
+    } else handleOpen(place.product);
+  }, [selectedItem, activeIdx, handleAisleChange, handleOpen]);
+  useEffect(() => {
+    if (!startPlace?.product) return undefined;
+    const timer = setTimeout(() => openRef.current(startPlace.product), LINK_PAUSE_MS);
+    return () => clearTimeout(timer);
+  }, [startPlace]);
+
   useEscape(() => {
     if (isClose) handleLook();
     else if (!isRackOpen) handleClose(); // the rack closes its own panel first
@@ -430,7 +463,7 @@ export default function GroceryStore3D({ onAisleChange }) {
             // reach of the keyboard and screen readers
             <div key={aisle.id} className={`world-aisle-cell aisle-${aisle.id}`} inert={i !== activeIdx || !isBrowsing}>
               {aisle.id === 'contact' ? (
-                <CheckoutContact checkout={aisle.checkout} bag={bag} isHere={i === activeIdx || i === arrivedIdx} />
+                <CheckoutContact checkout={aisle.checkout} bag={bag} aisleIndex={i} aisleGap={AISLE_GAP} isHere={i === activeIdx || i === arrivedIdx} />
               ) : (
                 <ShelfUnit
                   aisle={aisle}
@@ -531,7 +564,8 @@ export default function GroceryStore3D({ onAisleChange }) {
       )}
 
       {/* ── Hint bar ── */}
-      {isBrowsing && hint && <div className="hint-bar">{hint}</div>}
+      {isBrowsing && hint && !bag.length && <div className="hint-bar">{hint}</div>}
+      {isBrowsing && hint && bag.length > 0 && <Basket bag={bag} onCheckout={() => handleAisleChange(AISLES.at(-1).id, AISLES.length - 1)} />}
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { scheduleSound } from './sounds';
+import { scheduleSound, startRoom } from './sounds';
 
 const STORAGE_KEY = 'store-muted';
 const VOLUME = 0.7;
@@ -11,6 +11,8 @@ let isMuted = readMuted();
 const listeners = new Set();
 const outputs = new Set(); // sounds still playing
 const lastPlayed = {};
+let room = 'store';
+let changeRoom = null;
 
 function readMuted() {
   try {
@@ -27,10 +29,15 @@ function readMuted() {
 export function playSound(name, options, delay) {
   const now = performance.now();
   const Context = window.AudioContext;
+  if (navigator.userActivation?.hasBeenActive === false) return () => {}; // came by a link
   if (isMuted || !Context || now - lastPlayed[name] < REPEAT_MS) return () => {};
   lastPlayed[name] = now;
   try {
-    ctx ??= new Context();
+    if (!ctx) {
+      ctx = new Context();
+      changeRoom = startRoom(ctx, ctx.destination);
+      changeRoom(room);
+    }
     if (ctx.state === 'suspended') ctx.resume().catch(() => {});
     const output = ctx.createGain();
     output.gain.value = VOLUME;
@@ -51,6 +58,17 @@ export function playSound(name, options, delay) {
   }
 }
 
+/** What the room sounds like where the visitor is. It starts with the first sound. */
+export function setRoomSound(name) {
+  room = name;
+  changeRoom?.(name);
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (!ctx || isMuted) return;
+  (document.hidden ? ctx.suspend() : ctx.resume()).catch(() => {});
+});
+
 function setMuted(value) {
   isMuted = value;
   try {
@@ -58,7 +76,10 @@ function setMuted(value) {
   } catch {
     // Storage is blocked, so it lasts for this visit only.
   }
-  if (value) outputs.forEach((output) => output.gain.setTargetAtTime(0, ctx.currentTime, 0.02));
+  if (value) {
+    outputs.forEach((output) => output.gain.setValueAtTime(0, ctx.currentTime));
+    ctx?.suspend().catch(() => {}); // the room too
+  }
   listeners.forEach((listener) => listener());
 }
 

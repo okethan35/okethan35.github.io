@@ -37,7 +37,7 @@ const HANGING_FRAME = {
 const RACK_FRAME = { width: 360, height: 168 };
 
 // Bump after re-capturing, so browsers don't reuse cached images.
-const SPRITE_VERSION = 11;
+const SPRITE_VERSION = 12;
 
 export function getShelfFrame(product) {
   if (product.kind === 'spice-rack') return RACK_FRAME;

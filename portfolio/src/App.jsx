@@ -6,6 +6,7 @@ import { get3DSupportInfo } from "./utils/deviceDetection";
 import { createPerfTimer, logDeviceRouting } from "./utils/performanceMonitor";
 import { retryImport } from "./utils/retryImport";
 import LoadBoundary from "./components/LoadBoundary";
+import { findPlace } from "./utils/places";
 import SoundButton from "./components/SoundButton";
 
 const loadShelfScreen = retryImport(() => import("./components/ShelfScreen"));
@@ -150,6 +151,18 @@ export default function App() {
     }
   }, [showShelf]);
 
+  const showStore = () => {
+    const store = shelfWrapRef.current;
+    setShowHero(false);
+    gsap.set(store, { opacity: 1, clearProps: "transform,clipPath" });
+    setShelfInteractive(store, true);
+  };
+
+  // A link to an aisle or a product goes straight there. Everyone else comes in the front.
+  useEffect(() => {
+    if (showShelf && findPlace(window.location.hash)) showStore();
+  }, [showShelf]);
+
   // The storefront plays the entrance (StorefrontHero) and walks into the element it gets.
   const enterStore = () => {
     if (transitioningRef.current || isInitialLoading) return false;
@@ -159,9 +172,7 @@ export default function App() {
 
     const store = shelfWrapRef.current;
     const finish = () => {
-      setShowHero(false);
-      gsap.set(store, { opacity: 1, clearProps: "transform,clipPath" });
-      setShelfInteractive(store, true);
+      showStore();
       transitioningRef.current = false;
       enterStoreTimerRef.current?.end({ supported: true });
     };

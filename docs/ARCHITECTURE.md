@@ -85,9 +85,18 @@ All four aisles sit side by side in one strip. GSAP slides the strip on the main
 thread. One number (`walkRef.at`) places the shelves, floor, ceiling and wall, and the wall moves at 85% of the
 speed for parallax.
 
+The view behind the checkout (`StoreView.jsx`) is a still SVG in the same perspective as
+the floor and ceiling. `utils/roomPerspective.js` holds the numbers it shares with the CSS.
+
+## Links
+
+Every aisle and product has an address, such as `#experience` or `#dayger`
+(`utils/places.js`, made from the titles). `useStoreHistory` adds to the browser's history,
+so Back closes a product and walks back. A link to somewhere inside skips the storefront.
+
 ## Sounds
 
-`utils/sounds.js` makes every sound in code, so there are no audio files. Components call
+`utils/sounds.js` makes every sound in code, so there are no audio files. The quiet room and the fridge's hum (`startRoom`) loop until the sound is off or the tab is hidden. Components call
 `playSound(name)` from `utils/playSound.js`, which also holds the mute setting. Sounds only
 follow something the visitor did. The checkout and entrance sounds are timed to their
 animations, so change them together.

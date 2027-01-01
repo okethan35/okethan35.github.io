@@ -9,6 +9,8 @@ const wobble = (seed) => {
   return 2 * (x - Math.floor(x)) - 1;
 };
 
+const PRICES = ['2 for 1', '99¢', 'New', '$2.49', 'Sale', '$1.89', '3 for $5'];
+
 /**
  * Scenery between and beside the products of one shelf. Places are counted from the
  * middle. Products sit on every second place, and stock takes the ones that are left.
@@ -42,6 +44,12 @@ const ShelfStock = memo(function ShelfStock({ stock, seed, shift, places, pitch,
           </div>
         );
       })}
+      {/* Cards on the front of the shelf. Only ordinary groceries have a price. */}
+      {slots.filter((slot) => wobble(seed * 17 + slot + 0.2) > -0.1).map((slot) => (
+        <span key={`price ${slot}`} className="shelf-price" style={{ left: `calc(50% + ${slot * pitch}px)` }}>
+          {PRICES[mod(Math.floor(wobble(seed * 13 + slot + 0.4) * 50), PRICES.length)]}
+        </span>
+      ))}
     </div>
   );
 });

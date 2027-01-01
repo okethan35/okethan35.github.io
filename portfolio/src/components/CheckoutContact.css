@@ -18,6 +18,14 @@
   outline-offset: 2px;
 }
 
+/* The store going back behind it (StoreView.jsx) */
+.store-view {
+  position: absolute;
+  left: 0;
+  top: 0;
+  clip-path: inset(calc(var(--ceiling-h)) 0 0);
+}
+
 /* ── Counter ── */
 .counter {
   position: absolute;
@@ -71,7 +79,6 @@
   background:
     linear-gradient(to bottom, transparent 44px, var(--shade) 44px, transparent 84px),
     linear-gradient(105deg, var(--butter) 35%, var(--butter-lo));
-  box-shadow: 14px 10px 0 var(--shade-soft);
 }
 .rack-post {
   position: absolute;
@@ -166,6 +173,15 @@
   gap: 8px;
 }
 .belt-item { position: relative; height: 0; }
+.belt-item::before { /* where it touches the belt */
+  content: '';
+  position: absolute;
+  left: 8%;
+  right: 2%;
+  bottom: -5px;
+  height: 12px;
+  background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(43, 27, 23, 0.6), transparent);
+}
 .belt-item img {
   position: absolute;
   left: 50%;
@@ -183,8 +199,7 @@
   height: 96px;
   border: 3px solid var(--ink);
   border-radius: 12px 12px 0 0;
-  background: linear-gradient(to bottom, #6C99F5 5px, var(--color-cereal-blue) 5px 74px, #1D4FC0 74px);
-  box-shadow: 10px 0 0 var(--shade-soft);
+  background: linear-gradient(to bottom, #4A74AE 5px, var(--color-cereal-blue) 5px 74px, #1A3B68 74px);
 }
 .register-slot {
   position: absolute;

@@ -358,6 +358,48 @@ const tests = {
     check('opens at the normal size next time', [await printHeight(), await panel.isVisible()], [normal, true]);
   },
 
+  async 'links and the Back button'(page, check) {
+    const hash = () => page.evaluate(() => window.location.hash);
+    const isAisle = (name) => page.locator('[aria-current="true"]').getAttribute('aria-label').then((label) => label.includes(name));
+    check('the storefront keeps the plain address', await hash(), '');
+    await page.open('Dayger');
+    check('opening has a link', [await hash(), await page.title()], ['#dayger', 'Dayger | Ethan Tran']);
+    await page.goBack();
+    await page.waitForTimeout(CLOSE_MS);
+    check('Back closes it', [await page.isOpen(), await hash(), await page.isOnShelf('Dayger')], [false, '', true]);
+    await page.goForward();
+    await page.waitForTimeout(2000);
+    check('Forward opens it again', [await page.isOpen(), await hash()], [true, '#dayger']);
+    await page.back.click();
+    await page.waitForTimeout(CLOSE_MS);
+    await page.aisle('EXPERIENCE');
+    await page.open('HubIQ');
+    check('each aisle and job too', await hash(), '#hubiq');
+    await page.back.click();
+    await page.waitForTimeout(CLOSE_MS);
+    const basket = page.getByRole('button', { name: /in your basket/ });
+    check('the basket fills up', await basket.textContent(), '2 in your basket');
+    await basket.click();
+    await page.waitForTimeout(WALK_MS);
+    check('and leads to the checkout', [await hash(), await basket.count()], ['#checkout', 0]);
+    await page.goBack();
+    await page.waitForTimeout(WALK_MS);
+    await page.open('HubIQ');
+    await page.goBack();
+    await page.waitForTimeout(CLOSE_MS);
+    check('Back to its aisle', [await hash(), await page.isOpen(), await isAisle('EXPERIENCE')], ['#experience', false, true]);
+    await page.goBack();
+    await page.waitForTimeout(WALK_MS);
+    check('Back walks back', [await hash(), await isAisle('FEATURED')], ['', true]);
+    await page.goto('about:blank');
+    await page.goto(`${BASE_URL}/#sous-chef`, { waitUntil: 'networkidle' });
+    await page.waitForTimeout(3500);
+    check('a link opens its product', [await page.isOpen(), await page.getByRole('heading', { name: 'SOUS CHEF' }).isVisible()], [true, true]);
+    await page.back.click();
+    await page.waitForTimeout(CLOSE_MS);
+    check('and closes to its shelf', [await hash(), await page.isOnShelf('SOUS CHEF'), await isAisle('EXPERIENCE')], ['#experience', true, true]);
+  },
+
   async 'closing at awkward times'(page, check) {
     for (const wait of [80, 250, 450, 700, 950]) {
       await page.open('Boardify', wait);

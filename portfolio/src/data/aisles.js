@@ -176,19 +176,19 @@ export const AISLES = [
     products: [
       {
         // Facts: stated by owner 2026-12-29. Current role.
-        // TODO: owner to supply start date, 1-2 duties, tools and brand colors.
+        // TODO: owner to supply 1-2 duties, tools and brand colors.
         // Only confirmed facts are rendered.
-        // TODO: no custom box art yet — uses Ethan's box, cereal_box_ethan.glb.
+        // Box art: art/hubiq/box.html, built with scripts/build-box.mjs.
         id: 'hubiq',
         title: 'HubIQ',
         subtitle: 'Software Engineer · Dec 2026 to now',
-        color: '#1FA9A4',
+        color: '#D9622F',
         description:
           'This is where I work now, as a software engineer. I started in ' +
           'December 2026.',
         tech: [], // TODO: owner to list tools used in the role
         shelfPosition: { row: 0, col: 0 },
-        modelPath: '/models/cereal_box_ethan.glb',
+        modelPath: '/models/carton_hubiq.glb',
         modelScale: 0.18,
         modelRotation: [0, 0, 0],
       },
@@ -250,7 +250,7 @@ export const AISLES = [
         // Facts: provided by owner. Started 2023, ended by 2026-12-29.
         // Keeps the kitchen thread of the grocery metaphor.
         // TODO: owner to supply the end date, the kitchen/restaurant name and 1-2 bullets.
-        // TODO: no custom box art yet — uses Ethan's box, cereal_box_ethan.glb.
+        // Box art: art/sous_chef/box.html, built with scripts/build-box.mjs.
         id: 'sous-chef',
         title: 'SOUS CHEF',
         subtitle: 'Kitchen · Started 2023',
@@ -262,7 +262,7 @@ export const AISLES = [
           'why my portfolio is a grocery store.',
         tech: [], // TODO: owner to list e.g. line management, prep systems
         shelfPosition: { row: 1, col: 1 },
-        modelPath: '/models/cereal_box_ethan.glb',
+        modelPath: '/models/carton_sous_chef.glb',
         modelScale: 0.18,
         modelRotation: [0, 0, 0],
       },
@@ -383,7 +383,7 @@ export const AISLES = [
     label: 'CHECKOUT',
     number: '04',
     num: '04',
-    color: '#2F6FED',
+    color: '#24508C',
     products: [],
     checkout: {
       name: 'Ethan Tran',
