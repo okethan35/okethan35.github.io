@@ -359,7 +359,7 @@
 
 /* The open spice rack: buttons over its jars */
 .rack-jar { position: absolute; cursor: pointer; border-radius: 10px; }
-.rack-jar:focus-visible { outline: 3px solid var(--cream); outline-offset: -2px; }
+.rack-jar:focus-visible { outline: 3px solid var(--cream); outline-offset: 4px; box-shadow: 0 0 0 10px var(--ink); }
 .rack-hint {
   position: absolute;
   left: 50%;

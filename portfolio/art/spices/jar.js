@@ -165,7 +165,7 @@ export function drawFlat(jar, isBack) {
   const shade = `fill="${INK}" opacity=".2"`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-8 -98 416 606"><defs><clipPath id="glass"><path d="${GLASS}"/></clipPath><clipPath id="lid"><path d="${LID}"/></clipPath></defs>
 <g clip-path="url(#glass)">${contents(jar.spice, 0, 400)}${place(jar.spice, 200, [...AROUND_SEAL, ...BELOW.slice(3, 7)])}${label(jar.color, 0, 400)}${isBack ? back(jar, 200) : front(jar, 200)}
-<rect x="358" width="42" height="510" ${shade}/><path d="M24 128 V190 M24 462 V472" stroke="#fff" stroke-width="12" stroke-linecap="round" opacity=".85"/></g>
+<rect x="358" width="42" height="510" ${shade}/><path d="M40 92 Q26 104 26 128 V186" fill="none" stroke="#fff" stroke-width="13" stroke-linecap="round" opacity=".85"/></g>
 <path d="${GLASS}" fill="none" stroke="${INK}" stroke-width="8"/><g clip-path="url(#lid)"><rect x="30" y="-96" width="340" height="116" fill="${jar.color}"/>${lidRibs(36, 328, 20.5)}<rect x="326" y="-96" width="44" height="116" ${shade}/></g>
 <path d="${LID}" fill="none" stroke="${INK}" stroke-width="8"/></svg>`;
 }

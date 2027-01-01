@@ -35,6 +35,7 @@ const WOOD = '#D9A65B';   // posts and sides
 const BACK = '#8A5226';   // dark, so the jars stand out
 const INK = '#2B1B17';
 const SCRIM = '#1C0A04';
+const STAND = 0.02;       // off the shelf, or it would cover the line under a jar
 const LINE = 0.018;       // how thick the lines around the wood are
 
 const JAR_REST = { front: -7, back: -4, pitch: 4 };
@@ -84,14 +85,14 @@ function Jar({ spice, getArt, slot, isRaised, target, angle = 0, turnRef }) {
 
   const place = useCallback(() => {
     const { out, raise, target: aim } = stateRef.current;
-    const from = [slot[0], slot[1] + JAR_HEIGHT / 2 + raise * 0.09, slot[2] - raise * 0.1];
+    const from = [slot[0], slot[1] + STAND + JAR_HEIGHT / 2, slot[2] - raise * 0.3];
     const to = aim ? aim.position : from;
     placeRef.current.position.set(
       lerp(from[0], to[0], out),
       lerp(from[1], to[1], out) + Math.sin(Math.PI * out) * 0.2,
       lerp(from[2], to[2], out),
     );
-    placeRef.current.scale.setScalar(lerp(1 + raise * 0.04, aim?.scale ?? 1, out));
+    placeRef.current.scale.setScalar(lerp(1 + raise * 0.06, aim?.scale ?? 1, out));
     // We look from behind the scene's back, so tipping and leaning are mirrored
     const { yaw, pitch, roll } = heft.pose();
     poseRef.current.rotation.set(...[-pitch, yaw, -roll].map(THREE.MathUtils.degToRad));

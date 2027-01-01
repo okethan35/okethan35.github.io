@@ -42,7 +42,7 @@ export function createJarShape(height) {
 const toHeight = (y) => ((ART_BOTTOM - y) / ART_HEIGHT).toFixed(4);
 
 /**
- * Flat like a drawing: one hard shadow down the right side and two streaks of light on the
+ * Flat like a drawing: one hard shadow down the right side and one streak of light on the
  * glass. Both stay where they are while the jar turns.
  */
 export function shadeJar(material) {
@@ -59,8 +59,8 @@ float inside(float from, float to, float value) {
 }`)
       .replace('#include <map_fragment>', `#include <map_fragment>
 float across = normalize(vFacing).x;
-float light = inside(${toHeight(190)}, ${toHeight(128)}, vMapUv.y) + inside(${toHeight(474)}, ${toHeight(460)}, vMapUv.y);
-diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0), 0.85 * light * inside(-0.91, -0.85, across));
+float light = inside(${toHeight(188)}, ${toHeight(78)}, vMapUv.y);
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0), 0.85 * light * inside(-0.84, -0.75, across));
 diffuseColor.rgb *= mix(1.0, 0.64, inside(0.79, 2.0, across));`);
   };
   return material;

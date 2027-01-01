@@ -321,18 +321,18 @@ export const AISLES = [
           { id: 'htmlcss', name: 'HTML / CSS', type: 'LANGUAGE', color: '#C9322B', url: 'https://developer.mozilla.org/docs/Web/HTML', blurb: 'Still the most fun part of building a site.', usedIn: ['This portfolio'], rackSlot: { row: 0, col: 4 } },
 
           // Middle: frameworks and tools
-          { id: 'react', name: 'React', type: 'FRAMEWORK', color: '#15857F', url: 'https://react.dev', blurb: 'How I build pretty much every interface.', usedIn: ['This portfolio', 'Dayger', 'Kaylin Tran portfolio'], rackSlot: { row: 1, col: 0 } },
+          { id: 'react', name: 'React', type: 'FRAMEWORK', color: '#15857F', url: 'https://react.dev', blurb: 'How I build pretty much every interface.', usedIn: ['This portfolio', 'Boardify', 'Dayger', 'Tunnl Vision', 'Kaylin Tran portfolio'], rackSlot: { row: 1, col: 0 } },
           { id: 'tailwind', name: 'Tailwind', type: 'FRAMEWORK', color: '#15857F', url: 'https://tailwindcss.com', blurb: 'Lets me style things without leaving the file.', usedIn: ['This portfolio'], rackSlot: { row: 1, col: 1 } },
-          { id: 'express', name: 'Express', type: 'FRAMEWORK', color: '#15857F', url: 'https://expressjs.com', blurb: 'Small, simple APIs on top of Node.', usedIn: ['Dayger', 'Boardify'], rackSlot: { row: 1, col: 2 } },
+          { id: 'express', name: 'Express', type: 'FRAMEWORK', color: '#15857F', url: 'https://expressjs.com', blurb: 'Small, simple APIs on top of Node.', usedIn: ['Boardify', 'Dayger', 'Tunnl Vision'], rackSlot: { row: 1, col: 2 } },
           { id: 'vite', name: 'Vite', type: 'TOOL', color: '#24508C', url: 'https://vite.dev', blurb: 'Starts fast, so I stay focused.', usedIn: ['This portfolio', 'Dayger'], rackSlot: { row: 1, col: 3 } },
           { id: 'git', name: 'Git', type: 'TOOL', color: '#24508C', url: 'https://git-scm.com', blurb: 'The undo button for everything I make.', usedIn: ['Everything'], rackSlot: { row: 1, col: 4 } },
 
           // Top: platforms and data
           { id: 'supabase', name: 'Supabase', type: 'PLATFORM', color: '#F4C542', url: 'https://supabase.com', blurb: 'Postgres with logins already figured out.', usedIn: ['Side projects'], rackSlot: { row: 2, col: 0 } },
           { id: 'firebase', name: 'Firebase', type: 'PLATFORM', color: '#F4C542', url: 'https://firebase.google.com', blurb: 'Logins and file storage without much setup.', usedIn: ['Tunnl Vision'], rackSlot: { row: 2, col: 1 } },
-          { id: 'cloud', name: 'Google Cloud', type: 'PLATFORM', color: '#F4C542', url: 'https://cloud.google.com', blurb: 'Where I run things too big for my laptop.', usedIn: ['Side projects'], rackSlot: { row: 2, col: 2 } },
+          { id: 'cloud', name: 'Google Cloud', type: 'PLATFORM', color: '#F4C542', url: 'https://cloud.google.com', blurb: 'Where I run things too big for my laptop.', usedIn: ['Tunnl Vision', 'Side projects'], rackSlot: { row: 2, col: 2 } },
           { id: 'sql', name: 'SQL', type: 'DATABASE', color: '#24508C', url: 'https://en.wikipedia.org/wiki/SQL', blurb: 'For data that has to line up. MySQL and PostgreSQL.', usedIn: ['Dayger'], rackSlot: { row: 2, col: 3 } },
-          { id: 'node', name: 'Node.js', type: 'RUNTIME', color: '#24508C', url: 'https://nodejs.org', blurb: 'JavaScript, but on the server.', usedIn: ['Dayger', 'Boardify'], rackSlot: { row: 2, col: 4 } },
+          { id: 'node', name: 'Node.js', type: 'RUNTIME', color: '#24508C', url: 'https://nodejs.org', blurb: 'JavaScript, but on the server.', usedIn: ['Boardify', 'Dayger', 'Tunnl Vision'], rackSlot: { row: 2, col: 4 } },
         ],
       },
     ],
