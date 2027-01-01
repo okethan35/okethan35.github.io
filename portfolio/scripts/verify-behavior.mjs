@@ -571,7 +571,7 @@ Object.assign(tests, {
     check('dragging turns it', await look() !== back, true);
     await page.mouse.up();
     await page.getByRole('button', { name: 'Next jar' }).click();
-    check('on to the next jar', await panelTitle(page), 'Vite');
+    check('on to the next jar', await panelTitle(page), 'Tailwind');
     await page.keyboard.press('ArrowLeft');
     await page.keyboard.press('ArrowLeft');
     check('arrow keys go back', await panelTitle(page), 'HTML / CSS');

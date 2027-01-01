@@ -134,7 +134,7 @@ so change them together.
 - **Spice jars are picked with real buttons placed over the canvas.** `utils/rackView.js` works
   out the camera and where every jar is, so change sizes there and both stay together. The rack
   opens from its shelf photo, so keep the folded rack looking like the photo.
-- **Keep images near their display size.** Spice labels are 512 px wide and magazine
+- **Keep images near their display size.** Spice jars' wraps are 1600 px wide and magazine
   covers 800 px.
 - **Never use a drei `Environment` preset.** It crashes the WebGL context on
   Windows Chrome.

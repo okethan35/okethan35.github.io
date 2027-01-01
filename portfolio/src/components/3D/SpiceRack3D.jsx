@@ -1,25 +1,24 @@
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Edges, useGLTF } from '@react-three/drei';
 import { gsap } from 'gsap';
 import * as THREE from 'three';
 import PickedSpice from '../PickedSpice';
+import { getJarArt, RACK_SIGN } from '../../data/spiceArt';
 import { prefersReducedMotion } from '../../utils/deviceDetection';
-import { disposeUploads } from '../../utils/disposeUploads';
 import { createHeft, DEGREES_PER_PX, getFlickSpeed, PITCH_PER_PX } from '../../utils/heft';
-import { BOARD_BOTTOM, COLUMN, getRackView, JAR_HEIGHT, OPEN_RISE, SIDE } from '../../utils/rackView';
+import { createJarShape, shadeJar } from '../../utils/jarShape';
+import { BASE, COLUMN, getRackView, JAR_HEIGHT, OPEN_RISE, SIDE, SIGN } from '../../utils/rackView';
 import { usePickedSpice } from '../../utils/usePickedSpice';
 import { isTouchScreen } from '../../utils/windowShape';
 
 /**
  * The spice rack, out of its shelf. On the shelf it is a small stepped rack (a photo of this
- * same model, see RackCaptureApp). Opened, it comes forward and its steps rise into three
- * straight shelves, so every label can be read. A jar can be taken out, turned around like
- * any other product, and put back.
+ * same model, see RackCaptureApp). Opened, it comes forward and its steps rise until every
+ * label can be read. A jar can be taken out, turned around like any other product, and put back.
  *
- * All jars share one canvas, since browsers limit how many there can be, and one model.
+ * It is drawn flat, like the rest of the store: no lights, one dark line around everything.
+ * All jars share one canvas, since browsers limit how many there can be, and one shape.
  * It only draws pictures: real buttons over the jars take the pointer and the keyboard.
- * No drei `Environment` (see docs/ARCHITECTURE.md).
  */
 
 const START_TIMEOUT_MS = 4000; // no canvas by then: show the flat rack
@@ -27,25 +26,23 @@ const CLICK_SLOP_PX = 6;
 const PHOTO_WIDTH = 0.9;       // the rack's part of its shelf photo; the rest is shadow
 
 // The steps as they are on the shelf
-const STEP_RISE = 0.13;
-const STEP_DEPTH = 0.81;
-const STEP_TILT = -0.06;
-const SHELF_DEPTH = 0.68;
+const STEP_RISE = 0.24;
+const STEP_DEPTH = 0.9;
+const SHELF_DEPTH = 0.84;
 
-const PAINT = '#F3DDB0';  // cream, like the store's shelves
-const WOOD = '#C4894A';   // sides and backs
-const BOARD = '#C9322B';  // the sign board
+const PAINT = '#FFF5E0';  // cream, like the store's shelves
+const WOOD = '#D9A65B';   // posts and sides
+const BACK = '#8A5226';   // dark, so the jars stand out
 const INK = '#2B1B17';
 const SCRIM = '#1C0A04';
-const SIGN = { height: 0.2, width: 2 };
+const LINE = 0.018;       // how thick the lines around the wood are
 
 const JAR_REST = { front: -7, back: -4, pitch: 4 };
 
 const lerp = THREE.MathUtils.lerp;
 const pace = () => (prefersReducedMotion() ? 0 : 1);
 
-// flipY: false matches how the jar model's own textures are laid out. `onReady` lets the
-// canvas redraw once a picture has loaded.
+// `onReady` lets the canvas redraw once a picture has loaded.
 const loader = new THREE.TextureLoader();
 const textures = new Map();
 function getTexture(path, onReady) {
@@ -56,7 +53,7 @@ function getTexture(path, onReady) {
       entry.isLoaded = true;
       entry.waiting.splice(0).forEach((callback) => callback());
     });
-    Object.assign(entry.texture, { flipY: false, colorSpace: THREE.SRGBColorSpace, anisotropy: 8 });
+    Object.assign(entry.texture, { wrapS: THREE.RepeatWrapping, colorSpace: THREE.SRGBColorSpace, anisotropy: 8 });
     textures.set(path, entry);
   }
   if (onReady && !entry.isLoaded) entry.waiting.push(onReady);
@@ -65,62 +62,36 @@ function getTexture(path, onReady) {
 
 /** Download everything ahead of time, so opening the rack doesn't wait. No WebGL work. */
 // eslint-disable-next-line react-refresh/only-export-components -- shares the texture cache
-export function preloadSpiceRackAssets({ jarAssets, spices }) {
-  useGLTF.preload(jarAssets.jarModel);
-  getTexture(jarAssets.sign);
-  spices.forEach((spice) => [spice.labelTexture, spice.lidTexture].forEach((path) => getTexture(path)));
+export function preloadSpiceRackAssets({ spices }) {
+  getTexture(RACK_SIGN);
+  spices.forEach((spice) => ['wrap', 'lid'].forEach((picture) => getTexture(getJarArt(spice, picture))));
 }
 
-/** One jar in its own color, from the shared model. Materials are its own; shapes are shared. */
-function buildJar(model, spice, redraw) {
-  const jar = model.clone(true);
-  const parts = {};
-  jar.traverse((o) => {
-    if (!o.isMesh) return;
-    parts[o.name] = o;
-    o.material = o.material.clone();
-  });
-  const { Glass, Lid, Label, LidTop, Contents } = parts;
-  Contents.visible = false; // the jar is a solid color, like the cans around it
-  Glass.material.color.set(spice.color);
-  Object.assign(Glass.material, { transparent: false, opacity: 1, depthWrite: true, roughness: 0.55 });
-  Lid.material.color.set(spice.color).multiplyScalar(0.5); // darker, so it reads as a lid
-  Label.material.map = getTexture(spice.labelTexture, redraw);
-  LidTop.material.map = getTexture(spice.lidTexture, redraw);
-  if (spice.backTexture) { // the same label again, on the other side
-    const back = Label.clone();
-    back.material = Label.material.clone();
-    back.material.map = getTexture(spice.backTexture, redraw);
-    const turned = new THREE.Group();
-    turned.rotation.y = Math.PI;
-    turned.add(back);
-    jar.add(turned);
-  }
-  return jar;
-}
+const jarShape = createJarShape(JAR_HEIGHT);
 
 /**
  * A jar in its slot, or held up if there is a `target`. `turnRef` is set while it is held.
  * It moves without React renders: `out` runs from 0 (in its slot) to 1 (held up).
  */
-function Jar({ model, fit, spice, slot, isRaised, target, angle = 0, turnRef }) {
+function Jar({ spice, getArt, slot, isRaised, target, angle = 0, turnRef }) {
   const { invalidate } = useThree();
   const placeRef = useRef(null);
   const poseRef = useRef(null);
   const [heft] = useState(() => createHeft(JAR_REST));
   const stateRef = useRef({ out: 0, raise: 0, isMoving: false, target: null });
-  const jar = useMemo(() => buildJar(model, spice, invalidate), [model, spice, invalidate]);
+  const wrap = useMemo(() => shadeJar(new THREE.MeshBasicMaterial({ map: getTexture(getArt(spice, 'wrap'), invalidate), toneMapped: false })), [spice, getArt, invalidate]);
+  const lid = useMemo(() => getTexture(getArt(spice, 'lid'), invalidate), [spice, getArt, invalidate]);
 
   const place = useCallback(() => {
     const { out, raise, target: aim } = stateRef.current;
-    const from = [slot[0], slot[1] + JAR_HEIGHT / 2 + raise * 0.13, slot[2] - raise * 0.1];
+    const from = [slot[0], slot[1] + JAR_HEIGHT / 2 + raise * 0.09, slot[2] - raise * 0.1];
     const to = aim ? aim.position : from;
     placeRef.current.position.set(
       lerp(from[0], to[0], out),
       lerp(from[1], to[1], out) + Math.sin(Math.PI * out) * 0.2,
       lerp(from[2], to[2], out),
     );
-    placeRef.current.scale.setScalar(lerp(1 + raise * 0.05, aim?.scale ?? 1, out));
+    placeRef.current.scale.setScalar(lerp(1 + raise * 0.04, aim?.scale ?? 1, out));
     // We look from behind the scene's back, so tipping and leaning are mirrored
     const { yaw, pitch, roll } = heft.pose();
     poseRef.current.rotation.set(...[-pitch, yaw, -roll].map(THREE.MathUtils.degToRad));
@@ -197,52 +168,68 @@ function Jar({ model, fit, spice, slot, isRaised, target, angle = 0, turnRef }) 
   return (
     <group ref={placeRef}>
       <group ref={poseRef}>
-        <group position={[0, -JAR_HEIGHT / 2, 0]} scale={fit.scale}>
-          <primitive object={jar} position={fit.offset} />
+        <group position={[0, -JAR_HEIGHT / 2, 0]}>
+          <mesh geometry={jarShape.body} material={wrap} />
+          <mesh geometry={jarShape.lidTop}>
+            <meshBasicMaterial map={lid} toneMapped={false} />
+          </mesh>
+          <mesh geometry={jarShape.outline}>
+            <meshBasicMaterial color={INK} side={THREE.BackSide} toneMapped={false} />
+          </mesh>
         </group>
       </group>
     </group>
   );
 }
 
-function Wood({ args, color = PAINT, ...props }) {
+/** A painted board with a dark line around it. `ref` gets a function to place and size it. */
+function Board({ color, ref }) {
+  const boardRef = useRef(null);
+  const lineRef = useRef(null);
+  useImperativeHandle(ref, () => (position, size) => {
+    boardRef.current.position.set(...position);
+    boardRef.current.scale.set(...size);
+    lineRef.current.position.set(...position);
+    lineRef.current.scale.set(...size.map((length) => length + 2 * LINE));
+  }, []);
   return (
-    <mesh {...props}>
-      <boxGeometry args={args} />
-      <meshToonMaterial color={color} />
-      <Edges color={INK} lineWidth={1.6} />
-    </mesh>
+    <>
+      <mesh ref={boardRef}>
+        <boxGeometry />
+        <meshBasicMaterial color={color} toneMapped={false} />
+      </mesh>
+      <mesh ref={lineRef}>
+        <boxGeometry />
+        <meshBasicMaterial color={INK} side={THREE.BackSide} toneMapped={false} />
+      </mesh>
+    </>
   );
 }
 
 /**
  * The rack and its jars. `openRef` gets a function that sets how far it is unfolded, from 0
  * (steps, as on the shelf) to 1 (straight shelves). `baseY` is the lowest shelf when open.
+ * `getArt` and `sign` are for the grocery store's own racks.
  */
-export function Rack({ spices, jarAssets, baseY = 0, openRef, startsAt = 0, raisedId, pickedId, target, angle, turnRef }) {
+export function Rack({ spices, getArt = getJarArt, sign = RACK_SIGN, baseY = 0, openRef, startsAt = 0, raisedId, pickedId, target, angle, turnRef }) {
   const { invalidate } = useThree();
-  const { scene: model } = useGLTF(jarAssets.jarModel);
-  const signMap = useMemo(() => jarAssets.sign && getTexture(jarAssets.sign, invalidate), [jarAssets.sign, invalidate]);
+  const signMap = useMemo(() => getTexture(sign, invalidate), [sign, invalidate]);
   const rackRef = useRef(null);
+  const signRef = useRef(null);
   const tierRefs = useRef([]);
-  const backRefs = useRef([]);
-  const sideRefs = useRef([]);
+  const boards = useRef({});
+  const setBoard = (name) => (place) => { if (place) boards.current[name] = place; };
 
   const columns = Math.max(...spices.map((s) => s.rackSlot.col)) + 1;
   const rows = Math.max(...spices.map((s) => s.rackSlot.row)) + 1;
   const width = columns * COLUMN + 2 * SIDE;
 
-  // The model and pictures stay cached; free this canvas's copies of them on the graphics card.
+  // The pictures stay cached; free this canvas's copies of them on the graphics card.
   useEffect(() => () => {
-    disposeUploads(model);
+    Object.values(jarShape).forEach((geometry) => geometry.dispose());
     textures.forEach(({ texture }) => texture.dispose());
-  }, [model]);
+  }, []);
 
-  const fit = useMemo(() => {
-    const box = new THREE.Box3().setFromObject(model);
-    const center = box.getCenter(new THREE.Vector3());
-    return { scale: JAR_HEIGHT / box.getSize(new THREE.Vector3()).y, offset: [-center.x, -box.min.y, -center.z] };
-  }, [model]);
   const slots = useMemo(() => Object.fromEntries(spices.map(({ id, rackSlot }) => [id, [((columns - 1) / 2 - rackSlot.col) * COLUMN, 0, 0]])), [spices, columns]);
 
   // A held jar belongs to its shelf, so its target counts from there
@@ -253,57 +240,50 @@ export function Rack({ spices, jarAssets, baseY = 0, openRef, startsAt = 0, rais
     return { scale: target.scale, position: [x, y - baseY - row * OPEN_RISE, z] };
   }, [spices, pickedId, target, baseY]);
 
-  const unfold = useCallback((open) => {
-    const rise = lerp(STEP_RISE, OPEN_RISE, open);
-    const step = lerp(STEP_DEPTH, 0, open);
-    rackRef.current.position.y = lerp(-0.45, baseY, open);
-    tierRefs.current.forEach((tier, row) => {
-      tier.position.set(0, row * rise, (row - (rows - 1) / 2) * step);
-      tier.rotation.x = lerp(STEP_TILT, 0, open);
-    });
-    backRefs.current.forEach((back, row) => {
-      const height = row < rows - 1 ? rise : lerp(0.28, 0.95, open);
-      back.scale.y = height;
-      back.position.y = height / 2;
-    });
-    const top = (rows - 1) * rise + lerp(0.5, 0.95, open);
-    sideRefs.current.forEach((side) => {
-      side.scale.set(1, top - BOARD_BOTTOM, SHELF_DEPTH + 0.1 + (rows - 1) * step);
-      side.position.y = (top + BOARD_BOTTOM) / 2;
-    });
-    invalidate();
-  }, [baseY, rows, invalidate]);
-
   useLayoutEffect(() => {
+    const unfold = (open) => {
+      const rise = lerp(STEP_RISE, OPEN_RISE, open);
+      const step = lerp(STEP_DEPTH, 0, open);
+      const top = (rows - 1) * rise + JAR_HEIGHT + SIGN.gap;
+      const back = ((rows - 1) / 2) * step + SHELF_DEPTH / 2 + 0.06;
+      const depth = (rows - 1) * step + SHELF_DEPTH;
+      rackRef.current.position.y = lerp(-0.95, baseY, open);
+      tierRefs.current.forEach((tier, row) => tier.position.set(0, row * rise, (row - (rows - 1) / 2) * step));
+      const place = boards.current;
+      for (let row = 0; row < rows; row++) {
+        // Each step reaches down to the one in front of it. Unfolded, it is just a shelf.
+        const height = row === 0 ? BASE : lerp(STEP_RISE, 0.13, open);
+        place[`shelf${row}`]([0, row * rise - height / 2, (row - (rows - 1) / 2) * step], [width, height, SHELF_DEPTH]);
+      }
+      place.back([0, (top - BASE + 0.1) / 2, back], [width, top + BASE + 0.1, 0.05]);
+      [-1, 1].forEach((side) => {
+        const x = side * (width / 2 + 0.05);
+        place[`post${side}`]([x, (top - BASE + 0.1) / 2, back - 0.04], [0.1, top + BASE + 0.1, 0.12]);
+        place[`rail${side}`]([x, 0.06 - BASE / 2, 0], [0.1, BASE + 0.12, depth]);
+      });
+      signRef.current.position.set(0, top + SIGN.height / 2, back - SHELF_DEPTH - 0.1);
+      invalidate();
+    };
     if (openRef) openRef.current = unfold;
     unfold(startsAt);
-  }, [unfold, openRef, startsAt]);
+  }, [baseY, rows, width, openRef, startsAt, invalidate]);
 
-  const frontZ = -SHELF_DEPTH / 2;
   return (
     <group ref={rackRef}>
+      <Board ref={setBoard('back')} color={BACK} />
+      {[-1, 1].flatMap((side) => ['post', 'rail'].map((name) => <Board key={name + side} ref={setBoard(name + side)} color={WOOD} />))}
+      {Array.from({ length: rows }, (_, row) => <Board key={row} ref={setBoard(`shelf${row}`)} color={PAINT} />)}
+      <mesh ref={signRef} rotation={[0, Math.PI, 0]}>
+        <planeGeometry args={[width + 0.34, SIGN.height]} />
+        <meshBasicMaterial map={signMap} transparent toneMapped={false} />
+      </mesh>
       {Array.from({ length: rows }, (_, row) => (
         <group key={row} ref={(el) => { if (el) tierRefs.current[row] = el; }}>
-          <Wood args={[width, 0.1, SHELF_DEPTH]} position={[0, -0.05, 0]} />
-          <Wood args={[width, 0.14, 0.05]} position={[0, 0.02, frontZ]} />
-          <mesh ref={(el) => { if (el) backRefs.current[row] = el; }} position={[0, 0, SHELF_DEPTH / 2]}>
-            <boxGeometry args={[width, 1, 0.06]} />
-            <meshToonMaterial color={WOOD} />
-          </mesh>
-          {row === 0 && <Wood args={[width, 0.32, 0.07]} position={[0, -0.22, frontZ]} color={jarAssets.board ?? BOARD} />}
-          {row === 0 && signMap && (
-            // The picture is upside down, as the jars' model needs, so turn it back
-            <mesh position={[0, -0.22, frontZ - 0.045]} rotation={[0, Math.PI, 0]} scale={[1, -1, 1]}>
-              <planeGeometry args={[SIGN.width, SIGN.height]} />
-              <meshBasicMaterial map={signMap} transparent side={THREE.DoubleSide} toneMapped={false} />
-            </mesh>
-          )}
           {spices.filter((spice) => spice.rackSlot.row === row).map((spice) => (
             <Jar
               key={spice.id}
-              model={model}
-              fit={fit}
               spice={spice}
+              getArt={getArt}
               slot={slots[spice.id]}
               isRaised={raisedId === spice.id}
               target={pickedId === spice.id ? localTarget : null}
@@ -313,23 +293,7 @@ export function Rack({ spices, jarAssets, baseY = 0, openRef, startsAt = 0, rais
           ))}
         </group>
       ))}
-      {[-1, 1].map((side, i) => (
-        <Wood key={side} args={[0.08, 1, 1]} position={[(side * width) / 2, 0, 0]} color={WOOD} ref={(el) => { if (el) sideRefs.current[i] = el; }} />
-      ))}
     </group>
-  );
-}
-
-/** Plain lights only, kept low from above so the lids aren't washed out. */
-export function RackLights() {
-  return (
-    <>
-      <ambientLight intensity={0.8} />
-      <hemisphereLight color="#ffffff" groundColor="#3a2010" intensity={0.28} />
-      <directionalLight position={[0, 6, -6]} intensity={0.8} />
-      <directionalLight position={[6, 5, -3]} intensity={0.4} />
-      <directionalLight position={[-6, 3, -3]} intensity={0.3} />
-    </>
   );
 }
 
@@ -354,7 +318,7 @@ function Scrim({ isOn, position, quaternion, size }) {
   const { invalidate } = useThree();
   const ref = useRef(null);
   useEffect(() => {
-    gsap.to(ref.current, { opacity: isOn ? 0.68 : 0, duration: 0.45 * pace(), overwrite: true, onUpdate: invalidate });
+    gsap.to(ref.current, { opacity: isOn ? 0.8 : 0, duration: 0.45 * pace(), overwrite: true, onUpdate: invalidate });
   }, [isOn, invalidate]);
   useEffect(() => {
     const material = ref.current;
@@ -375,7 +339,7 @@ const getSize = () => [window.innerWidth, window.innerHeight];
  * goes back to. `rackRef` gets `putAway(done)`.
  */
 export default function SpiceRack3D({ product, onClose, onFailure, getShelfPicture, rackRef }) {
-  const { spices, jarAssets } = product;
+  const { spices } = product;
   const [size, setSize] = useState(getSize);
   const [isOpen, setIsOpen] = useState(false); // unfolded, so the jars can be picked
   const [raisedId, setRaisedId] = useState(null);
@@ -496,13 +460,10 @@ export default function SpiceRack3D({ product, onClose, onFailure, getShelfPictu
             isStartedRef.current = true;
             gl.domElement.addEventListener('webglcontextlost', onFailure, { once: true });
             gl.setClearColor('#000000', 0);
-            gl.toneMappingExposure = 1.8;
           }}
         >
-          <RackLights />
           <Rack
             spices={spices}
-            jarAssets={jarAssets}
             baseY={view.baseY}
             openRef={openRef}
             startsAt={isOpen ? 1 : 0}
@@ -538,7 +499,7 @@ export default function SpiceRack3D({ product, onClose, onFailure, getShelfPictu
           </button>
         ))}
       </div>
-      {isPicking && <p className="rack-hint">{isTouchScreen() ? 'Tap' : 'Click'} a jar to take it out</p>}
+      {isPicking && <p className="rack-hint" style={{ top: view.rackBox.top + view.rackBox.height + 14 }}>{isTouchScreen() ? 'Tap' : 'Click'} a jar to take it out</p>}
 
       {picked && (
         <>

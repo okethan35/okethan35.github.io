@@ -20,9 +20,6 @@
  */
 import { getStockUrl } from './shelfStock.js';
 
-// Bump after `npm run spices`, so browsers don't reuse cached labels.
-const SPICE_VERSION = 4;
-
 export const AISLES = [
   {
     id: 'featured',
@@ -313,39 +310,29 @@ export const AISLES = [
         // On the shelf it is a photo of the 3D rack.
         previewImage: getStockUrl('rack_ethan'), // built with `npm run stock`
 
-        // Shared jar assets — every jar uses the one `spice_jar.glb` template;
-        // each spice's `labelTexture` / `lidTexture` is swapped onto the Label
-        // and LidTop meshes at runtime.
-        jarAssets: {
-          jarModel: '/models/spice_jar.glb',
-          sign: `/models/spices/sign.webp?v=${SPICE_VERSION}`,
-        },
-
-        // The jars — 15 techs, each on the shared spice_jar.glb template with its
-        // own front `labelTexture`, `backTexture` and `lidTexture` (in /models/spices/).
-        // `color` is the jar, its lid and its panel; `label` is a shorter name for the
-        // jar. Add a tech = add an entry and a logo, then `npm run spices`.
+        // One jar per tech. `color` goes by type, on its lid, its label and its panel. To add
+        // one: an entry here, its jar in art/spices/jar.js and a logo, then `npm run spices`.
         spices: [
-          // Row 0 — Languages
-          { id: 'python', name: 'Python', type: 'LANGUAGE', color: '#24508C', url: 'https://www.python.org', blurb: 'What I reach for first, mostly for data and ML.', usedIn: ['Bionics Lab', 'Dayger', 'Customer Churn'], rackSlot: { row: 0, col: 0 }, labelTexture: `/models/spices/label_python.webp?v=${SPICE_VERSION}`, lidTexture: `/models/spices/lid_python.webp?v=${SPICE_VERSION}`, backTexture: `/models/spices/back_python.webp?v=${SPICE_VERSION}` },
-          { id: 'javascript', name: 'JavaScript', type: 'LANGUAGE', color: '#F2B632', url: 'https://developer.mozilla.org/docs/Web/JavaScript', blurb: 'In every website I make.', usedIn: ['This portfolio', 'Boardify'], rackSlot: { row: 0, col: 1 }, labelTexture: `/models/spices/label_javascript.webp?v=${SPICE_VERSION}`, lidTexture: `/models/spices/lid_javascript.webp?v=${SPICE_VERSION}`, backTexture: `/models/spices/back_javascript.webp?v=${SPICE_VERSION}` },
-          { id: 'typescript', name: 'TypeScript', type: 'LANGUAGE', color: '#1FA9A4', url: 'https://www.typescriptlang.org', blurb: 'JavaScript that catches my mistakes early.', usedIn: ['Dayger', 'Kaylin Tran portfolio'], rackSlot: { row: 0, col: 2 }, labelTexture: `/models/spices/label_typescript.webp?v=${SPICE_VERSION}`, lidTexture: `/models/spices/lid_typescript.webp?v=${SPICE_VERSION}`, backTexture: `/models/spices/back_typescript.webp?v=${SPICE_VERSION}` },
-          { id: 'cpp', name: 'C++', type: 'LANGUAGE', color: '#E2483D', url: 'https://isocpp.org', blurb: 'How I learned data structures and algorithms.', usedIn: ['UCLA coursework'], rackSlot: { row: 0, col: 3 }, labelTexture: `/models/spices/label_cpp.webp?v=${SPICE_VERSION}`, lidTexture: `/models/spices/lid_cpp.webp?v=${SPICE_VERSION}`, backTexture: `/models/spices/back_cpp.webp?v=${SPICE_VERSION}` },
-          { id: 'htmlcss', name: 'HTML / CSS', label: 'HTML/CSS', type: 'LANGUAGE', color: '#DE6E2C', url: 'https://developer.mozilla.org/docs/Web/HTML', blurb: 'Still the most fun part of building a site.', usedIn: ['This portfolio'], rackSlot: { row: 0, col: 4 }, labelTexture: `/models/spices/label_html-css.webp?v=${SPICE_VERSION}`, lidTexture: `/models/spices/lid_html-css.webp?v=${SPICE_VERSION}`, backTexture: `/models/spices/back_html-css.webp?v=${SPICE_VERSION}` },
+          // Bottom shelf: languages
+          { id: 'python', name: 'Python', type: 'LANGUAGE', color: '#C9322B', url: 'https://www.python.org', blurb: 'What I reach for first, mostly for data and ML.', usedIn: ['Bionics Lab', 'Dayger', 'Customer Churn'], rackSlot: { row: 0, col: 0 } },
+          { id: 'javascript', name: 'JavaScript', type: 'LANGUAGE', color: '#C9322B', url: 'https://developer.mozilla.org/docs/Web/JavaScript', blurb: 'In every website I make.', usedIn: ['This portfolio', 'Boardify'], rackSlot: { row: 0, col: 1 } },
+          { id: 'typescript', name: 'TypeScript', type: 'LANGUAGE', color: '#C9322B', url: 'https://www.typescriptlang.org', blurb: 'JavaScript that catches my mistakes early.', usedIn: ['Dayger', 'Kaylin Tran portfolio'], rackSlot: { row: 0, col: 2 } },
+          { id: 'cpp', name: 'C++', type: 'LANGUAGE', color: '#C9322B', url: 'https://isocpp.org', blurb: 'How I learned data structures and algorithms.', usedIn: ['UCLA coursework'], rackSlot: { row: 0, col: 3 } },
+          { id: 'htmlcss', name: 'HTML / CSS', type: 'LANGUAGE', color: '#C9322B', url: 'https://developer.mozilla.org/docs/Web/HTML', blurb: 'Still the most fun part of building a site.', usedIn: ['This portfolio'], rackSlot: { row: 0, col: 4 } },
 
-          // Row 1 — Frontend / runtime
-          { id: 'react', name: 'React', type: 'FRAMEWORK', color: '#E2483D', url: 'https://react.dev', blurb: 'How I build pretty much every interface.', usedIn: ['This portfolio', 'Dayger', 'Kaylin Tran portfolio'], rackSlot: { row: 1, col: 0 }, labelTexture: `/models/spices/label_react.webp?v=${SPICE_VERSION}`, lidTexture: `/models/spices/lid_react.webp?v=${SPICE_VERSION}`, backTexture: `/models/spices/back_react.webp?v=${SPICE_VERSION}` },
-          { id: 'vite', name: 'Vite', type: 'TOOL', color: '#DE6E2C', url: 'https://vite.dev', blurb: 'Starts fast, so I stay focused.', usedIn: ['This portfolio', 'Dayger'], rackSlot: { row: 1, col: 1 }, labelTexture: `/models/spices/label_vite.webp?v=${SPICE_VERSION}`, lidTexture: `/models/spices/lid_vite.webp?v=${SPICE_VERSION}`, backTexture: `/models/spices/back_vite.webp?v=${SPICE_VERSION}` },
-          { id: 'tailwind', name: 'Tailwind', type: 'FRAMEWORK', color: '#24508C', url: 'https://tailwindcss.com', blurb: 'Lets me style things without leaving the file.', usedIn: ['This portfolio'], rackSlot: { row: 1, col: 2 }, labelTexture: `/models/spices/label_tailwind.webp?v=${SPICE_VERSION}`, lidTexture: `/models/spices/lid_tailwind.webp?v=${SPICE_VERSION}`, backTexture: `/models/spices/back_tailwind.webp?v=${SPICE_VERSION}` },
-          { id: 'node', name: 'Node.js', type: 'RUNTIME', color: '#4F8A4B', url: 'https://nodejs.org', blurb: 'JavaScript, but on the server.', usedIn: ['Dayger', 'Boardify'], rackSlot: { row: 1, col: 3 }, labelTexture: `/models/spices/label_node.webp?v=${SPICE_VERSION}`, lidTexture: `/models/spices/lid_node.webp?v=${SPICE_VERSION}`, backTexture: `/models/spices/back_node.webp?v=${SPICE_VERSION}` },
-          { id: 'express', name: 'Express', type: 'FRAMEWORK', color: '#F2B632', url: 'https://expressjs.com', blurb: 'Small, simple APIs on top of Node.', usedIn: ['Dayger', 'Boardify'], rackSlot: { row: 1, col: 4 }, labelTexture: `/models/spices/label_express.webp?v=${SPICE_VERSION}`, lidTexture: `/models/spices/lid_express.webp?v=${SPICE_VERSION}`, backTexture: `/models/spices/back_express.webp?v=${SPICE_VERSION}` },
+          // Middle: frameworks and tools
+          { id: 'react', name: 'React', type: 'FRAMEWORK', color: '#15857F', url: 'https://react.dev', blurb: 'How I build pretty much every interface.', usedIn: ['This portfolio', 'Dayger', 'Kaylin Tran portfolio'], rackSlot: { row: 1, col: 0 } },
+          { id: 'tailwind', name: 'Tailwind', type: 'FRAMEWORK', color: '#15857F', url: 'https://tailwindcss.com', blurb: 'Lets me style things without leaving the file.', usedIn: ['This portfolio'], rackSlot: { row: 1, col: 1 } },
+          { id: 'express', name: 'Express', type: 'FRAMEWORK', color: '#15857F', url: 'https://expressjs.com', blurb: 'Small, simple APIs on top of Node.', usedIn: ['Dayger', 'Boardify'], rackSlot: { row: 1, col: 2 } },
+          { id: 'vite', name: 'Vite', type: 'TOOL', color: '#24508C', url: 'https://vite.dev', blurb: 'Starts fast, so I stay focused.', usedIn: ['This portfolio', 'Dayger'], rackSlot: { row: 1, col: 3 } },
+          { id: 'git', name: 'Git', type: 'TOOL', color: '#24508C', url: 'https://git-scm.com', blurb: 'The undo button for everything I make.', usedIn: ['Everything'], rackSlot: { row: 1, col: 4 } },
 
-          // Row 2 — Data / cloud / tools
-          { id: 'sql', name: 'SQL', type: 'DATABASE', color: '#1FA9A4', url: 'https://en.wikipedia.org/wiki/SQL', blurb: 'For data that has to line up. MySQL and PostgreSQL.', usedIn: ['Dayger'], rackSlot: { row: 2, col: 0 }, labelTexture: `/models/spices/label_sql.webp?v=${SPICE_VERSION}`, lidTexture: `/models/spices/lid_sql.webp?v=${SPICE_VERSION}`, backTexture: `/models/spices/back_sql.webp?v=${SPICE_VERSION}` },
-          { id: 'supabase', name: 'Supabase', type: 'PLATFORM', color: '#4F8A4B', url: 'https://supabase.com', blurb: 'Postgres with logins already figured out.', usedIn: ['Side projects'], rackSlot: { row: 2, col: 1 }, labelTexture: `/models/spices/label_supabase.webp?v=${SPICE_VERSION}`, lidTexture: `/models/spices/lid_supabase.webp?v=${SPICE_VERSION}`, backTexture: `/models/spices/back_supabase.webp?v=${SPICE_VERSION}` },
-          { id: 'cloud', name: 'Google Cloud', label: 'Cloud', type: 'PLATFORM', color: '#F2B632', url: 'https://cloud.google.com', blurb: 'Where I run things too big for my laptop.', usedIn: ['Side projects'], rackSlot: { row: 2, col: 2 }, labelTexture: `/models/spices/label_cloud.webp?v=${SPICE_VERSION}`, lidTexture: `/models/spices/lid_cloud.webp?v=${SPICE_VERSION}`, backTexture: `/models/spices/back_cloud.webp?v=${SPICE_VERSION}` },
-          { id: 'firebase', name: 'Firebase', type: 'PLATFORM', color: '#E2483D', url: 'https://firebase.google.com', blurb: 'Logins and file storage without much setup.', usedIn: ['Tunnl Vision'], rackSlot: { row: 2, col: 3 }, labelTexture: `/models/spices/label_firebase.webp?v=${SPICE_VERSION}`, lidTexture: `/models/spices/lid_firebase.webp?v=${SPICE_VERSION}`, backTexture: `/models/spices/back_firebase.webp?v=${SPICE_VERSION}` },
-          { id: 'git', name: 'Git', type: 'TOOL', color: '#24508C', url: 'https://git-scm.com', blurb: 'The undo button for everything I make.', usedIn: ['Everything'], rackSlot: { row: 2, col: 4 }, labelTexture: `/models/spices/label_git.webp?v=${SPICE_VERSION}`, lidTexture: `/models/spices/lid_git.webp?v=${SPICE_VERSION}`, backTexture: `/models/spices/back_git.webp?v=${SPICE_VERSION}` },
+          // Top: platforms and data
+          { id: 'supabase', name: 'Supabase', type: 'PLATFORM', color: '#F4C542', url: 'https://supabase.com', blurb: 'Postgres with logins already figured out.', usedIn: ['Side projects'], rackSlot: { row: 2, col: 0 } },
+          { id: 'firebase', name: 'Firebase', type: 'PLATFORM', color: '#F4C542', url: 'https://firebase.google.com', blurb: 'Logins and file storage without much setup.', usedIn: ['Tunnl Vision'], rackSlot: { row: 2, col: 1 } },
+          { id: 'cloud', name: 'Google Cloud', type: 'PLATFORM', color: '#F4C542', url: 'https://cloud.google.com', blurb: 'Where I run things too big for my laptop.', usedIn: ['Side projects'], rackSlot: { row: 2, col: 2 } },
+          { id: 'sql', name: 'SQL', type: 'DATABASE', color: '#24508C', url: 'https://en.wikipedia.org/wiki/SQL', blurb: 'For data that has to line up. MySQL and PostgreSQL.', usedIn: ['Dayger'], rackSlot: { row: 2, col: 3 } },
+          { id: 'node', name: 'Node.js', type: 'RUNTIME', color: '#24508C', url: 'https://nodejs.org', blurb: 'JavaScript, but on the server.', usedIn: ['Dayger', 'Boardify'], rackSlot: { row: 2, col: 4 } },
         ],
       },
     ],

@@ -15,7 +15,7 @@
 | `carton_ucla_law.glb` | UCLA Law School | 140 KB | 2048² | Final |
 | `carton_ucla_occ.glb` | UCLA + OCC | 160 KB | 2048² | Final |
 | `bag_tote.glb` | This site | 435 KB | 2048² | Final |
-| `spice_jar.glb` | 15 jars | 70 KB | Swapped per jar | Final. Labels, lids and the sign: `npm run spices`, logos in `art/spices/logos/` |
+| `spice_jar.glb` | Nothing now | 70 KB | | The first spice jar. The 15 glass jars are shaped in code (`src/utils/jarShape.js`), with art from `art/spices/jar.js`: `npm run spices` |
 
 Files live in `portfolio/public/models/`. The list of models still to make is in
 [ROADMAP.md](ROADMAP.md#phase-3-finish-the-products).
@@ -35,8 +35,8 @@ The spice rack uses one jar model for 15 products and swaps the art at runtime. 
 products should work the same way: **one model per shape, one art file per product.**
 A copy change then means a new image, not a new export.
 
-- **Jars** swap three images: the label, the back label (the front one's mesh, turned around) and the lid. Parts are found by mesh name
-  (`Glass`, `Contents`, `Lid`, `Label`, `LidTop`).
+- **Jars** swap two images: a `wrap` that goes all the way around, and the top of the `lid`.
+  They are drawn flat, with a dark outline and a hard shadow, like the rest of the store.
 - **Boxes and cartons** need art on every face, so each product gets one full atlas.
 
 ### Boxes and cartons

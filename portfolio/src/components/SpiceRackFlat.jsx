@@ -1,10 +1,11 @@
 import { useRef } from 'react';
 import PickedSpice from './PickedSpice';
+import { getJarArt } from '../data/spiceArt';
 import { getShelfFrame } from '../data/shelfFrames';
 import { getOpenPosition } from '../utils/openedLayout';
 import { usePickedSpice } from '../utils/usePickedSpice';
 
-/** The spice rack without 3D: every jar's label as a button. A picked label can be turned over. */
+/** The spice rack without 3D: a picture of every jar, as buttons. A picked one can be turned over. */
 export default function SpiceRackFlat({ product, onClose }) {
   const { spices } = product;
   const buttonRefs = useRef({});
@@ -20,17 +21,16 @@ export default function SpiceRackFlat({ product, onClose }) {
       <div className="absolute inset-0 overflow-y-auto" inert={Boolean(picked)} onClick={onClose}>
         <div className="min-h-full flex flex-col items-center justify-center gap-6 px-4 sm:px-6 pt-20 pb-10">
           <h2 className="sr-only">The spice rack</h2>
-          <div className="grid grid-cols-3 sm:grid-cols-5 gap-3 w-full max-w-3xl" onClick={(e) => e.stopPropagation()}>
+          <div className="grid grid-cols-3 sm:grid-cols-5 gap-x-3 gap-y-5 w-full max-w-3xl" onClick={(e) => e.stopPropagation()}>
             {spices.map((spice) => (
               <button
                 key={spice.id}
                 ref={(el) => { buttonRefs.current[spice.id] = el; }}
                 type="button"
                 onClick={() => pick(spice)}
-                className="flex flex-col items-center gap-2 p-3 rounded-lg border-4 border-cereal-brown bg-cereal-cream cursor-pointer hover:-translate-y-1 transition-transform"
+                className="cursor-pointer hover:-translate-y-1 transition-transform"
               >
-                <img src={spice.labelTexture} alt="" className="h-20 w-full object-contain" draggable={false} />
-                <span className="text-xs font-bold text-cereal-brown">{spice.name}</span>
+                <img src={getJarArt(spice, 'front')} alt={spice.name} className="h-36 sm:h-40 w-full object-contain" draggable={false} />
               </button>
             ))}
           </div>
@@ -38,17 +38,17 @@ export default function SpiceRackFlat({ product, onClose }) {
       </div>
       {picked && (
         <>
-          <div className="absolute inset-0 cursor-pointer" style={{ background: 'rgba(28, 10, 4, 0.68)' }} onClick={() => putBack()} />
+          <div className="absolute inset-0 cursor-pointer" style={{ background: 'rgba(28, 10, 4, 0.8)' }} onClick={() => putBack()} />
           <img
-            src={isBack ? picked.backTexture : picked.labelTexture}
+            src={getJarArt(picked, isBack ? 'back' : 'front')}
             alt={`${picked.name}, ${isBack ? 'back' : 'front'}`}
             draggable={false}
             onClick={turn}
-            className="absolute border-4 border-cereal-brown rounded-lg cursor-pointer"
+            className="absolute cursor-pointer"
             style={{
               left: `calc(50% + ${x}px)`,
               top: `calc(50% + ${y}px)`,
-              height: getShelfFrame({}).openedSize.height * scale * 0.9,
+              height: getShelfFrame({}).openedSize.height * scale * 0.95,
               transform: 'translate(-50%, -50%)',
             }}
           />

@@ -5,16 +5,17 @@ import { getWindowShape } from './windowShape';
 
 /** The opened spice rack's sizes, in scene units, and where its parts are in the window. */
 export const JAR_HEIGHT = 1.2;
-export const JAR_WIDTH = 0.53;
-export const COLUMN = 0.68;      // from one jar to the next
-export const OPEN_RISE = 1.48;   // from one shelf to the next
-export const SIDE = 0.2;         // the rack beyond its outer jars
-export const BOARD_BOTTOM = -0.4; // the sign board, below the lowest shelf
+export const JAR_WIDTH = (JAR_HEIGHT * 400) / 590;
+export const COLUMN = 0.91;      // from one jar to the next
+export const OPEN_RISE = 1.46;   // from one shelf to the next
+export const SIDE = 0.06;        // the shelf beyond its outer jars
+export const BASE = 0.24;        // the board under the lowest jars
+export const SIGN = { gap: 0.1, height: 0.72 }; // above the highest ones
 
 const FOV = 20;
-const LOOKS_DOWN = 0.13;         // enough to see the lids
+const LOOKS_DOWN = 0.03;         // almost level, so the shelves all look alike
 // Kept clear around the rack: [top, bottom, side] in px
-const MARGINS = { full: [64, 64, 24], phone: [66, 52, 12], short: [10, 10, 190] };
+const MARGINS = { full: [102, 58, 24], phone: [66, 52, 8], short: [10, 10, 190] };
 const PICKED_DEPTH = 0.55;       // how far away a picked jar is, as a part of the rack's distance
 const SCRIM_DEPTH = 0.75;
 
@@ -22,8 +23,8 @@ const SCRIM_DEPTH = 0.75;
 export function getRackView(spices, width, height) {
   const columns = Math.max(...spices.map((s) => s.rackSlot.col)) + 1;
   const rows = Math.max(...spices.map((s) => s.rackSlot.row)) + 1;
-  const rackWidth = columns * COLUMN + 2 * SIDE;
-  const rackHeight = (rows - 1) * OPEN_RISE + JAR_HEIGHT + 0.12 - BOARD_BOTTOM;
+  const rackWidth = columns * COLUMN + 2 * SIDE + 0.36;
+  const rackHeight = (rows - 1) * OPEN_RISE + JAR_HEIGHT + SIGN.gap + SIGN.height + BASE;
   const [top, bottom, side] = MARGINS[getWindowShape()];
   const unitsPerPx = Math.max(rackWidth / (width - 2 * side), rackHeight / (height - top - bottom));
   const distance = (unitsPerPx * height) / (2 * Math.tan((FOV * Math.PI) / 360));
@@ -36,7 +37,7 @@ export function getRackView(spices, width, height) {
   camera.manual = true; // or the canvas would change its shape
   camera.updateMatrixWorld();
 
-  const baseY = -(rackHeight / 2 + BOARD_BOTTOM); // the lowest shelf, with the rack centered on 0
+  const baseY = BASE - rackHeight / 2; // the lowest shelf, with the rack centered on 0
   const toPx = (x, y, z) => {
     const point = new THREE.Vector3(x, y, z).project(camera);
     return [((point.x + 1) / 2) * width, ((1 - point.y) / 2) * height];
@@ -72,7 +73,7 @@ export function getRackView(spices, width, height) {
       scale: (pickedHeight * ((pickedDepth * unitsPerPx) / distance)) / JAR_HEIGHT,
     },
     scrim: { position: atDepth(width / 2, height / 2, distance * SCRIM_DEPTH), quaternion: camera.quaternion, size: distance * 3 },
-    rackBox: box(0, baseY + BOARD_BOTTOM, rackWidth, rackHeight, -0.3),
+    rackBox: box(0, baseY - BASE, rackWidth, rackHeight, -0.3),
     jarBoxes: Object.fromEntries(spices.map((spice) => {
       const [slotX, slotY] = getSlot(spice);
       return [spice.id, box(slotX, slotY, COLUMN, JAR_HEIGHT, -JAR_WIDTH / 2)];
