@@ -312,6 +312,7 @@ export const AISLES = [
 
         // One jar per tech. `color` goes by type, on its lid, its label and its panel. To add
         // one: an entry here, its jar in art/spices/jar.js and a logo, then `npm run spices`.
+        // `usedIn` names with a product in USED_IN_PRODUCTS, below, lead to it.
         spices: [
           // Bottom shelf: languages
           { id: 'python', name: 'Python', type: 'LANGUAGE', color: '#C9322B', url: 'https://www.python.org', blurb: 'What I reach for first, mostly for data and ML.', usedIn: ['Bionics Lab', 'Dayger', 'Customer Churn'], rackSlot: { row: 0, col: 0 } },
@@ -397,3 +398,14 @@ export const AISLES = [
     },
   },
 ];
+
+/** The product each of the jars' `usedIn` names leads to. Names without one are plain text. */
+export const USED_IN_PRODUCTS = {
+  'This portfolio': 'project-8',
+  Boardify: 'boardify',
+  Dayger: 'project-3',
+  'Tunnl Vision': 'tunnl-vision',
+  'Kaylin Tran portfolio': 'project-7',
+  'Bionics Lab': 'bionics-lab',
+  'UCLA coursework': 'education',
+};

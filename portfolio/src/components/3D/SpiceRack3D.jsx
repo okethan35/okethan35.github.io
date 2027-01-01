@@ -113,8 +113,9 @@ function Jar({ spice, getArt, slot, isRaised, target, angle = 0, turnRef }) {
 
   useLayoutEffect(place, [place]);
 
-  // The canvas can go while a jar is still moving, such as when 3D is lost
-  useEffect(() => {
+  // The canvas can go while a jar is still moving, such as when 3D is lost. A layout effect
+  // stops it in the same moment; a plain one leaves room for one more frame without the jar.
+  useLayoutEffect(() => {
     const state = stateRef.current;
     return () => gsap.killTweensOf(state);
   }, []);
@@ -279,6 +280,7 @@ export function Rack({ spices, getArt = getJarArt, sign = RACK_SIGN, tags = SHEL
     };
     if (openRef) openRef.current = unfold;
     unfold(startsAt);
+    return () => { if (openRef) openRef.current = null; };
   }, [baseY, rows, width, openRef, startsAt, invalidate]);
 
   return (
@@ -354,7 +356,7 @@ const getSize = () => [window.innerWidth, window.innerHeight];
  * The opened rack. `getShelfPicture` returns its photo on the shelf, which it leaves from and
  * goes back to. `rackRef` gets `putAway(done)`.
  */
-export default function SpiceRack3D({ product, onClose, onHold, onFailure, getShelfPicture, rackRef }) {
+export default function SpiceRack3D({ product, onClose, onHold, onVisit, onFailure, getShelfPicture, rackRef }) {
   const { spices } = product;
   const [size, setSize] = useState(getSize);
   const [isOpen, setIsOpen] = useState(false); // unfolded, so the jars can be picked
@@ -529,7 +531,7 @@ export default function SpiceRack3D({ product, onClose, onHold, onFailure, getSh
             onPointerUp={handlePointerEnd}
             onPointerCancel={handlePointerEnd}
           />
-          <PickedSpice spice={picked} onTurn={turn} onStep={step} onPutBack={putBack} />
+          <PickedSpice spice={picked} onTurn={turn} onStep={step} onPutBack={putBack} onVisit={onVisit} />
         </>
       )}
     </div>

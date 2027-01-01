@@ -6,7 +6,7 @@ import { getPanelLayout } from '../utils/openedLayout';
 import { getWindowShape } from '../utils/windowShape';
 
 /** Everything beside a jar that is out of the rack: its details, and the buttons under it. */
-export default function PickedSpice({ spice, onTurn, onStep, onPutBack }) {
+export default function PickedSpice({ spice, onTurn, onStep, onPutBack, onVisit }) {
   const [layout, setLayout] = useState(getPanelLayout);
   const panelRef = useRef(null);
 
@@ -26,7 +26,7 @@ export default function PickedSpice({ spice, onTurn, onStep, onPutBack }) {
     <>
       <div className="fixed z-[70] flex items-center pointer-events-none" style={layout.panel}>
         <div ref={panelRef} className="w-full pointer-events-auto">
-          <SpicePanel spice={spice} smallHeight={layout.height} onClose={onPutBack} />
+          <SpicePanel spice={spice} smallHeight={layout.height} onClose={onPutBack} onVisit={onVisit} />
         </div>
       </div>
       <div className="fixed z-[70] -translate-x-1/2 opened-buttons" style={layout.turnButton}>

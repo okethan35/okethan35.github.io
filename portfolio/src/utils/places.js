@@ -15,3 +15,6 @@ const PLACES = new Map(AISLES.flatMap((aisle, idx) => [
 export const findPlace = (hash) => PLACES.get(hash.toLowerCase());
 
 export const getHash = (idx, product) => `#${toSlug(product?.title ?? AISLES[idx].label)}`;
+
+/** @returns {{ idx: number, product: object } | undefined} */
+export const findProduct = (id) => [...PLACES.values()].find(({ product }) => product?.id === id);

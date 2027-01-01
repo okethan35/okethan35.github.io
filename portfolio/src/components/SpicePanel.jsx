@@ -1,9 +1,10 @@
 import { useEffect, useRef } from 'react';
 import PanelScroll from './PanelScroll';
+import { USED_IN_PRODUCTS } from '../data/aisles';
 import { textOn } from '../utils/textColor';
 
 /** Details for one spice, built like the panel of any other product (ItemModal). */
-export default function SpicePanel({ spice, smallHeight, onClose }) {
+export default function SpicePanel({ spice, smallHeight, onClose, onVisit }) {
   const ref = useRef(null);
   const isSmall = Boolean(smallHeight);
   useEffect(() => ref.current.focus({ preventScroll: true }), []);
@@ -29,10 +30,14 @@ export default function SpicePanel({ spice, smallHeight, onClose }) {
         <p className={`text-sm text-cereal-brown/90 leading-relaxed ${isSmall ? 'mb-4' : 'mb-6'}`}>{spice.blurb}</p>
         <div className={isSmall ? 'mb-4' : 'mb-6'}>
           <h3 className="text-sm font-bold text-cereal-brown mb-3 uppercase tracking-wide">Used In</h3>
-          <div className="flex flex-wrap gap-2">
-            {spice.usedIn.map((place) => (
-              <span key={place} className="px-3 py-1.5 border-2 border-cereal-brown/40 rounded-md text-xs text-cereal-brown font-semibold bg-cereal-cream/50">{place}</span>
-            ))}
+          <div className="flex flex-wrap gap-x-2.5 gap-y-2.5">
+            {spice.usedIn.map((place) => (USED_IN_PRODUCTS[place] ? (
+              <button key={place} type="button" className="visit-button" aria-label={`Go to ${place}`} onClick={() => onVisit(USED_IN_PRODUCTS[place])}>
+                {place} <span aria-hidden="true">→</span>
+              </button>
+            ) : (
+              <span key={place} className="py-1.5 text-xs text-cereal-brown font-semibold">{place}</span>
+            )))}
           </div>
         </div>
       </PanelScroll>

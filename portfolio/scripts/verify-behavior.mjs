@@ -7,7 +7,7 @@
  *   node scripts/verify-behavior.mjs [--out <dir for screenshots>] [--only <name>, or '!<name>' to skip] [--url <address>]
  */
 import { chromium } from 'playwright';
-import { AISLES } from '../src/data/aisles.js';
+import { AISLES, USED_IN_PRODUCTS } from '../src/data/aisles.js';
 
 const arg = (name) => {
   const i = process.argv.indexOf(`--${name}`);
@@ -549,6 +549,36 @@ Object.assign(tests, {
       await page.waitForTimeout(120);
     }
     await page.shot('rack-all');
+  },
+
+  async 'jars lead to projects'(page, check) {
+    const products = AISLES.flatMap((aisle) => aisle.products ?? []);
+    const named = new Set(spices.flatMap((spice) => spice.usedIn));
+    for (const [place, id] of Object.entries(USED_IN_PRODUCTS)) check(`${place}: on a jar and on a shelf`, [named.has(place), products.some((p) => p.id === id && !p.decorative)], [true, true]);
+    const openTitle = () => page.locator('[role=dialog][aria-modal]').getAttribute('aria-label', { timeout: 1500 }).catch(() => null);
+    const visit = async (jarName, place, title) => {
+      await openRack(page);
+      await jar(page, jarName).click();
+      await page.getByRole('button', { name: `Go to ${place}` }).click();
+      await page.locator(`[role=dialog][aria-label="${title}"]`).waitFor({ state: 'attached', timeout: 12000 });
+      await page.waitForTimeout(1200);
+    };
+    await visit('React', 'Dayger', 'Dayger');
+    check('opens the project', [await openTitle(), await page.evaluate(() => window.location.hash)], ['Dayger', '#dayger']);
+    await page.shot('jar-to-project');
+    await page.back.click();
+    await page.waitForTimeout(CLOSE_MS);
+    check('which closes onto its own shelf', [await page.isOpen(), await page.isOnShelf('Dayger')], [false, true]);
+    await visit('Python', 'Bionics Lab', 'UCLA BIONICS LAB');
+    check('and the other aisle', await openTitle(), 'UCLA BIONICS LAB');
+    await page.goBack();
+    await page.waitForTimeout(CLOSE_MS);
+    await page.goBack();
+    await page.waitForTimeout(2500);
+    check('Back walks back to the rack', await page.evaluate(() => window.location.hash), '#ingredients');
+    await openRack(page);
+    await jar(page, 'Git').click();
+    check('names without a product are not buttons', await page.getByRole('button', { name: /^Go to (?!.* aisle)/ }).count(), 0);
   },
 
   async 'phone panels say there is more'(_, check) {

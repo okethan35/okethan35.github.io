@@ -15,7 +15,7 @@ import { getClosePosition, getOpenPosition, getPanelLayout } from '../utils/open
 import { playSound, setRoomSound } from '../utils/playSound';
 import { textOn } from '../utils/textColor';
 import { CEILING_LAMP, FLOOR_TILE } from '../utils/roomPerspective';
-import { findPlace } from '../utils/places';
+import { findPlace, findProduct } from '../utils/places';
 import { useStoreHistory } from '../utils/useStoreHistory';
 import { useEscape } from '../utils/useEscape';
 import { getWindowShape, isTouchScreen } from '../utils/windowShape';
@@ -399,6 +399,14 @@ export default function GroceryStore3D({ onAisleChange }) {
     });
   };
 
+  // From a jar to a project that used it: the rack folds up, then you walk over and it opens
+  const handleVisit = (id) => {
+    if (isClosingRef.current) return;
+    goesNextRef.current = findProduct(id);
+    preloadProduct(goesNextRef.current.product);
+    handleClose();
+  };
+
   // ── Links, and the browser's Back and Forward ────────────────────
   useStoreHistory({ idx: activeIdx, product: isClosing ? null : selectedItem }, ({ idx, product }) => {
     if (selectedItem) {
@@ -527,7 +535,7 @@ export default function GroceryStore3D({ onAisleChange }) {
             ← Back to {putJarBack ? 'Rack' : 'Shelf'}
           </button>
 
-          {isRackOpen && <SpiceRackView product={selectedItem} onClose={handleClose} onHold={handleHoldJar} getShelfPicture={getRackPicture} rackRef={rackRef} />}
+          {isRackOpen && <SpiceRackView product={selectedItem} onClose={handleClose} onHold={handleHoldJar} onVisit={handleVisit} getShelfPicture={getRackPicture} rackRef={rackRef} />}
 
           {/* ── Opened product (left) and its info panel (right) ── */}
           {!isRackOpen && (
