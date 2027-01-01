@@ -656,7 +656,7 @@ Object.assign(tests, {
     });
     const glasses = page.getByRole('button', { name: 'Reading glasses' });
     await glasses.click();
-    check('says what they do', await page.getByText('Glasses on.').count(), 1);
+    check('says what they do', await page.getByText('Dyslexic mode on.').count(), 1);
     await page.open('Tunnl Vision');
     await page.waitForTimeout(1200);
     check('an easier font', await page.locator('.panel p').evaluate((el) => getComputedStyle(el).fontFamily.split(',')[0]), 'OpenDyslexic');
@@ -672,7 +672,7 @@ Object.assign(tests, {
     await page.evaluate(() => window.speechSynthesis.said.at(-1).onend());
     check('stops at the end', [await page.locator('.word-now').count(), await page.getByRole('button', { name: 'Read it to me' }).count()], [0, 1]);
     await glasses.click();
-    check('off again', await page.getByRole('button', { name: 'Read it to me' }).count(), 0);
+    check('off again', [await page.getByRole('button', { name: 'Read it to me' }).count(), await page.getByText('Dyslexic mode off').count()], [0, 1]);
   },
 
   async 'phone panels say there is more'(_, check) {

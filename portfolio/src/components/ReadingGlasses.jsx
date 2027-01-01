@@ -28,7 +28,8 @@ export default function ReadingGlasses() {
     playSound('tap');
     setOn(!isOn);
     const isReading = Boolean(document.querySelector('.panel'));
-    setNote(isOn || isReading ? '' : `Glasses on. ${isTouchScreen() ? 'Tap' : 'Click'} a product to read about it.`);
+    const hint = isReading ? '' : ` ${isTouchScreen() ? 'Tap' : 'Click'} a product to read about it.`;
+    setNote(isOn ? 'Dyslexic mode off' : `Dyslexic mode on.${hint}`);
     setIsFlying(!isOn && !prefersReducedMotion());
   };
 
@@ -56,7 +57,7 @@ export default function ReadingGlasses() {
         onClick={toggle}
         aria-label="Reading glasses"
         aria-pressed={isOn}
-        title={isOn ? 'Take the reading glasses off' : 'Reading glasses: an easier font, read out loud'}
+        title={isOn ? 'Turn dyslexic mode off' : 'Dyslexic mode: an easier font, read out loud'}
         className="glasses-button fixed z-[75] grid place-items-center bg-cereal-cream border-2 border-cereal-brown rounded-lg shadow-[3px_3px_0_#2B1B17] cursor-pointer hover:-translate-y-px transition-transform focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-cereal-brown"
       >
         <Glasses width="28" height="14" />
