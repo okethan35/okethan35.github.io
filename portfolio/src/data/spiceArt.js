@@ -1,5 +1,5 @@
 // Goes up when the pictures change, so browsers load the new ones (npm run spices)
-const SPICE_VERSION = 7;
+const SPICE_VERSION = 8;
 
 /** A picture of a spice jar: its `wrap` and `lid` for 3D, its `front` and `back` without. */
 export const getJarArt = (spice, picture) => `/models/spices/${picture}_${spice.id}.webp?v=${SPICE_VERSION}`;
@@ -17,4 +17,6 @@ export const TAG_HEIGHT = 0.13;
 export const getTagWidth = ({ from, to }) => (to - from + 1) * COLUMN - 0.08;
 export const getTagArt = (tag) => `/models/spices/tag_${tag.id}.webp?v=${SPICE_VERSION}`;
 
+/** A scoop and what fell out of it, in front of the lowest shelf. */
+export const SPILL = { width: 1.16, height: 0.42, art: `/models/spices/spill.webp?v=${SPICE_VERSION}` };
 export const RACK_SIGN = `/models/spices/sign.webp?v=${SPICE_VERSION}`;

@@ -11,9 +11,9 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-import { drawFlat, drawLid, drawSign, drawTag, drawWrap, GROCERY_JARS, JARS, SIGNS, WRAP } from '../art/spices/jar.js';
+import { drawFlat, drawLid, drawSign, drawSpill, drawTag, drawWrap, GROCERY_JARS, JARS, SIGNS, WRAP } from '../art/spices/jar.js';
 import { AISLES } from '../src/data/aisles.js';
-import { getTagWidth, SHELF_TAGS, TAG_HEIGHT } from '../src/data/spiceArt.js';
+import { getTagWidth, SHELF_TAGS, SPILL, TAG_HEIGHT } from '../src/data/spiceArt.js';
 import { textOn } from '../src/utils/textColor.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -103,6 +103,7 @@ for (const tag of SHELF_TAGS) {
   const ratio = getTagWidth(tag) / TAG_HEIGHT;
   await save(path.join(out, `tag_${tag.id}.webp`), drawTag(tag, textOn(tag.color), ratio), Math.round(48 * ratio), 48);
 }
+await save(path.join(out, 'spill.webp'), drawSpill(), 696, Math.round((696 * SPILL.height) / SPILL.width));
 await save(path.join(out, 'sign.webp'), drawSign(...SIGNS.sign), 1500, 225);
 await save(path.join(groceryOut, 'sign.webp'), drawSign(...SIGNS['sign-grocery']), 1000, 150);
 await browser.close();

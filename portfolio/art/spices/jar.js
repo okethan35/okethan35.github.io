@@ -182,6 +182,26 @@ export function drawSign(text, color) {
 <text x="500" y="107" font-family="Bungee" font-size="60" letter-spacing="2" text-anchor="middle" fill="${CREAM}">${text}</text></svg>`;
 }
 
+/** A wooden scoop on its side, and the chili that fell out of it. 580 x 210. */
+export function drawSpill() {
+  const random = (n) => { const x = Math.sin(n * 91.7) * 43758.5; return x - Math.floor(x); };
+  const line = `stroke="${INK}" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"`;
+  const grains = (count, seed, cx, cy, rx, ry, colors, size) => Array.from({ length: count }, (_, i) => {
+    const at = random(seed + i) * 2 * Math.PI;
+    const far = Math.sqrt(random(seed + i + 0.5));
+    return `<ellipse cx="${(cx + rx * far * Math.cos(at)).toFixed(1)}" cy="${(cy + ry * far * Math.sin(at)).toFixed(1)}" rx="${size}" ry="${size * 0.62}" fill="${colors[i % colors.length]}" transform="rotate(${Math.round(random(seed + i + 0.2) * 180)} ${(cx + rx * far * Math.cos(at)).toFixed(1)} ${(cy + ry * far * Math.sin(at)).toFixed(1)})"/>`;
+  }).join('');
+  const loose = [[14, 190], [44, 178], [66, 196], [452, 196], [488, 188], [30, 168]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="7" fill="${RED}" stroke="${INK}" stroke-width="5"/>`).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 580 210">
+<path d="M402 104 L540 52 Q566 46 571 66 Q575 84 552 92 L420 144Z" fill="#d9a65b" ${line}/><circle cx="545" cy="72" r="7" fill="${INK}"/>
+<path d="M226 92 Q232 74 262 74 L372 74 Q424 78 430 122 Q430 176 372 184 L262 190 Q222 186 214 150Z" fill="#d9a65b" ${line}/>
+<path d="M352 92 Q402 96 408 126" fill="none" stroke="#f0cb8d" stroke-width="10" stroke-linecap="round"/>
+<ellipse cx="238" cy="134" rx="34" ry="56" fill="#8a5226" ${line} transform="rotate(8 238 134)"/>
+<path d="M78 198 Q92 158 138 146 Q176 112 226 102 Q262 112 264 148 Q268 184 292 198Z" fill="${RED}" ${line}/>
+<g>${grains(46, 3, 186, 166, 74, 26, ['#e8694a', YELLOW, '#8f1d1a', '#e8694a'], 8)}</g>
+${loose}</svg>`;
+}
+
 /** A group's name on the front of a shelf. */
 export function drawTag({ text, color }, ink, ratio) {
   const width = 100 * ratio;

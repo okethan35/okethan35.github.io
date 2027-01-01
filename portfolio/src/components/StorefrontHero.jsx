@@ -1,13 +1,17 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { gsap } from "gsap";
 import StorefrontSvg from "../assets/Storefront.svg?react";
+import { SpecialsSign, TrySign } from "./StoreSigns";
 import { getStillUrl } from "../data/shelfFrames";
 import { prefersReducedMotion } from "../utils/deviceDetection";
 import { playSound } from "../utils/playSound";
 import "./StorefrontHero.css";
 
 // Boxes on show in the windows on either side of the doors.
-const WINDOWS = [["dayger", "kaylin"], ["tunnl_vision", "boardify"]];
+const WINDOWS = [
+  { Sign: SpecialsSign, boxes: ["dayger", "kaylin"] },
+  { Sign: TrySign, boxes: ["tunnl_vision", "boardify"] },
+];
 
 const DOORS_SECONDS = 2.2;
 const WALK_START = 0.9; // the walk begins while the doors are still sliding
@@ -115,10 +119,11 @@ export default function StorefrontHero({ onEnter }) {
             <span>Open</span>
           </div>
         </div>
-        {WINDOWS.map((boxes, i) => (
+        {WINDOWS.map(({ Sign, boxes }, i) => (
           <div key={i} className={`street-window street-window-${i ? "right" : "left"}`}>
             <div className="street-awning" />
             <div className="street-glass">
+              <Sign />
               {boxes.map((name) => (
                 <img key={name} src={getStillUrl({ modelPath: `cereal_box_${name}.glb` }, "shelf")} alt="" draggable={false} />
               ))}

@@ -1,6 +1,7 @@
 import { memo, useLayoutEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
 import ShelfStill from './ShelfStill';
+import { ShelfFlag } from './StoreSigns';
 import { getShelfFrame } from '../data/shelfFrames';
 import { textOn } from '../utils/textColor';
 import { preloadProduct } from '../utils/live3D';
@@ -68,6 +69,7 @@ const ShelfProduct = memo(function ShelfProduct({ product, index, isOpen, isBrow
           style={{ '--tag-color': product.color, '--tag-ink': textOn(product.color) }}
         >
           {isStanding ? product.subtitle : product.title}
+          {product.flag && <ShelfFlag lines={product.flag} />}
         </span>
       )}
       <div

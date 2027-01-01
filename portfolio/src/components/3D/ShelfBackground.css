@@ -410,6 +410,18 @@
   pointer-events: none;
 }
 
+/* A starburst stuck on a name tag, such as "New in" */
+.shelf-flag {
+  position: absolute;
+  left: calc(100% - 5px);
+  top: -14px;
+  width: 42px;
+  height: 42px;
+  rotate: 8deg;
+  font-family: var(--font-display);
+  letter-spacing: 0;
+}
+
 /* Soft dark patch where a product touches its plank */
 .shelf-contact {
   position: absolute;
@@ -476,6 +488,7 @@
   .shelf-neighbor { --shelf-width: 94vw; --side-panel: 16px; }
   .shelf-awning { --stripe: calc(100% / 10); --scallop: 14px; top: -30px; height: 44px; }
   .shelf-tag { padding: 0 6px; font-size: clamp(8px, 2.3vw, 10px); letter-spacing: 0.02em; }
+  .shelf-flag { left: calc(100% - 3px); top: -9px; width: 34px; height: 34px; }
 }
 @media (max-height: 499px) {
   .shelf-unit,

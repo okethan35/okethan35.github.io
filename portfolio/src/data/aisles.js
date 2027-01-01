@@ -181,6 +181,7 @@ export const AISLES = [
         // Box art: art/hubiq/box.html, built with scripts/build-box.mjs.
         id: 'hubiq',
         title: 'HubIQ',
+        flag: ['NEW', 'IN'], // a starburst on the edge of the shelf, for the latest product
         subtitle: 'Software Engineer · Dec 2026 to now',
         color: '#D9622F',
         description:

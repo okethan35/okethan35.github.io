@@ -112,10 +112,21 @@
   top: -14px;
   left: -14px;
   right: -14px;
-  height: 74px;
+  height: 54px;
+  filter: drop-shadow(0 3px 0 var(--ink)) drop-shadow(0 8px 0 var(--shade));
+}
+.street-awning::before,
+.street-awning::after {
+  content: '';
+  position: absolute;
+  inset: 0;
   background: repeating-linear-gradient(90deg, var(--deep) 0 var(--s), var(--cream) var(--s) calc(2 * var(--s)));
-  clip-path: polygon(4% 0, 96% 0, 100% 100%, 0 100%);
-  border-bottom: 4px solid var(--ink);
+}
+.street-awning::before { clip-path: polygon(4% 0, 96% 0, 100% 100%, 0 100%); }
+.street-awning::after { /* scallops, like the ones over the doors */
+  inset: calc(100% - 1px) 0 auto;
+  height: 22px;
+  mask: radial-gradient(ellipse 50% 100% at 50% 0, #000 97%, transparent) 0 0 / var(--s) 100%;
 }
 
 .street-glass {
@@ -139,6 +150,16 @@
   position: absolute;
   inset: 0;
   background: linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, 0.28) 38% 47%, transparent 47% 51%, rgba(255, 255, 255, 0.28) 51% 54%, transparent 54%);
+}
+/* Above the boxes, whose height goes with the window's width */
+.street-sign {
+  position: absolute;
+  top: 58px;
+  left: 6%;
+  width: 88%;
+  height: calc(100% - 58px);
+  padding-bottom: 66%;
+  font-family: var(--font-display);
 }
 .street-glass img {
   width: 84%;

@@ -9,7 +9,7 @@ const wobble = (seed) => {
   return 2 * (x - Math.floor(x)) - 1;
 };
 
-const PRICES = ['2 for 1', '99¢', 'New', '$2.49', 'Sale', '$1.89', '3 for $5'];
+const PRICES = ['2 for 1', '99¢', '$3.29', '$2.49', 'Sale', '$1.89', '3 for $5'];
 
 /**
  * Scenery between and beside the products of one shelf. Places are counted from the

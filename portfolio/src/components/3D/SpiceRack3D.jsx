@@ -3,7 +3,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { gsap } from 'gsap';
 import * as THREE from 'three';
 import PickedSpice from '../PickedSpice';
-import { COLUMN, getJarArt, getTagArt, getTagWidth, RACK_SIGN, SHELF_TAGS, TAG_HEIGHT } from '../../data/spiceArt';
+import { COLUMN, getJarArt, getTagArt, getTagWidth, RACK_SIGN, SHELF_TAGS, SPILL, TAG_HEIGHT } from '../../data/spiceArt';
 import { prefersReducedMotion } from '../../utils/deviceDetection';
 import { createHeft, DEGREES_PER_PX, getFlickSpeed, PITCH_PER_PX } from '../../utils/heft';
 import { createJarShape, shadeJar } from '../../utils/jarShape';
@@ -65,6 +65,7 @@ function getTexture(path, onReady) {
 // eslint-disable-next-line react-refresh/only-export-components -- shares the texture cache
 export function preloadSpiceRackAssets({ spices }) {
   getTexture(RACK_SIGN);
+  getTexture(SPILL.art);
   SHELF_TAGS.forEach((tag) => getTexture(getTagArt(tag)));
   spices.forEach((spice) => ['wrap', 'lid'].forEach((picture) => getTexture(getJarArt(spice, picture))));
 }
@@ -220,12 +221,23 @@ function ShelfTag({ tag, x, y }) {
   );
 }
 
+function Spill({ x }) {
+  const { invalidate } = useThree();
+  const map = useMemo(() => getTexture(SPILL.art, invalidate), [invalidate]);
+  return (
+    <mesh position={[x, SPILL.height / 2 - BASE - 0.03, -SHELF_DEPTH / 2 - 0.04]} rotation={[0, Math.PI, 0]}>
+      <planeGeometry args={[SPILL.width, SPILL.height]} />
+      <meshBasicMaterial map={map} transparent toneMapped={false} />
+    </mesh>
+  );
+}
+
 /**
  * The rack and its jars. `openRef` gets a function that sets how far it is unfolded, from 0
  * (steps, as on the shelf) to 1 (straight shelves). `baseY` is the lowest shelf when open.
- * `getArt`, `sign` and `tags` are for the grocery store's own racks.
+ * `getArt`, `sign`, `tags` and `hasSpill` are for the grocery store's own racks.
  */
-export function Rack({ spices, getArt = getJarArt, sign = RACK_SIGN, tags = SHELF_TAGS, baseY = 0, openRef, startsAt = 0, raisedId, pickedId, target, angle, turnRef }) {
+export function Rack({ spices, getArt = getJarArt, sign = RACK_SIGN, tags = SHELF_TAGS, hasSpill = true, baseY = 0, openRef, startsAt = 0, raisedId, pickedId, target, angle, turnRef }) {
   const { invalidate } = useThree();
   const signMap = useMemo(() => getTexture(sign, invalidate), [sign, invalidate]);
   const rackRef = useRef(null);
@@ -309,6 +321,7 @@ export function Rack({ spices, getArt = getJarArt, sign = RACK_SIGN, tags = SHEL
           {tags.filter((tag) => tag.row === row).map((tag) => (
             <ShelfTag key={tag.id} tag={tag} x={((columns - 1) / 2 - (tag.from + tag.to) / 2) * COLUMN} y={-(row === 0 ? BASE : LIP) / 2} />
           ))}
+          {hasSpill && row === 0 && <Spill x={SPILL.width / 2 - width / 2 - 0.06} />}
         </group>
       ))}
     </group>
