@@ -6,11 +6,12 @@ import { getOpenPosition } from '../utils/openedLayout';
 import { usePickedSpice } from '../utils/usePickedSpice';
 
 /** The spice rack without 3D: a picture of every jar, as buttons. A picked one can be turned over. */
-export default function SpiceRackFlat({ product, onClose }) {
+export default function SpiceRackFlat({ product, onClose, onHold }) {
   const { spices } = product;
   const buttonRefs = useRef({});
   const { spice: picked, angle, pick, step, turn, putBack } = usePickedSpice(spices, {
     onClose,
+    onHold,
     onPutBack: (last) => buttonRefs.current[last.id]?.focus({ preventScroll: true }),
   });
   const isBack = Math.abs(Math.round(angle / 180)) % 2 === 1;

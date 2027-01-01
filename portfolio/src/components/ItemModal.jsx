@@ -1,3 +1,4 @@
+import PanelScroll from './PanelScroll';
 import { textOn } from '../utils/textColor';
 
 /** Info panel beside an opened product. Phones give it a fixed height, and it saves space there. */
@@ -8,7 +9,7 @@ export default function ItemModal({ product, onClose, smallHeight }) {
 
   return (
     <div className="bg-cereal-cream rounded-lg border-4 border-cereal-brown shadow-[12px_12px_0_rgba(43,27,23,0.3)] flex flex-col max-h-[80vh]" style={{ height: smallHeight }}>
-      <div className={`${isSmall ? 'p-4' : 'p-6'} pb-0 grow overflow-y-auto overscroll-contain`}>
+      <PanelScroll className={`${isSmall ? 'p-4' : 'p-6'} pb-0`}>
       <div className={`${isSmall ? 'mb-2.5 pb-2' : 'mb-4 pb-4'} border-b-2 border-cereal-brown/30`}>
         <div className="inline-block px-3 py-1 rounded-full text-xs font-bold mb-2" style={{ backgroundColor: product.color, color: textOn(product.color) }}>
           {product.subtitle}
@@ -30,7 +31,7 @@ export default function ItemModal({ product, onClose, smallHeight }) {
           </div>
         </div>
       )}
-      </div>
+      </PanelScroll>
       {/* Outside the scrolling part, so it is always in view */}
       {hasFooter && (
       <div className={`flex flex-wrap items-center gap-3 ${isSmall ? 'mx-4 py-2.5' : 'mx-6 py-4'} border-t-2 border-cereal-brown/30`}>

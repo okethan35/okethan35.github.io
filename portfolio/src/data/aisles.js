@@ -324,8 +324,8 @@ export const AISLES = [
           { id: 'react', name: 'React', type: 'FRAMEWORK', color: '#15857F', url: 'https://react.dev', blurb: 'How I build pretty much every interface.', usedIn: ['This portfolio', 'Boardify', 'Dayger', 'Tunnl Vision', 'Kaylin Tran portfolio'], rackSlot: { row: 1, col: 0 } },
           { id: 'tailwind', name: 'Tailwind', type: 'FRAMEWORK', color: '#15857F', url: 'https://tailwindcss.com', blurb: 'Lets me style things without leaving the file.', usedIn: ['This portfolio'], rackSlot: { row: 1, col: 1 } },
           { id: 'express', name: 'Express', type: 'FRAMEWORK', color: '#15857F', url: 'https://expressjs.com', blurb: 'Small, simple APIs on top of Node.', usedIn: ['Boardify', 'Dayger', 'Tunnl Vision'], rackSlot: { row: 1, col: 2 } },
-          { id: 'vite', name: 'Vite', type: 'TOOL', color: '#24508C', url: 'https://vite.dev', blurb: 'Starts fast, so I stay focused.', usedIn: ['This portfolio', 'Dayger'], rackSlot: { row: 1, col: 3 } },
-          { id: 'git', name: 'Git', type: 'TOOL', color: '#24508C', url: 'https://git-scm.com', blurb: 'The undo button for everything I make.', usedIn: ['Everything'], rackSlot: { row: 1, col: 4 } },
+          { id: 'vite', name: 'Vite', type: 'TOOL', color: '#DE7A2C', url: 'https://vite.dev', blurb: 'Starts fast, so I stay focused.', usedIn: ['This portfolio', 'Dayger'], rackSlot: { row: 1, col: 3 } },
+          { id: 'git', name: 'Git', type: 'TOOL', color: '#DE7A2C', url: 'https://git-scm.com', blurb: 'The undo button for everything I make.', usedIn: ['Everything'], rackSlot: { row: 1, col: 4 } },
 
           // Top: platforms and data
           { id: 'supabase', name: 'Supabase', type: 'PLATFORM', color: '#F4C542', url: 'https://supabase.com', blurb: 'Postgres with logins already figured out.', usedIn: ['Side projects'], rackSlot: { row: 2, col: 0 } },

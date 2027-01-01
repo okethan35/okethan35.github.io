@@ -55,7 +55,7 @@ export default function RackCaptureApp() {
       >
         <Suspense fallback={null}>
           <PerspectiveCamera makeDefault ref={lookAtRack} {...CAMERA} />
-          <Rack spices={spices} {...(mix !== null && { getArt: getGroceryArt, sign: '/art/spices/grocery/sign.webp' })} />
+          <Rack spices={spices} {...(mix !== null && { getArt: getGroceryArt, sign: '/art/spices/grocery/sign.webp', tags: [] })} />
           <Ready />
         </Suspense>
       </Canvas>

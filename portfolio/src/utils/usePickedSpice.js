@@ -6,7 +6,7 @@ import { useEscape } from './useEscape';
  * Which jar is out of the rack and how it is turned, for the 3D rack and the flat one.
  * Arrow keys go to the next jar. Escape puts the jar back, then closes the rack.
  */
-export function usePickedSpice(spices, { isEnabled = true, onClose, onPutBack }) {
+export function usePickedSpice(spices, { isEnabled = true, onClose, onPutBack, onHold }) {
   const [spice, setSpice] = useState(null);
   const [angle, setAngle] = useState(0); // 0 is the front, 180 the back
   const lastRef = useRef(null);
@@ -34,6 +34,13 @@ export function usePickedSpice(spices, { isEnabled = true, onClose, onPutBack })
     if (!spice && lastRef.current) handlePutBack(lastRef.current);
     lastRef.current = spice;
   }, [spice]);
+
+  // The store's back button puts the jar back first, so it needs to know how
+  const handleHold = useEffectEvent((isHolding) => onHold(isHolding ? putBack : null));
+  useEffect(() => {
+    handleHold(Boolean(spice));
+  }, [spice]);
+  useEffect(() => () => handleHold(false), []);
 
   const onArrow = useEffectEvent((by) => spice && step(by));
   useEffect(() => {

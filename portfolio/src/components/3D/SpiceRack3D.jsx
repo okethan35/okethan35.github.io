@@ -3,11 +3,11 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { gsap } from 'gsap';
 import * as THREE from 'three';
 import PickedSpice from '../PickedSpice';
-import { getJarArt, RACK_SIGN } from '../../data/spiceArt';
+import { COLUMN, getJarArt, getTagArt, getTagWidth, RACK_SIGN, SHELF_TAGS, TAG_HEIGHT } from '../../data/spiceArt';
 import { prefersReducedMotion } from '../../utils/deviceDetection';
 import { createHeft, DEGREES_PER_PX, getFlickSpeed, PITCH_PER_PX } from '../../utils/heft';
 import { createJarShape, shadeJar } from '../../utils/jarShape';
-import { BASE, COLUMN, getRackView, JAR_HEIGHT, OPEN_RISE, SIDE, SIGN } from '../../utils/rackView';
+import { BASE, getRackView, JAR_HEIGHT, LIP, OPEN_RISE, SIDE, SIGN } from '../../utils/rackView';
 import { usePickedSpice } from '../../utils/usePickedSpice';
 import { isTouchScreen } from '../../utils/windowShape';
 
@@ -65,6 +65,7 @@ function getTexture(path, onReady) {
 // eslint-disable-next-line react-refresh/only-export-components -- shares the texture cache
 export function preloadSpiceRackAssets({ spices }) {
   getTexture(RACK_SIGN);
+  SHELF_TAGS.forEach((tag) => getTexture(getTagArt(tag)));
   spices.forEach((spice) => ['wrap', 'lid'].forEach((picture) => getTexture(getJarArt(spice, picture))));
 }
 
@@ -207,12 +208,23 @@ function Board({ color, ref }) {
   );
 }
 
+function ShelfTag({ tag, x, y }) {
+  const { invalidate } = useThree();
+  const map = useMemo(() => getTexture(getTagArt(tag), invalidate), [tag, invalidate]);
+  return (
+    <mesh position={[x, y, -SHELF_DEPTH / 2 - 0.01]} rotation={[0, Math.PI, 0]}>
+      <planeGeometry args={[getTagWidth(tag), TAG_HEIGHT]} />
+      <meshBasicMaterial map={map} transparent toneMapped={false} />
+    </mesh>
+  );
+}
+
 /**
  * The rack and its jars. `openRef` gets a function that sets how far it is unfolded, from 0
  * (steps, as on the shelf) to 1 (straight shelves). `baseY` is the lowest shelf when open.
- * `getArt` and `sign` are for the grocery store's own racks.
+ * `getArt`, `sign` and `tags` are for the grocery store's own racks.
  */
-export function Rack({ spices, getArt = getJarArt, sign = RACK_SIGN, baseY = 0, openRef, startsAt = 0, raisedId, pickedId, target, angle, turnRef }) {
+export function Rack({ spices, getArt = getJarArt, sign = RACK_SIGN, tags = SHELF_TAGS, baseY = 0, openRef, startsAt = 0, raisedId, pickedId, target, angle, turnRef }) {
   const { invalidate } = useThree();
   const signMap = useMemo(() => getTexture(sign, invalidate), [sign, invalidate]);
   const rackRef = useRef(null);
@@ -253,7 +265,7 @@ export function Rack({ spices, getArt = getJarArt, sign = RACK_SIGN, baseY = 0, 
       const place = boards.current;
       for (let row = 0; row < rows; row++) {
         // Each step reaches down to the one in front of it. Unfolded, it is just a shelf.
-        const height = row === 0 ? BASE : lerp(STEP_RISE, 0.13, open);
+        const height = row === 0 ? BASE : lerp(STEP_RISE, LIP, open);
         place[`shelf${row}`]([0, row * rise - height / 2, (row - (rows - 1) / 2) * step], [width, height, SHELF_DEPTH]);
       }
       place.back([0, (top - BASE + 0.1) / 2, back], [width, top + BASE + 0.1, 0.05]);
@@ -291,6 +303,9 @@ export function Rack({ spices, getArt = getJarArt, sign = RACK_SIGN, baseY = 0, 
               angle={pickedId === spice.id ? angle : 0}
               turnRef={turnRef}
             />
+          ))}
+          {tags.filter((tag) => tag.row === row).map((tag) => (
+            <ShelfTag key={tag.id} tag={tag} x={((columns - 1) / 2 - (tag.from + tag.to) / 2) * COLUMN} y={-(row === 0 ? BASE : LIP) / 2} />
           ))}
         </group>
       ))}
@@ -339,7 +354,7 @@ const getSize = () => [window.innerWidth, window.innerHeight];
  * The opened rack. `getShelfPicture` returns its photo on the shelf, which it leaves from and
  * goes back to. `rackRef` gets `putAway(done)`.
  */
-export default function SpiceRack3D({ product, onClose, onFailure, getShelfPicture, rackRef }) {
+export default function SpiceRack3D({ product, onClose, onHold, onFailure, getShelfPicture, rackRef }) {
   const { spices } = product;
   const [size, setSize] = useState(getSize);
   const [isOpen, setIsOpen] = useState(false); // unfolded, so the jars can be picked
@@ -356,6 +371,7 @@ export default function SpiceRack3D({ product, onClose, onFailure, getShelfPictu
   const { spice: picked, angle, setAngle, pick, step, turn, putBack } = usePickedSpice(spices, {
     isEnabled: isOpen && !isLeaving,
     onClose,
+    onHold,
     onPutBack: (last) => buttonRefs.current[last.id]?.focus({ preventScroll: true }),
   });
 

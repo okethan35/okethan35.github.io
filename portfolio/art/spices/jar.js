@@ -182,4 +182,11 @@ export function drawSign(text, color) {
 <text x="500" y="107" font-family="Bungee" font-size="60" letter-spacing="2" text-anchor="middle" fill="${CREAM}">${text}</text></svg>`;
 }
 
+/** A group's name on the front of a shelf. */
+export function drawTag({ text, color }, ink, ratio) {
+  const width = 100 * ratio;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} 100"><rect x="5" y="5" width="${width - 10}" height="90" rx="14" fill="${color}" stroke="${INK}" stroke-width="10"/>
+<text x="${width / 2}" y="73" font-family="Bungee" font-size="62" letter-spacing="7" text-anchor="middle" fill="${ink}">${text.toUpperCase().replace('&', '&amp;')}</text></svg>`;
+}
+
 export const SIGNS = { sign: ['FULL-STACK SPICE CO.', RED], 'sign-grocery': ['HERBS &amp; SPICES', TEAL] };

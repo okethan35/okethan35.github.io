@@ -551,6 +551,17 @@ Object.assign(tests, {
     await page.shot('rack-all');
   },
 
+  async 'phone panels say there is more'(_, check) {
+    const page = await enterStore({ size: { width: 390, height: 664 }, touch: true });
+    await page.product('Tunnl Vision').click();
+    const more = page.getByRole('button', { name: /^More/ });
+    await more.click();
+    await page.waitForTimeout(900);
+    check('until the end is in view', [await more.count(), await page.getByText('Google Text-to-Speech').isVisible()], [0, true]);
+    check('no page errors', page.problems, []);
+    await page.close();
+  },
+
   async 'holding a jar'(page, check) {
     await openRack(page);
     const isPhotoShown = () => page.product('SPICE RACK').evaluate((el) => getComputedStyle(el.querySelector('.shelf-picture')).opacity);
@@ -580,6 +591,9 @@ Object.assign(tests, {
     check('a click beside it puts it back', [await panelTitle(page), await page.isOpen()], [null, true]);
     await jar(page, 'Git').click();
     await page.waitForTimeout(300);
+    await page.getByRole('button', { name: /Back to Rack/ }).click();
+    await page.waitForTimeout(700);
+    check('Back puts the jar back first', [await panelTitle(page), await page.isOpen()], [null, true]);
     await page.back.click();
     await page.waitForTimeout(CLOSE_MS + 300);
     check('Back to Shelf puts everything away', [await page.isOpen(), await page.canvases(), await isPhotoShown()], [false, 0, '1']);

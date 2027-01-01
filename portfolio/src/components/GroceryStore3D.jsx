@@ -46,9 +46,9 @@ const walkSeconds = (aisles) => 0.55 + 0.2 * aisles;
 // ─────────────────────────────────────────────────────────────────────────────
 // AisleSign nav — hangs from ceiling, never moves. Phones show the hint in it.
 // ─────────────────────────────────────────────────────────────────────────────
-function AisleSignNav({ activeId, onSelect, disabled, signRef, hint }) {
+function AisleSignNav({ activeId, onSelect, disabled, signRef, hint, isAway }) {
   return (
-    <nav className="nav-wrap" aria-label="Aisles" inert={disabled}>
+    <nav className={`nav-wrap${isAway ? ' nav-wrap-away' : ''}`} aria-label="Aisles" inert={disabled}>
       <div className="nav-hanging" ref={signRef}>
       <div className="nav-rods">
         <div className="nav-rod" />
@@ -114,6 +114,8 @@ export default function GroceryStore3D({ onAisleChange }) {
   const modalRef    = useRef(null);
   const focusedItemRef = useRef(null);
   const rackRef = useRef(null); // the opened 3D spice rack
+  const [putJarBack, setPutJarBack] = useState(null); // while a jar is out of it
+  const handleHoldJar = useCallback((putBack) => setPutJarBack(() => putBack), []);
   const lensRef = useRef(null); // zooms the opened product's camera, 0 to 1
   const nearRef = useRef({ at: 0 }); // how far along a close look is
   const isCloseRef = useRef(false);
@@ -496,6 +498,7 @@ export default function GroceryStore3D({ onAisleChange }) {
         disabled={!isBrowsing}
         signRef={signRef}
         hint={hint}
+        isAway={Boolean(selectedItem) && !isClosing}
       />
       <NextAisleSigns previous={AISLES[activeIdx - 1]} next={AISLES[activeIdx + 1]} onGo={goToNeighbor} disabled={!isBrowsing} />
 
@@ -516,15 +519,15 @@ export default function GroceryStore3D({ onAisleChange }) {
         <div role="dialog" aria-modal="true" aria-label={selectedItem.title}>
           <button
             ref={backButtonRef}
-            onClick={handleClose}
+            onClick={putJarBack ? () => putJarBack() : handleClose}
             // Holding Enter to open a product must not go on to press this
             onKeyDown={(e) => e.repeat && e.preventDefault()}
             className="fixed top-5 left-5 z-[100] px-4 py-2 bg-cereal-cream border-2 border-cereal-brown rounded-lg shadow-[3px_3px_0_#2B1B17] hover:shadow-[4px_4px_0_#2B1B17] hover:-translate-y-[2px] transition-all font-bold text-cereal-brown text-sm"
           >
-            ← Back to Shelf
+            ← Back to {putJarBack ? 'Rack' : 'Shelf'}
           </button>
 
-          {isRackOpen && <SpiceRackView product={selectedItem} onClose={handleClose} getShelfPicture={getRackPicture} rackRef={rackRef} />}
+          {isRackOpen && <SpiceRackView product={selectedItem} onClose={handleClose} onHold={handleHoldJar} getShelfPicture={getRackPicture} rackRef={rackRef} />}
 
           {/* ── Opened product (left) and its info panel (right) ── */}
           {!isRackOpen && (

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { COLUMN } from '../data/spiceArt';
 import { getShelfFrame } from '../data/shelfFrames';
 import { getOpenPosition } from './openedLayout';
 import { getWindowShape } from './windowShape';
@@ -6,10 +7,10 @@ import { getWindowShape } from './windowShape';
 /** The opened spice rack's sizes, in scene units, and where its parts are in the window. */
 export const JAR_HEIGHT = 1.2;
 export const JAR_WIDTH = (JAR_HEIGHT * 400) / 590;
-export const COLUMN = 0.91;      // from one jar to the next
-export const OPEN_RISE = 1.46;   // from one shelf to the next
+export const OPEN_RISE = 1.5;   // from one shelf to the next
 export const SIDE = 0.06;        // the shelf beyond its outer jars
 export const BASE = 0.24;        // the board under the lowest jars
+export const LIP = 0.17;         // the front of the other shelves, with their group's name
 export const SIGN = { gap: 0.1, height: 0.72 }; // above the highest ones
 
 const FOV = 20;
