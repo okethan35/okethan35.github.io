@@ -288,6 +288,7 @@ button.cart-label:focus-visible { outline: 3px solid var(--ink); outline-offset:
   perspective: 1200px;
   perspective-origin: var(--eye-x, 50%) calc(100% - 362px);
 }
+.aisle-end-start { left: calc(-1 * var(--aisle-gap)); }
 .aisle-end-face {
   --grout: #E58A7C;
   --tile: var(--deep);

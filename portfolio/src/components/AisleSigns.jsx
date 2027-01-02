@@ -27,6 +27,17 @@ export function AisleEnd({ before, after }) {
   );
 }
 
+/** The same column without signs, where the store ends. */
+export function StoreEnd({ isStart = false }) {
+  return (
+    <div className={`aisle-end${isStart ? ' aisle-end-start' : ''}`} aria-hidden="true">
+      <div className="aisle-end-face aisle-end-side" />
+      <div className="aisle-end-face aisle-end-side aisle-end-side-right" />
+      <div className="aisle-end-face aisle-end-front" />
+    </div>
+  );
+}
+
 /** Signs in the bottom corners that lead to the aisles on either side. */
 export function NextAisleSigns({ previous, next, onGo, disabled }) {
   const sign = (aisle, step, side) => aisle && (

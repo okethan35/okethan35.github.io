@@ -626,7 +626,15 @@ Object.assign(tests, {
     }, [from, to, y]);
     await push(width * 0.8, width * 0.75);
     check('a small push rolls back', [await aisle(), await page.isOpen()], ['Go to FEATURED aisle', false]);
-    await push(width * 0.2, width * 0.7);
+    const atEdge = () => page.evaluate((y0) => Boolean(document.elementFromPoint(4, y0).closest('.aisle-end-start')), y);
+    check('no end wall in view yet', await atEdge(), false);
+    await page.mouse.move(width * 0.75, y);
+    await page.mouse.down();
+    await page.mouse.move(width - 5, y, { steps: 6 });
+    await page.waitForTimeout(200);
+    check('pulled past the start, a wall ends the store', await atEdge(), true);
+    await page.mouse.up();
+    await page.waitForTimeout(WALK_MS);
     check('nothing before the first aisle', await aisle(), 'Go to FEATURED aisle');
     const [middle, at] = [cart.x + cart.width / 2, cart.y + cart.height * 0.6];
     check('it says what it is for', await page.locator('.cart-label').textContent(), 'Push the cart to walk, or click a product');

@@ -3,7 +3,7 @@ import { gsap } from 'gsap';
 import ShelfBackground from './3D/ShelfBackground';
 import Cart from './Cart';
 import CheckoutContact from './CheckoutContact';
-import { AisleEnd, NextAisleSigns } from './AisleSigns';
+import { AisleEnd, NextAisleSigns, StoreEnd } from './AisleSigns';
 import ItemModal from './ItemModal';
 import OpenedProduct from './OpenedProduct';
 import ShelfUnit from './ShelfUnit';
@@ -44,7 +44,7 @@ const LINK_PAUSE_MS = 700; // a link to a product shows its shelf first
 const FAR_ENOUGH = 0.12; // of the way to the next aisle: a push this long goes there
 const FLICK = 0.25; // aisles per second: so does a push this quick
 const CART_PUSH = 0.4; // of the window: pushing the cart this far is a whole aisle
-const PAST_THE_END = 0.22; // the first and last aisle give a little
+const PAST_THE_END = 130; // px the first and last aisle give, less than their end walls are wide
 const walkSeconds = (aisles) => 0.55 + 0.2 * aisles;
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -184,7 +184,7 @@ export default function GroceryStore3D({ onAisleChange }) {
     gsap.set(ceilingRef.current, { x: x % CEILING_LAMP, rotationX: -58 });
     columnsRef.current ??= shelfStripRef.current.querySelectorAll('.aisle-end');
     columnsRef.current.forEach((column, i) => { // you look at them from the middle of the window
-      const left = (i + 1) * window.innerWidth + i * AISLE_GAP + x;
+      const left = i * (window.innerWidth + AISLE_GAP) - AISLE_GAP + x;
       if (Math.abs(left) < 2 * window.innerWidth) column.style.setProperty('--eye-x', `${window.innerWidth / 2 - left}px`);
     });
     cartRef.current?.roll(x);
@@ -246,7 +246,9 @@ export default function GroceryStore3D({ onAisleChange }) {
       const walk = walkRef.current;
       const at = walk.from - px / walk.pxPerAisle;
       const inside = Math.max(0, Math.min(AISLES.length - 1, at));
-      walk.at = inside + (at - inside) * PAST_THE_END;
+      // Harder to pull the further it goes
+      const over = (at - inside) * (window.innerWidth + AISLE_GAP);
+      walk.at = inside + (over / (1 + Math.abs(over) / PAST_THE_END)) / (window.innerWidth + AISLE_GAP);
       placeStore();
       if (walk.by === 'cart') cartRef.current.follow(px);
     },
@@ -548,7 +550,8 @@ export default function GroceryStore3D({ onAisleChange }) {
                   onRegisterItemRef={registerItemRef}
                 />
               )}
-              {AISLES[i + 1] && <AisleEnd before={aisle} after={AISLES[i + 1]} />}
+              {i === 0 && <StoreEnd isStart />}
+              {AISLES[i + 1] ? <AisleEnd before={aisle} after={AISLES[i + 1]} /> : <StoreEnd />}
             </div>
           ))}
         </div>
