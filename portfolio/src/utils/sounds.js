@@ -109,15 +109,16 @@ const SOUNDS = {
     play.tone({ t, wave: 'triangle', pitch: 900, slideTo: 620, loud: 0.1, length: 0.05 });
   },
   // Timed to the animations in CheckoutContact.css: belt from 0.35s, receipt from 1.1s
-  checkout(play, t, { items }) {
-    play.noise({ t: t + 0.35, filter: 'lowpass', pitch: 260, loud: 0.2, attack: 0.2, length: 1.4 });
-    for (let i = 0; i < items; i++) {
-      play.tone({ t: t + 0.6 + i * 0.17, wave: 'square', pitch: 1245, loud: 0.028, length: 0.08 });
-    }
+  checkout(play, t, { hasBelt }) {
+    if (hasBelt) play.noise({ t: t + 0.35, filter: 'lowpass', pitch: 260, loud: 0.2, attack: 0.2, length: 1.4 });
     for (let line = 0; line < PRINTED_LINES; line++) {
       play.noise({ t: t + 1.1 + (line * 1.4) / PRINTED_LINES, filter: 'bandpass', pitch: vary(2600), width: 2, loud: 0.22, length: 0.04 });
     }
-    SOUNDS.paid(play, t + 2.55);
+  },
+  // Beep, and the register prints a line
+  scan(play, t) {
+    play.tone({ t, wave: 'square', pitch: 1245, loud: 0.05, length: 0.1 });
+    for (let i = 0; i < 4; i++) play.noise({ t: t + 0.1 + i * 0.07, filter: 'bandpass', pitch: vary(2600), width: 2, loud: 0.2, length: 0.04 });
   },
   paid(play, t) {
     bell(play, t, 2093, 0.09, 1.2);

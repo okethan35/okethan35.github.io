@@ -10,7 +10,7 @@ const WHEEL_REST_MS = 120;
 const WHEEL_DEAF_MS = 450;
 const WHEEL_UNIT_PX = [1, 16, 400]; // pixels, lines or pages
 const QUICK = 2000; // px/s
-const NOT_HERE = '.nav-wrap, .next-aisle, .receipt, [role=dialog]';
+const NOT_HERE = '.nav-wrap, .next-aisle, .receipt, .belt-item, [role=dialog]';
 
 /**
  * Lets the visitor push the store sideways: with a finger, the mouse or a trackpad. A

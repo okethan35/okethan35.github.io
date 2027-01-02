@@ -717,7 +717,7 @@ Object.assign(tests, {
     await page.waitForTimeout(CLOSE_MS);
     await page.getByRole('button', { name: /in your cart/ }).click();
     await page.waitForTimeout(WALK_MS + 1500);
-    check('they are on the receipt', await page.locator('.receipt').evaluate((el) => ['Dayger', 'Boardify'].every((title) => el.textContent.includes(title))), true);
+    check('they are on the belt', await page.locator('.belt-item').evaluateAll((items) => items.map((item) => item.getAttribute('aria-label')).sort()), ['Scan Boardify', 'Scan Dayger']);
 
     const phone = await enterStore({ size: { width: 390, height: 664 }, touch: true });
     const touch = await phone.context().newCDPSession(phone);
@@ -830,7 +830,7 @@ Object.assign(tests, {
     await page.evaluate(loseContext);
     await page.waitForTimeout(500);
     page.problems = page.problems.filter((text) => !/context/i.test(text)); // logged by design
-    check('shows the flat rack', [await page.canvases(), await page.locator('button:has(img)').count()], [0, 15]);
+    check('shows the flat rack', [await page.canvases(), await page.locator('button:not(.belt-item):has(img)').count()], [0, 15]);
   },
 
   async 'closing mid-drag'(page, check) {
@@ -897,8 +897,53 @@ Object.assign(tests, {
       await page.waitForTimeout(CLOSE_MS);
     }
     await page.aisle('checkout');
-    check('opened products are on the receipt once', await page.locator('.receipt-items li span:first-child').allTextContents(), ['Dayger', 'Boardify']);
-    check('and on the belt', await page.locator('.belt-item').count(), 2);
+    const onBelt = () => page.locator('.belt-item').evaluateAll((items) => items.map((item) => item.getAttribute('aria-label')));
+    check('opened products are on the belt once', await onBelt(), ['Scan Dayger', 'Scan Boardify']);
+  },
+
+  async 'scanning groceries'(page, check) {
+    await page.aisle('checkout');
+    const middleOf = async (selector) => {
+      const { x, y, width, height } = await page.locator(selector).last().boundingBox();
+      return [x + width / 2, y + height / 2];
+    };
+    const receipt = () => page.locator('.receipt-items li span:first-child').allTextContents();
+    const left = () => page.locator('.belt-item').count();
+    const all = await left();
+    const drag = async (x, y) => {
+      await page.mouse.move(...await middleOf('.belt-item'));
+      await page.mouse.down();
+      await page.mouse.move(x, y, { steps: 6 });
+      await page.waitForTimeout(100);
+    };
+    const [x, y] = await middleOf('.scanner');
+
+    await drag(x - 400, y - 60);
+    await page.mouse.up();
+    await page.waitForTimeout(700);
+    check('dropped somewhere else, it goes back on the belt', [await left(), await receipt()], [all, []]);
+    check('dragging groceries does not walk', await page.evaluate(() => window.location.hash), '#checkout');
+
+    await drag(x, y);
+    check('over the scanner, it prints', await receipt(), ['Jasmine Rice']);
+    await page.mouse.move(x - 200, y);
+    await page.mouse.move(x, y, { steps: 3 });
+    check('only once', await receipt(), ['Jasmine Rice']);
+    await page.mouse.up();
+    await page.waitForTimeout(1400);
+    check('then it goes in the bag', [await left(), await page.locator('.paper-bag img').count()], [all - 1, 1]);
+
+    await page.locator('.belt-item').last().click();
+    await page.waitForTimeout(1900);
+    check('a click scans too', await receipt(), ['Jasmine Rice', 'Honey']);
+    check('not paid yet', await page.locator('.receipt-stamp').count(), 0);
+    await page.locator('.belt-item').last().focus();
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(1900);
+    check('the keyboard moves to the next one', await page.evaluate(() => document.activeElement.getAttribute('aria-label')), 'Scan Instant Noodles');
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(1900);
+    check('everything scanned is paid', [await left(), await page.locator('.receipt-stamp').count(), await page.locator('.register-screen').textContent()], [0, 1, 'Paid']);
   },
 
   async 'sounds'(page, check) {
